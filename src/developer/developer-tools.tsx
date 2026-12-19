@@ -92,7 +92,7 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
       },
       document: {
         title: 'Document',
-        import: 'Import document',
+        import: 'Import document, CSV or JSON',
         saveCopy: 'Save example copy',
         restoreExample: 'Restore example',
         runAgain: 'Run again',
@@ -170,7 +170,7 @@ const COPY: Record<Language, DeveloperToolsCopy> = {
       },
       document: {
         title: '文档操作',
-        import: '导入文档',
+        import: '导入文档、CSV 或 JSON',
         saveCopy: '保存示例副本',
         restoreExample: '恢复示例',
         runAgain: '重新运行',
@@ -338,6 +338,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
     props.journal.getSnapshot,
   );
   const file = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState('');
   const scrollRef = useScrollContainer<HTMLDivElement>();
   const [copied, setCopied] = useState<string | null>(null);
   const [reportFeedback, setReportFeedback] = useState('');
@@ -504,6 +505,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
         <DevCard title={copy.cards.document.title}
           icon={<FileIcon />} tone="purple">
           <DevAction label={copy.cards.document.import} icon={<UploadIcon />} onClick={() => file.current?.click()} />
+          {importError && <p className="dev-empty" role="alert">{importError}</p>}
           {props.activeKind === 'example' ? <>
             <DevAction label={copy.cards.document.saveCopy} icon={<CopyIcon />} onClick={props.onSaveCopy} disabled={!props.sourceReady} />
             <DevAction label={copy.cards.document.restoreExample} icon={<RestoreIcon />} onClick={props.onRestoreExample} />
@@ -607,12 +609,29 @@ export function DeveloperTools(props: DeveloperToolsProps) {
         </DevCard>
       </div>
 
-      <input ref={file} type="file" accept=".md,.markdown,.reactive.md,.html,.htm,text/markdown,text/plain,text/html" hidden
+      <input ref={file} type="file" accept=".md,.markdown,.reactive.md,.html,.htm,.csv,.json,text/markdown,text/plain,text/html,text/csv,application/json" hidden
         onChange={async event => {
           const control = event.currentTarget;
           const selected = control.files?.[0];
-          if (selected) props.onImport(await selected.text(), editorApi.ReactiveMarkdownEditor);
           control.value = '';
+          if (!selected) return;
+          setImportError('');
+          try {
+            const suffix = selected.name.toLowerCase().split('.').pop();
+            let source: string;
+            if (suffix === 'csv' || suffix === 'json') {
+              if (selected.size > 4_000_000) throw new Error(props.language === 'zh' ? '文件超过 4 MB。' : 'File exceeds 4 MB.');
+              source = authoringApi.importLocalDataset(new Uint8Array(await selected.arrayBuffer()), { format: suffix });
+              const result = engineApi.compileLocal(source);
+              if (!result.ok) throw new Error(formatLocalDiagnostic(result.diagnostics[0], props.language));
+            } else {
+              source = await selected.text();
+            }
+            props.onImport(source, editorApi.ReactiveMarkdownEditor);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            setImportError((props.language === 'zh' ? '导入失败：' : 'Import failed. ') + message);
+          }
         }} />
     </div>
   </section>;
