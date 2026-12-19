@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { lstat, readFile } from 'node:fs/promises';
+import { localVersionSatisfies } from 'reactive-md/sdk';
 import { expect, it } from 'vitest';
 
 const root = new URL('../', import.meta.url);
@@ -74,9 +75,12 @@ it('uses one immutable engine for the editor, preview and four public-entry pack
       });
     }
     if (section === 'devDependencies') {
+      const peerRange = metadata.peerDependencies?.['reactive-md'];
       expect(metadata.private).toBe(true);
-      expect(metadata.peerDependencies['reactive-md']).toBe(engine.version);
-      expect(lock[dir].peerDependencies['reactive-md']).toBe(engine.version);
+      expect(typeof peerRange).toBe('string');
+      expect(peerRange.length).toBeGreaterThan(0);
+      expect(localVersionSatisfies(engine.version, peerRange)).toBe(true);
+      expect(lock[dir].peerDependencies['reactive-md']).toBe(peerRange);
     }
   }
 });

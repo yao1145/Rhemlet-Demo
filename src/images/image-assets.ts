@@ -116,6 +116,19 @@ export function resolveDocumentImages(document: LocalDocument, manifest: readonl
   return { references, missing, images };
 }
 
+/** Isolate IndexedDB image buckets per personal document while keeping example keys stable. */
+export function documentImageKey(
+  libraryMode: 'example' | 'documents',
+  language: string,
+  selectedExample: string,
+  activeDocumentId?: string | null,
+): string {
+  if (libraryMode === 'documents') {
+    return activeDocumentId ? `document:${activeDocumentId}` : 'document:none';
+  }
+  return `${language}:${selectedExample}`;
+}
+
 export function imagePolicy(images: Readonly<Record<string, string>>): {
   urlPolicy: LocalUrlPolicy;
   imageResolver: (url: string) => string | null;

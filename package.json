@@ -12,7 +12,8 @@
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check": "npm run check:docs && npm test && npm run build",
+    "check": "npm run check:vendor && npm run check:docs && npm test && npm run build",
+    "check:vendor": "node scripts/check-vendor.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
@@ -40,7 +41,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "reactive-md": "file:vendor/reactive-md-0.11.3-e1928734540d.tgz",
-    "reactive-md-editor": "0.4.2"
+    "reactive-md-editor": "file:vendor/reactive-md-editor-0.4.2-d594314cd9fb.tgz"
   },
   "devDependencies": {
     "@codemirror/view": "6.43.15",
@@ -51,10 +52,10 @@
     "@vitejs/plugin-react": "6.1.2",
     "parse5": "8.0.1",
     "playwright": "1.64.1",
-    "reactive-md-discount-selector": "file:vendor/reactive-md-discount-selector-0.1.0-63081e35d7d5.tgz",
-    "reactive-md-game-2048-package": "file:vendor/reactive-md-game-2048-package-0.1.1-a5d776bf4f72.tgz",
-    "reactive-md-sci-fi-theme": "file:vendor/reactive-md-sci-fi-theme-1.0.1-df6ce234b46a.tgz",
-    "reactive-md-tetris-package": "file:vendor/reactive-md-tetris-package-0.1.1-8a93f5a88622.tgz",
+    "reactive-md-discount-selector": "file:vendor/reactive-md-discount-selector-0.1.0-42af97726eba.tgz",
+    "reactive-md-game-2048-package": "file:vendor/reactive-md-game-2048-package-0.1.1-d0c97c8bcdca.tgz",
+    "reactive-md-sci-fi-theme": "file:vendor/reactive-md-sci-fi-theme-1.0.1-b7a465cfa77e.tgz",
+    "reactive-md-tetris-package": "file:vendor/reactive-md-tetris-package-0.1.1-92e7f8e27636.tgz",
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.0.5"

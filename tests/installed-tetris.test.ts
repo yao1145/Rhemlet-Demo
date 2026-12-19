@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { access, lstat, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { localVersionSatisfies } from 'reactive-md/sdk';
 import { componentCss, source, tetrisImplementation, tetrisPackage } from 'reactive-md-tetris-package/react';
 
 it('consumes a copied npm distribution with built entries and packaged resources', async () => {
@@ -12,7 +13,10 @@ it('consumes a copied npm distribution with built entries and packaged resources
   expect((await lstat(fileURLToPath(root))).isSymbolicLink()).toBe(false);
   const metadata = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
   const engine = JSON.parse(await readFile(new URL(import.meta.resolve('reactive-md/package.json')), 'utf8'));
-  expect(metadata.peerDependencies['reactive-md']).toBe(engine.version);
+  const peerRange = metadata.peerDependencies?.['reactive-md'];
+  expect(typeof peerRange).toBe('string');
+  expect(peerRange.length).toBeGreaterThan(0);
+  expect(localVersionSatisfies(engine.version, peerRange)).toBe(true);
   expect(metadata.dependencies?.['reactive-md']).toBeUndefined();
   await access(new URL('dist/types/node-entry.d.ts', root));
   await access(new URL('LICENSE', root));

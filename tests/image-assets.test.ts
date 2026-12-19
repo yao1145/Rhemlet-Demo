@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compileLocal } from 'reactive-md';
 import {
-  createImageAsset, validateImageManifest, resolveDocumentImages,
+  createImageAsset, documentImageKey, validateImageManifest, resolveDocumentImages,
   MAX_IMAGE_BYTES, MAX_IMAGE_TOTAL_BYTES, type ImageAsset,
 } from '../src/images/image-assets';
 
@@ -65,5 +65,15 @@ describe('browser document images', () => {
     expect(resolved.missing).toEqual(['https://example.com/b.png']);
     expect(Object.keys(resolved.images)).toEqual(['images/a.png']);
     expect(resolved.references).toEqual(['images/a.png', 'https://example.com/b.png']);
+  });
+
+  it('isolates personal document image keys from examples and from each other', () => {
+    expect(documentImageKey('documents', 'en', 'intro', 'doc-1')).toBe('document:doc-1');
+    expect(documentImageKey('documents', 'zh', 'other', 'doc-1')).toBe('document:doc-1');
+    expect(documentImageKey('documents', 'en', 'intro', 'doc-2')).toBe('document:doc-2');
+    expect(documentImageKey('documents', 'en', 'intro', null)).toBe('document:none');
+    expect(documentImageKey('documents', 'en', 'intro', undefined)).toBe('document:none');
+    expect(documentImageKey('example', 'en', 'intro', 'doc-1')).toBe('en:intro');
+    expect(documentImageKey('example', 'zh', 'intro', null)).toBe('zh:intro');
   });
 });

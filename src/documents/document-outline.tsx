@@ -17,6 +17,7 @@ export interface OutlineWorkspaceProps {
   source: string;
   documentKey: string;
   mode: EditorViewMode;
+  selectionStart?: number;
   onRevealSource(range: SourceRange, mode?: 'edit'): void;
   editor: RefObject<ReactiveMarkdownEditorHandle | null>;
   editorMounted: boolean;
@@ -36,6 +37,7 @@ export function OutlineWorkspace({
   source,
   documentKey,
   mode,
+  selectionStart,
   onRevealSource,
   editor,
   editorMounted,
@@ -88,14 +90,14 @@ export function OutlineWorkspace({
     return new Map(elements.map(element => [element.dataset.rmdSourceNode!, element]));
   }
 
-  const sourcePosition = () => {
+  useEffect(() => {
     if (!outlineVisible || !current || mode === 'preview') return;
-    setActive(outlineHeadingAt(flat, editor.current?.getSelection().start ?? 0)?.key ?? null);
-  };
+    if (mode === 'split' && !editor.current?.getEditorElement()?.contains(window.document.activeElement)) return;
+    setActive(outlineHeadingAt(flat, selectionStart ?? editor.current?.getSelection().start ?? 0)?.key ?? null);
+  }, [selectionStart, outlineVisible, current, mode, flat, editor]);
 
   useEffect(() => {
-    if (!outlineVisible || !current || sidebarTab !== 'outline') return;
-    if (mode === 'edit') { sourcePosition(); return; }
+    if (!outlineVisible || !current || sidebarTab !== 'outline' || mode === 'edit') return;
     const preview = root.current?.querySelector('.editor-preview');
     if (!preview) return;
     let frame = 0;
@@ -189,8 +191,7 @@ export function OutlineWorkspace({
     })}</ul>;
   }
 
-  return <div ref={root} className={`workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}
-    onKeyUp={sourcePosition} onPointerUp={sourcePosition} onFocusCapture={sourcePosition}>
+  return <div ref={root} className={`workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}>
     {open ? <button type="button" className={`sidebar-backdrop${leaving ? ' is-leaving' : ''}`} aria-label={sidebarCopy.close} onClick={close} /> : null}
     <aside id="document-sidebar" className={`workspace-sidebar${leaving ? ' is-leaving' : ''}`} hidden={!open} aria-label={sidebarCopy.region}
       onKeyDown={event => {

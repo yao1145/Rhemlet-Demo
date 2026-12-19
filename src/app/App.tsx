@@ -21,7 +21,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
@@ -35,6 +34,8 @@ import type {
   ReactiveMarkdownEditorHandle,
   EditorTransaction,
   EditorComponentMode,
+  EditorImageInsertRequest,
+  EditorSelection,
   EditorViewMode,
 } from 'reactive-md-editor';
 import type {LocalCompileEditHint} from 'reactive-md';
@@ -52,7 +53,7 @@ import { DocumentTree, TREE_COPY } from '../documents/document-tree';
 import { OutlineWorkspace, type SidebarTab } from '../documents/document-outline';
 import { CompileStatusIcon, DownloadIcon, MenuIcon, PanelLeftIcon } from '../ui/icons';
 import { PreviewFullscreenToggle, PreviewOverlayControls, usePreviewFullscreen } from '../preview/preview-fullscreen';
-import { createImageAsset, ImageAssetError, MAX_IMAGE_BYTES, MAX_IMAGE_TOTAL_BYTES, validateImageManifest, type ImageAsset } from '../images/image-assets';
+import { createImageAsset, documentImageKey, ImageAssetError, MAX_IMAGE_BYTES, MAX_IMAGE_TOTAL_BYTES, validateImageManifest, type ImageAsset } from '../images/image-assets';
 import { IMAGE_COPY } from '../images/image-copy';
 import { useDocumentImages } from '../images/use-document-images';
 import {
@@ -326,7 +327,7 @@ export default function App() {
     const end=transaction.source.length-(transaction.previousSource.length-to);
     editHint.current={baseSource:transaction.previousSource,edit:{from,to,insert:transaction.source.slice(from,end)}};
   },[]);
-  const imageKey = `${language}:${selectedExample}`;
+  const imageKey = documentImageKey(libraryMode, language, selectedExample, activeDocument?.id ?? null);
   const documentImages = useDocumentImages(imageKey);
   const imageContext = useRef({ key: imageKey, assets: documentImages.assets, ready: documentImages.ready });
   imageContext.current = { key: imageKey, assets: documentImages.assets, ready: documentImages.ready };
@@ -396,19 +397,18 @@ export default function App() {
     setImageError(null);
   }, [documentImages.replace]);
 
-  /** Route the editor toolbar's image action to a local file picker. */
-  const captureImageInsert = useCallback((event: ReactMouseEvent<HTMLElement>) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const item = target.closest('.editor-toolbar-insert-menu .editor-toolbar-insert-item');
-    if (!item) return;
-    const label = item.textContent?.trim();
-    if (label !== 'Image' && label !== '图片') return;
-    event.preventDefault();
-    event.stopPropagation();
-    // Dismiss the editor's Insert menu before the native picker takes focus.
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    imagePicker.current?.click();
+  /** Route editor toolbar and paste image requests to the host image store. */
+  const handleInsertImage = useCallback((request: EditorImageInsertRequest) => {
+    if (request.source === 'toolbar') {
+      imagePicker.current?.click();
+    } else if (request.files.length > 0) {
+      void addImages([...request.files]);
+    }
+  }, [addImages]);
+
+  const [editorSelectionStart, setEditorSelectionStart] = useState(0);
+  const handleEditorSelectionChange = useCallback((selection: EditorSelection) => {
+    setEditorSelectionStart(selection.start);
   }, []);
 
   const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, activeSource, language, library);
@@ -442,6 +442,7 @@ export default function App() {
   }), [journal]);
   const recordObservation = useCallback((observation: ScopedObservation) => journal.record(observation), [journal]);
   const editorDocumentKey = libraryMode === 'example' ? `${documentKey}:${language}` : documentKey;
+  useEffect(() => { setEditorSelectionStart(0); }, [editorDocumentKey]);
   const compilation = useLocalCompilation({
     active: view === 'playground',
     backend,
@@ -1097,7 +1098,7 @@ export default function App() {
             theme={dark ? 'dark' : 'light'}
           />
           <OutlineWorkspace document={previewDocument} source={source} documentKey={documentKey}
-            mode={editorView} editor={editorHandle} editorMounted={editorMounted} onRevealSource={focusDiagnostic}
+            mode={editorView} selectionStart={editorSelectionStart} editor={editorHandle} editorMounted={editorMounted} onRevealSource={focusDiagnostic}
             sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen}
             sidebarHeader={sidebarHeader}
             sidebarTab={sidebarTab} onSidebarTabChange={selectSidebarTab}
@@ -1170,16 +1171,7 @@ export default function App() {
               journal={journal}
               source={source}
             /></ContentLoadBoundary> : null}>
-            <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}
-              onClickCapture={captureImageInsert}
-              onPasteCapture={event => {
-                if (!(event.target instanceof HTMLTextAreaElement)
-                  && !(event.target instanceof HTMLElement && event.target.closest('.cm-content'))) return;
-                const files = Array.from(event.clipboardData.files);
-                if (!files.length) return;
-                event.preventDefault();
-                void addImages(files);
-              }}>
+            <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
               {sourceReady ? (WorkbenchEditor ? <EditorAnalysisBridge
                 channel={compilation.analysisChannel}
                 cached={compilation.analysis}
@@ -1201,6 +1193,8 @@ export default function App() {
                 diagnostics={currentDiagnostics}
                 document={compiled && compiled.ok ? compiled.document : null}
                 onExport={openExportDialog}
+                onInsertImage={handleInsertImage}
+                onSelectionChange={handleEditorSelectionChange}
                 viewMode={editorView}
                 onViewModeChange={setEditorView}
                 preview={previewSlot}
