@@ -2,12 +2,10 @@
 
 **中文** · [English](README.md)
 
-生产站点从 npm 安装精确版本的引擎和编辑器，lockfile 固定完整性校验值。编辑器分析 Worker 使用同一份引擎发布包构建。两项 npm 依赖不从 vendor/ 安装。
+当前 Demo 在 `vendor/` 中固定按内容寻址的引擎与编辑器候选归档。编辑器分析 Worker 使用同一份引擎归档构建。
 
-- reactive-md@0.11.3 SHA-256: `368bbd1d5de4438d18577c2a32c080ddf64a74713f6d1c59657763a448a85297`
-- reactive-md@0.11.3 npm SRI: `sha512-9Vv4hv+hIZ3Vtc2p+uGD1n55kK84QivRC7yg1uJc7DeyGqG686DCLQeaJNXeoV+/mASyW7FrrQB7JS7XO1D/GA==`
-- reactive-md-editor@0.4.2 SHA-256: `8f79f48cfd285ee3a9483ee83c4331d7a13ecae02f730bac63d725bda3523601`
-- reactive-md-editor@0.4.2 npm SRI: `sha512-/TyQO9PuzBMBFfNFxo5gQ7HAZJ9j7cpZhfADwHkI1qP/nojlwCsBu4iRUR41WazqtaQyb/26h2B+W1Xwn8lpqA==`
+- `reactive-md-0.11.3-8f3504abc914.tgz` · reactive-md@0.11.3: `8f3504abc914bfcc972ec5edd8a8cabf8a4ed1ba1cc22a19942bfde0e0e57250`
+- `reactive-md-editor-0.4.2-556a8c281212.tgz` · reactive-md-editor@0.4.2: `556a8c2812124ea12b97cc9e94e38acc81817272fefbd6f6147d65f6378417e1`
 
 ## 私有夹具
 
