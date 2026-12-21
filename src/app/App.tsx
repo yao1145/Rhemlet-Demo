@@ -581,6 +581,7 @@ export default function App() {
     flushSync(() => {
       const document = library.createDocument({ name, source: next });
       if (!document) return;
+      documentImages.seedEmpty(documentImageKey('documents', '', '', document.id));
       // Developer tools already imported the editor for their API inventory.
       setWorkbenchEditor(() => Editor);
       setEditorView('split');
@@ -593,6 +594,7 @@ export default function App() {
   }, [
     flushSourceWrite,
     library,
+    documentImages.seedEmpty,
     treeCopy.importedName,
     resetHtmlOptions,
     beginPreviewSession,
@@ -681,6 +683,7 @@ export default function App() {
     const name = uniqueDocumentName(snapshot.documents.map(item => item.name), treeCopy.untitled);
     const document = library.createDocument({ name, source: '', folderId });
     if (!document) return null;
+    documentImages.seedEmpty(documentImageKey('documents', '', '', document.id));
     setEditorView('split');
     setLibraryMode('documents');
     writeLibraryMode('documents');
@@ -691,6 +694,7 @@ export default function App() {
   }, [
     flushSourceWrite,
     library,
+    documentImages.seedEmpty,
     treeCopy.untitled,
     resetHtmlOptions,
     beginPreviewSession,
@@ -737,6 +741,7 @@ export default function App() {
     );
     const document = library.createDocument({ name, source: activeSource });
     if (!document) return;
+    documentImages.seedEmpty(documentImageKey('documents', '', '', document.id));
     setEditorView('split');
     setLibraryMode('documents');
     writeLibraryMode('documents');
@@ -746,6 +751,7 @@ export default function App() {
   }, [
     flushSourceWrite,
     library,
+    documentImages.seedEmpty,
     currentExample.title,
     treeCopy.copySuffix,
     activeSource,

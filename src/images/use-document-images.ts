@@ -23,8 +23,14 @@ function storage(key: string, value?: readonly ImageAsset[]): Promise<ImageAsset
   });
 }
 
+const EMPTY_ASSETS: ImageAsset[] = [];
+
 export function useDocumentImages(key: string) {
-  const [state, setState] = useState<{ key: string; assets: ImageAsset[]; ready: boolean }>({ key, assets: [], ready: false });
+  const [state, setState] = useState<{ key: string; assets: ImageAsset[]; ready: boolean }>({
+    key,
+    assets: EMPTY_ASSETS,
+    ready: false,
+  });
   const [storageError, setStorageError] = useState(false);
   const currentKey = useRef(key);
   currentKey.current = key;
@@ -35,23 +41,53 @@ export function useDocumentImages(key: string) {
     let cancelled = false;
     setStorageError(false);
     if (cache.current.has(key)) {
-      setState({ key, assets: cache.current.get(key)!, ready: true });
+      const cached = cache.current.get(key)!;
+      setState(previous => (
+        previous.key === key && previous.ready && previous.assets === cached
+          ? previous
+          : { key, assets: cached, ready: true }
+      ));
       return;
     }
-    storage(key).then(assets => {
+    storage(key).then(rawAssets => {
       if (cancelled) return;
+      const assets = rawAssets.length === 0 ? EMPTY_ASSETS : rawAssets;
       cache.current.set(key, assets);
-      setState({ key, assets, ready: true });
+      setState(previous => (
+        previous.key === key && previous.ready && previous.assets === assets
+          ? previous
+          : { key, assets, ready: true }
+      ));
     }).catch(() => {
       if (cancelled) return;
-      setState({ key, assets: [], ready: true });
+      setState(previous => (
+        previous.key === key && previous.ready && previous.assets === EMPTY_ASSETS
+          ? previous
+          : { key, assets: EMPTY_ASSETS, ready: true }
+      ));
       setStorageError(true);
     });
     return () => { cancelled = true; };
   }, [key]);
 
-  const replace = useCallback((assets: ImageAsset[]) => {
+  // Newly created or imported documents start with no stored images. Seeding
+  // the cache inside the same commit avoids an empty IndexedDB lookup and a
+  // late root re-render while progressive preview rendering is finishing.
+  const seedEmpty = useCallback((targetKey: string) => {
+    if (!cache.current.has(targetKey)) {
+      cache.current.set(targetKey, EMPTY_ASSETS);
+    }
+    const assets = cache.current.get(targetKey)!;
+    setState(previous => (
+      previous.key === targetKey && previous.ready && previous.assets === assets
+        ? previous
+        : { key: targetKey, assets, ready: true }
+    ));
+  }, []);
+
+  const replace = useCallback((rawAssets: ImageAsset[]) => {
     if (currentKey.current !== key) return;
+    const assets = rawAssets.length === 0 ? EMPTY_ASSETS : rawAssets;
     cache.current.set(key, assets);
     setState({ key, assets, ready: true });
     writes.current = writes.current.then(() => storage(key, assets)).then(() => {
@@ -62,9 +98,10 @@ export function useDocumentImages(key: string) {
   }, [key]);
 
   return {
-    assets: state.key === key ? state.assets : [],
+    assets: state.key === key ? state.assets : EMPTY_ASSETS,
     ready: state.key === key && state.ready,
     replace,
+    seedEmpty,
     storageError,
   };
 }

@@ -41,6 +41,7 @@ export function PreviewSourceFallback({ source }: { source: string }) {
 }
 
 const PreviewDocument = memo(LocalDocumentView);
+const DEFAULT_IMAGE_POLICY = imagePolicy({});
 
 // Start decoding bundled fonts in parallel with the first React commit.
 // Waiting for offscreen formula layout can force a second style/layout pass.
@@ -78,7 +79,10 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
   [workerFallback, document]);
   const language = useLanguage();
   const copy = useCopy();
-  const imageProps = useMemo(() => imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))), [images]);
+  const imageProps = useMemo(
+    () => (images.length === 0 ? DEFAULT_IMAGE_POLICY : imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl])))),
+    [images],
+  );
   const [instance, setInstance] = useState<{
     document: LocalCompiledDocument;
     runtime: LocalRuntime;
