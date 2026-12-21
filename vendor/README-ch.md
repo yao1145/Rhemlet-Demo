@@ -4,8 +4,8 @@
 
 当前 Demo 在 `vendor/` 中固定按内容寻址的引擎与编辑器候选归档。编辑器分析 Worker 使用同一份引擎归档构建。
 
-- `reactive-md-0.12.0-38e121a86481.tgz` · reactive-md@0.12.0: `38e121a86481ba35d949b538eba44f3a856157365255fa307b8fdc778f5d3971`
-- `reactive-md-editor-0.5.0-b1156b7d6dd3.tgz` · reactive-md-editor@0.5.0: `b1156b7d6dd3677172fb54f1e33ad72fc20864854f9604fcae302733dae5ad08`
+- `reactive-md-0.12.0-c12b8d29f1cc.tgz` · reactive-md@0.12.0: `c12b8d29f1cc59700a8aca6b29fd1e85cac46a97017b904443368a302f9d963a`
+- `reactive-md-editor-0.5.0-ff5fda875cdd.tgz` · reactive-md-editor@0.5.0: `ff5fda875cdd9d281ea3f7cd6b036d5318e28acfe7896fed8bd0ad6ccb7880a7`
 
 ## 私有夹具
 

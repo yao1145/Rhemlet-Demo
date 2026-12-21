@@ -55,4 +55,17 @@ describe('document outline', () => {
     expect(new Set(headings.map(heading => heading.nodeId)).size).toBe(2);
     expect(headings.map(({range}) => source.slice(range.start, range.end))).toEqual(calls);
   });
+
+  it('extracts identical outline headings when htmlIslands is enabled', () => {
+    const source = '# Root\n\nIntro.\n\n## **Bold** section\n\n### Leaf\n\n```md\n# Fenced\n```\n\n## Same\n\n## Same';
+    const islandResult = compileLocal(source, { htmlIslands: true });
+    expect(islandResult.ok).toBe(true);
+    const islandDoc = (islandResult as { ok: true; document: LocalDocument }).document;
+    expect(islandDoc.nodes.some(node => node.type === 'htmlIsland')).toBe(true);
+
+    const standard = flattenOutline(outline(source));
+    const fromIslands = flattenOutline(documentOutline(islandDoc));
+    expect(fromIslands.map(({ key, title, depth, range }) => ({ key, title, depth, range })))
+      .toEqual(standard.map(({ key, title, depth, range }) => ({ key, title, depth, range })));
+  });
 });

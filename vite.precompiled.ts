@@ -17,7 +17,7 @@ export function precompiledExamples(): Plugin {
       const root = config.root ?? process.cwd();
       const { compileLocal, serializeLocalPrecompiled, localSourceDigest } = await import('reactive-md');
       const { host } = await loadLocalDirectoryHost(root, { fonts: playgroundFonts });
-      const options = { ...DEFAULT_HTML_OPTIONS, strict: true, markdownBreaks: true, config: host.config };
+      const options = { ...DEFAULT_HTML_OPTIONS, strict: true, markdownBreaks: true, htmlIslands: true, config: host.config };
       const manifest: Record<string, { url: string; source: string; integrity: string }> = {};
       for await (const file of glob('content/examples/*/*/{zh,en}.reactive.md', { cwd: root })) {
         const source = (await readFile(resolve(root, file), 'utf8')).replace(/\r\n?/g, '\n');

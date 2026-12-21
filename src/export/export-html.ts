@@ -163,19 +163,24 @@ function plainText(node: LocalNode): string {
   return text;
 }
 
-function firstHeading(nodes: LocalNode[]): LocalNode | null {
+function firstHeadingTitle(nodes: LocalNode[]): string | null {
   for (const node of nodes) {
-    if (node.type === 'heading') return node;
-    const nested = firstHeading(node.children ?? []);
-    if (nested) return nested;
+    if (node.type === 'htmlIsland' && node.islandMeta?.headings?.length) {
+      const title = node.islandMeta.headings[0].title.replace(/\s+/g, ' ').trim();
+      if (title) return title;
+    }
+    if (node.type === 'heading') {
+      return plainText(node).replace(/\s+/g, ' ').trim();
+    }
+    const nested = firstHeadingTitle(node.children ?? []);
+    if (nested !== null) return nested;
   }
   return null;
 }
 
 /** Plain text of the first heading, or the stable fallback title. */
 export function deriveDocumentTitle(document: LocalDocument): string {
-  const heading = firstHeading(document.nodes);
-  const title = heading ? plainText(heading).replace(/\s+/g, ' ').trim() : '';
+  const title = firstHeadingTitle(document.nodes) ?? '';
   return title || FALLBACK_DOCUMENT_TITLE;
 }
 
@@ -491,7 +496,8 @@ export async function buildShareableHtml(
   const locale: 'en' | 'zh' = options.locale === 'zh' ? 'zh' : 'en';
   const colorScheme: ShareableColorScheme = options.colorScheme ?? 'auto';
 
-  const compileOptions = { ...options.compileOptions, config: options.compileOptions?.config ?? demoConfig };
+  const { htmlIslands: _unusedHtmlIslands, ...exportCompileOptions } = options.compileOptions ?? {};
+  const compileOptions = { ...exportCompileOptions, config: exportCompileOptions.config ?? demoConfig };
   const compiled = compileLocal(source, compileOptions);
   if (!compiled.ok) {
     throw new ShareableHtmlBuildError('The document does not compile.', compiled.diagnostics);

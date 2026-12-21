@@ -37,22 +37,31 @@ function collectHeadings(nodes: readonly LocalNode[], runtime?: LocalRuntime): O
   const roots: OutlineHeading[] = [];
   const parents: OutlineHeading[] = [];
   const occurrences = new Map<string, number>();
+  const pushHeading = (nodeId: string, title: string, depth: number, range: SourceRange) => {
+    while (parents.length && parents[parents.length - 1].depth >= depth) parents.pop();
+    const parent = parents[parents.length - 1];
+    const base = `${parent?.key ?? ''}/${encodeURIComponent(title)}`;
+    const occurrence = occurrences.get(base) ?? 0;
+    occurrences.set(base, occurrence + 1);
+    const heading: OutlineHeading = {
+      key: `${base}:${occurrence}`, nodeId, title, depth, range, children: [],
+    };
+    (parent?.children ?? roots).push(heading);
+    parents.push(heading);
+  };
   const pending = [...nodes].reverse();
   while (pending.length) {
     const node = pending.pop()!;
+    if (node.type === 'htmlIsland' && node.islandMeta?.headings?.length) {
+      for (const item of node.islandMeta.headings) {
+        pushHeading(item.id, item.title.replace(/\s+/g, ' ').trim(), item.depth, item.range);
+      }
+      continue;
+    }
     if (node.type === 'heading') {
       const depth = node.depth ?? 1;
-      while (parents.length && parents[parents.length - 1].depth >= depth) parents.pop();
-      const parent = parents[parents.length - 1];
       const title = headingText(node, node.macroUseRange ? runtime : undefined).replace(/\s+/g, ' ').trim();
-      const base = `${parent?.key ?? ''}/${encodeURIComponent(title)}`;
-      const occurrence = occurrences.get(base) ?? 0;
-      occurrences.set(base, occurrence + 1);
-      const heading: OutlineHeading = {
-        key: `${base}:${occurrence}`, nodeId: node.id, title, depth, range: node.macroUseRange ?? node.range, children: [],
-      };
-      (parent?.children ?? roots).push(heading);
-      parents.push(heading);
+      pushHeading(node.id, title, depth, node.macroUseRange ?? node.range);
     }
     if (node.children) pending.push(...[...node.children].reverse());
   }

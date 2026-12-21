@@ -417,7 +417,7 @@ export default function App() {
   const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
   const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
   const compileOptions = useMemo(() => ({
-    ...toCompileOptions(htmlOptions), markdownBreaks, strict, config: demoConfig,
+    ...toCompileOptions(htmlOptions), markdownBreaks, strict, htmlIslands: true, config: demoConfig,
     ...exampleExpressionOptions(documentExpressions),
   }), [htmlOptions, markdownBreaks, strict, demoConfig, documentExpressions]);
   // The engine's stable option signature names the compile configuration. The

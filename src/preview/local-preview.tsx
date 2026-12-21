@@ -47,7 +47,12 @@ const DEFAULT_IMAGE_POLICY = imagePolicy({});
 // Waiting for offscreen formula layout can force a second style/layout pass.
 // Never block the preview or fetch a font by a document-supplied URL.
 function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
-  if (doc.nodes.length < 200) return;
+  let logicalBlocks = 0;
+  for (const node of doc.nodes) {
+    logicalBlocks += node.type === 'htmlIsland' ? (node.islandMeta?.blockCount ?? 1) : 1;
+    if (logicalBlocks >= 200) break;
+  }
+  if (logicalBlocks < 200) return;
   const fonts = window.document.fonts;
   if (!fonts || typeof fonts.forEach !== 'function') return;
   let display = false, delimiters = false;
