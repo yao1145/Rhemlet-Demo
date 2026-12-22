@@ -4,14 +4,14 @@
 
 The Demo currently pins content-addressed candidate archives for the engine and editor in `vendor/`. The editor analysis Worker was built against the same engine archive.
 
-- `reactive-md-0.12.0-c12b8d29f1cc.tgz` · reactive-md@0.12.0: `c12b8d29f1cc59700a8aca6b29fd1e85cac46a97017b904443368a302f9d963a`
-- `reactive-md-editor-0.5.0-ff5fda875cdd.tgz` · reactive-md-editor@0.5.0: `ff5fda875cdd9d281ea3f7cd6b036d5318e28acfe7896fed8bd0ad6ccb7880a7`
+- `reactive-md-0.12.1-942ba433f671.tgz` · reactive-md@0.12.1: `942ba433f6719b66f1307ce9df742fea9dcd0d98223153ef192cb5bb48fb47d4`
+- `reactive-md-editor-0.5.0-608eecb80003.tgz` · reactive-md-editor@0.5.0: `608eecb80003680ca20a9770692f9538a5c4e0155c9ffc56b1987d8f8afd44a7`
 
 ## Private fixtures
 
 These content-addressed archives cover the installed discount selector and the example theme and games. The production site discovers local extension source under [plugin/](../plugin/README.md) and [theme/](../theme/README.md). The fixture archives are for checks, not distribution as npm packages.
 
-- `reactive-md-discount-selector-0.1.0-19538d67e2d6.tgz` · reactive-md-discount-selector@0.1.0: `19538d67e2d6db99dfb4b69fbfbae0865f8a663022e694bc87cd608a64f8111b`
+- `reactive-md-discount-selector-0.1.0-5111ec823c01.tgz` · reactive-md-discount-selector@0.1.0: `5111ec823c012c2e4d1d64b63744f9304b52ee712271f3710fd7c3bb0bdc91a8`
 - `reactive-md-game-2048-package-0.1.1-865bc9784b57.tgz` · reactive-md-game-2048-package@0.1.1: `865bc9784b572e888cb0237b021f68150cd72b56986e5061b6b770867518b365`
 - `reactive-md-tetris-package-0.1.1-5383b287b42b.tgz` · reactive-md-tetris-package@0.1.1: `5383b287b42b41b0b309db6626893f15dc70a2eedcec86f07453302cac432edd`
 - `reactive-md-sci-fi-theme-1.0.1-c36361bcaae8.tgz` · reactive-md-sci-fi-theme@1.0.1: `c36361bcaae806dfc23cd38e5d6f51ed9c751537611e7d4d0470c65e9c145291`
