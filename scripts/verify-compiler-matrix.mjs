@@ -5,7 +5,9 @@ import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 
 // Compare the actual production workers with identical input and the exact
-// serializable component configuration emitted by the Playground.
+// serializable component configuration emitted by the Playground. HTML islands
+// intentionally change the V3 IR, so semantic parity runs with htmlIslands
+// disabled while the production options verify island compilation and .rmdc restore.
 const docs = [];
 for await (const file of glob('content/examples/*/*/{zh,en}.reactive.md')) {
   docs.push({ id: 'example:' + basename(dirname(file)) + ':' + basename(file).slice(0, 2),
@@ -38,8 +40,10 @@ try {
   await page.waitForFunction(() => window.workbenchOptions?.config && document.querySelector('.preview-stage .local-document'));
   const results = await page.evaluate(async ({ docs, workers }) => {
     const [js, wasm] = workers.map(path => new Worker(path, { type: 'module' }));
-    const options = window.workbenchOptions;
-    const run = (worker, doc, id) => new Promise((resolve, reject) => {
+    const production = window.workbenchOptions;
+    const parity = { ...production };
+    delete parity.htmlIslands;
+    const run = (worker, doc, id, options) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Timeout: ' + doc.id)), 10000);
       worker.onmessage = ({ data }) => {
         if (data?.kind === 'rmd-demo:code-hints') return;
@@ -58,33 +62,41 @@ try {
       for (const [index, doc] of docs.entries()) {
         // A distinct, non-manifest ID forces compilation without altering the source.
         const fresh = { ...doc, id: 'unpublished:' + doc.id };
-        const [reference, candidate] = await Promise.all([run(js, fresh, index + 1), run(wasm, fresh, index + 1)]);
-        const restored = await run(wasm, doc, docs.length + index + 1);
-        rows.push({ id: doc.id, reference, candidate, restored });
+        const [reference, candidate] = await Promise.all([
+          run(js, fresh, index * 4 + 1, parity),
+          run(wasm, fresh, index * 4 + 1, parity),
+        ]);
+        const islands = await run(wasm, fresh, index * 4 + 2, production);
+        const restored = await run(wasm, doc, docs.length + index + 1, production);
+        rows.push({ id: doc.id, reference, candidate, islands, restored });
       }
     } finally { js.terminate(); wasm.terminate(); }
     return rows;
   }, { docs, workers });
   const counts = { total: 0, 'rust-blocks': 0, 'rust-hybrid': 0, 'rust-index': 0, js: 0, restored: 0, diagnostics: 0 };
   const sources = new Map(docs.map(doc => [doc.id, doc.source]));
-  for (const { id, reference, candidate, restored } of results) {
-    assert.ok(!reference.hit && !candidate.hit, id);
+  for (const { id, reference, candidate, islands, restored } of results) {
+    assert.ok(!reference.hit && !candidate.hit && !islands.hit, id);
     assert.equal(reference.backend, 'v2', id);
     assert.equal(candidate.backend, 'v3', id);
+    assert.equal(islands.backend, 'v3', id);
     assert.deepEqual(candidate.result, reference.result, 'IR: ' + id);
     assert.deepEqual(candidate.analysis, reference.analysis, 'Analysis: ' + id);
-    assert.deepEqual(restored.result, reference.result, 'Restored IR: ' + id);
-    assert.deepEqual(restored.analysis, reference.analysis, 'Restored analysis: ' + id);
+    assert.equal(islands.result.ok, reference.result.ok, 'Island result: ' + id);
+    assert.deepEqual(islands.result.diagnostics, reference.result.diagnostics, 'Island diagnostics: ' + id);
+    assert.deepEqual(restored.result, islands.result, 'Restored IR: ' + id);
+    assert.deepEqual(restored.analysis, islands.analysis, 'Restored analysis: ' + id);
     assert.equal(restored.hit, reference.result.ok, 'Precompiled coverage: ' + id);
     assert.equal(restored.route, restored.metric, id);
-    assert.equal(restored.route, restored.hit ? 'precompiled' : candidate.route, id);
+    assert.equal(restored.route, restored.hit ? 'precompiled' : islands.route, id);
     assert.ok(['rust-blocks', 'rust-hybrid', 'rust-index', 'js'].includes(candidate.route), id);
+    assert.ok(['rust-blocks', 'rust-hybrid', 'rust-index', 'js'].includes(islands.route), id);
     if (candidate.route === 'rust-hybrid' && candidate.fallbackCodeUnits !== undefined) {
       assert.ok(candidate.fallbackCodeUnits > 0 && candidate.fallbackCodeUnits < sources.get(id).length,
         'Hybrid syntax must retain part of the document: ' + id);
     }
     counts.total++;
-    counts[candidate.route]++;
+    counts[islands.route]++;
     counts[restored.hit ? 'restored' : 'diagnostics']++;
   }
   console.log('PASS real Demo production Worker parity, author analysis and trusted .rmdc:', counts);
