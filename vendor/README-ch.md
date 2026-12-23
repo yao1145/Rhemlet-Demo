@@ -4,8 +4,10 @@
 
 当前 Demo 在 `vendor/` 中固定按内容寻址的引擎与编辑器候选归档。编辑器分析 Worker 使用同一份引擎归档构建。
 
-- `reactive-md-0.12.1-2594b83a2d80.tgz` · reactive-md@0.12.1: `2594b83a2d8067896fe7e4233eeb9be4f411ccca109dddec11934cf66235d893`
-- `reactive-md-editor-0.5.1-b64e27e9c485.tgz` · reactive-md-editor@0.5.1: `b64e27e9c4855367168828b5dfafb789d9ca0ff6f97bbc9142901f2316024bdd`
+此云端候选包对应引擎源码 `7bc4a8e`、编辑器源码 `4e32034`。先构建并打包引擎；把编辑器的本地开发依赖与锁文件同时指向该归档，再执行 `npm ci --strict-peer-deps` 与 `npm pack`。下面两个 SHA-256 标识 Demo 实际安装的字节，并不表示已经发布到 npm。
+
+- `reactive-md-0.12.1-ea4da553ea04.tgz` · reactive-md@0.12.1: `ea4da553ea04eacc962402cf65e071623dc8ffd2c635858a5b0e4cb12eac888b`
+- `reactive-md-editor-0.5.1-53ae3c79db7e.tgz` · reactive-md-editor@0.5.1: `53ae3c79db7ef809cb3f4fb60847e049af8ffd2c3c6a6892d99ac19f32323516`
 
 ## 私有夹具
 

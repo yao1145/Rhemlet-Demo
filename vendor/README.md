@@ -4,8 +4,10 @@
 
 The Demo currently pins content-addressed candidate archives for the engine and editor in `vendor/`. The editor analysis Worker was built against the same engine archive.
 
-- `reactive-md-0.12.1-2594b83a2d80.tgz` · reactive-md@0.12.1: `2594b83a2d8067896fe7e4233eeb9be4f411ccca109dddec11934cf66235d893`
-- `reactive-md-editor-0.5.1-b64e27e9c485.tgz` · reactive-md-editor@0.5.1: `b64e27e9c4855367168828b5dfafb789d9ca0ff6f97bbc9142901f2316024bdd`
+For this cloud candidate, the engine source is `7bc4a8e`; the editor source is `4e32034`. Build and pack the engine first. Point the editor’s vendored development dependency and lockfile at the resulting archive, install with `npm ci --strict-peer-deps`, then run `npm pack` in the editor. The two SHA-256 values below identify the exact bytes used by the Demo; this is not an npm release.
+
+- `reactive-md-0.12.1-ea4da553ea04.tgz` · reactive-md@0.12.1: `ea4da553ea04eacc962402cf65e071623dc8ffd2c635858a5b0e4cb12eac888b`
+- `reactive-md-editor-0.5.1-53ae3c79db7e.tgz` · reactive-md-editor@0.5.1: `53ae3c79db7ef809cb3f4fb60847e049af8ffd2c3c6a6892d99ac19f32323516`
 
 ## Private fixtures
 
