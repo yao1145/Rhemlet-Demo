@@ -1,6 +1,6 @@
 import type { Language } from '../ui/i18n';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
-import * as installedExtensions from '../../extensions';
+import { extensionExamples } from './extension-examples';
 
 export type ExampleSection = 'scenario' | 'capability' | 'integration' | 'debug';
 
@@ -92,7 +92,7 @@ function discoverBuiltinExamples(): PlaygroundExample[] {
 
 export const EXAMPLES: readonly PlaygroundExample[] = [
   ...discoverBuiltinExamples(),
-  ...installedExtensions.examples,
+  ...extensionExamples,
 ];
 
 if (new Set(EXAMPLES.map(example => example.id)).size !== EXAMPLES.length) {
