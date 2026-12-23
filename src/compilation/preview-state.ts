@@ -3,7 +3,7 @@ import {
   createLocalRuntime,
   planLocalStateRetention,
   updateLocalRuntime,
-} from 'reactive-md/react/worker-render';
+} from 'reactive-md/react/prepared';
 import type { LocalDocument, LocalRuntimeOptions, LocalValue } from 'reactive-md';
 
 interface SavedPreview {

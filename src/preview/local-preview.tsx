@@ -1,10 +1,10 @@
 import { memo, type ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Diagnostic, LocalHtmlOptions, LocalRuntime } from 'reactive-md';
-import type { LocalReactConfig, LocalSourceTarget } from 'reactive-md/react';
-import { notifyLocalRuntime, LocalDocumentView } from 'reactive-md/react/worker-render';
+import type { LocalReactHost, LocalSourceTarget } from 'reactive-md/react';
+import { notifyLocalRuntime, prepareWorkerDocument, PreparedDocumentView, type PreparedWorkerDocument } from 'reactive-md/react/prepared';
 import type { NetworkConfig } from 'reactive-md/runtime';
 import { flushComponentStateOnPageHide } from 'reactive-md/runtime/browser';
-import { reactConfig as demoReactConfig } from 'virtual:reactive-md/host';
+import { host as preparedHost } from 'virtual:reactive-md/prepared-host';
 import { useCopy, useLanguage } from '../ui/i18n';
 import { imagePolicy, type ImageAsset } from '../images/image-assets';
 import type { LocalCompiledDocument } from '../compilation/use-local-compilation';
@@ -29,7 +29,8 @@ interface LocalPreviewProps {
   recoverRenderErrors?: boolean;
   onDiagnostics: (diagnostics: Diagnostic[]) => void;
   images: readonly ImageAsset[];
-  reactConfig?: LocalReactConfig;
+  readerHost?: LocalReactHost;
+  classicView?: typeof import('reactive-md/react/worker-render').LocalDocumentView;
   network?: NetworkConfig;
   colorScheme?: 'light' | 'dark';
   onSourceNavigate?(target: LocalSourceTarget): void;
@@ -42,7 +43,7 @@ export function PreviewSourceFallback({ source }: { source: string }) {
   </article>;
 }
 
-const PreviewDocument = memo(LocalDocumentView);
+const ReadyDocument = memo(PreparedDocumentView);
 const DEFAULT_IMAGE_POLICY = imagePolicy({});
 
 // Start decoding bundled fonts in parallel with the first React commit.
@@ -76,7 +77,7 @@ function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
   });
 }
 
-export const LocalPreview = memo(function LocalPreview({ startupFallback, workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ startupFallback, workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, readerHost = preparedHost, classicView:ClassicView, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
   // With no Worker the first render already runs in the main-thread compile
   // turn. For prose and simple leaf controls a second pass costs more than it
   // saves. Keep expensive nested projections interruptible on either route.
@@ -94,9 +95,12 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
     document: LocalCompiledDocument;
     runtime: LocalRuntime;
     started: number;
+    prepared: PreparedWorkerDocument | null;
     session: PreviewStateSession;
   } | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
+  const [retryGeneration, setRetryGeneration] = useState(0);
+  const [viewLoadFailed, setViewLoadFailed] = useState(false);
   const reportRef = useRef(onDiagnostics);
   reportRef.current = onDiagnostics;
   const activeRef = useRef<{session:PreviewStateSession; lease:ReturnType<PreviewStateSession['open']>} | null>(null);
@@ -110,8 +114,23 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
   }, [session]);
 
   useLayoutEffect(() => {
-    try {
-      const started = performance.now();
+    let live = true;
+    const started = performance.now();
+    const failed = (error:unknown) => {
+      if (!live) return;
+      setViewLoadFailed(false);
+      setInitError(error instanceof Error ? error.message : String(error));
+      reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
+    };
+    const loadFailed = (error:unknown) => {
+      if (!live) return;
+      setInitError(null);
+      setViewLoadFailed(true);
+      reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
+    };
+    const publish = (prepared:PreparedWorkerDocument | null) => {
+      if (!live) return;
+      try {
       let active = activeRef.current;
       if (!active || active.session !== session || !active.lease.update(document)) {
         // The replacement runtime reads stored progress while it is created;
@@ -135,14 +154,17 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
         previous?.lease.release();
         prepareDisplayMathFonts(document);
       }
-      setInstance({ document, runtime: active.lease.runtime, session, started });
-      setInitError(null);
-    } catch (error) {
-      setInitError(error instanceof Error ? error.message : String(error));
-      reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
-      return;
-    }
-  }, [document, session, stateId, copy.status.unexpectedError]);
+      setInstance({ document, runtime: active.lease.runtime, session, started, prepared });
+      setInitError(null); setViewLoadFailed(false);
+      } catch (error) { failed(error); }
+    };
+    try {
+      const result = ClassicView ? null : prepareWorkerDocument(document, readerHost);
+      if (result instanceof Promise) void result.then(publish, loadFailed);
+      else publish(result);
+    } catch (error) { loadFailed(error); }
+    return () => { live = false; };
+  }, [document, session, stateId, copy.status.unexpectedError, readerHost, ClassicView, retryGeneration]);
 
   useLayoutEffect(() => {
     if (instance?.document !== document || instance.session !== session) return;
@@ -191,24 +213,21 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
       <p>{initError}</p>
     </div>;
   }
+  const retry = viewLoadFailed ? <div className="preview-error" role="alert">
+    <p>{copy.preview.viewLoadFailure}</p><button type="button" onClick={() => {
+      setViewLoadFailed(false); setRetryGeneration(n => n + 1);
+    }}>{copy.preview.retryView}</button>
+  </div> : null;
   if (!instance || instance.session !== session) {
+    if (retry) return <>{retry}{startupFallback}</>;
     return startupFallback ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
   }
-  return (
-    <PreviewDocument
-      progressive={progressive}
-      reactConfig={reactConfig}
-      network={network}
-      {...imageProps}
-      document={instance.document}
-      runtime={instance.runtime}
-      colorScheme={colorScheme}
-      capabilityGrants={capabilityGrants}
-      authorScriptPaused={Boolean(instance.document.capabilities?.scripts.length && (authorScriptPaused || instance.document !== document))}
-      recoverRenderErrors={recoverRenderErrors}
-      onDiagnostics={onDiagnostics}
-      locale={language}
-      onSourceNavigate={onSourceNavigate || includeSourceLocations ? navigateToSource : undefined}
-    />
-  );
+  const common = { progressive, network, ...imageProps, runtime:instance.runtime, colorScheme,
+    capabilityGrants, authorScriptPaused:Boolean(instance.document.capabilities?.scripts.length && (authorScriptPaused || instance.document !== document)),
+    recoverRenderErrors, onDiagnostics, locale:language,
+    onSourceNavigate:onSourceNavigate || includeSourceLocations ? navigateToSource : undefined };
+  const article = ClassicView
+    ? <ClassicView {...common} document={instance.document} reactConfig={readerHost.reactConfig} />
+    : instance.prepared ? <ReadyDocument {...common} prepared={instance.prepared} /> : startupFallback ?? null;
+  return retry ? <>{retry}<div inert>{article}</div></> : article;
 });

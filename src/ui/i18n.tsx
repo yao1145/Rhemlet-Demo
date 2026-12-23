@@ -138,6 +138,8 @@ export interface DemoCopy {
     region: string;
     heading: string;
     startErrorTitle: string;
+    viewLoadFailure: string;
+    retryView: string;
     preparing: string;
     staleTitle: string;
     staleBody: string;
@@ -313,6 +315,8 @@ const ENGLISH: DemoCopy = {
     region: 'Live preview',
     heading: 'Preview',
     startErrorTitle: 'Could not start document',
+    viewLoadFailure: 'Could not load this preview. Any visible content is the last available version. Reconnect and retry, or reload the page.',
+    retryView: 'Retry preview',
     preparing: 'Preparing interactive document…',
     staleTitle: 'Showing the last valid preview',
     staleBody: 'Fix the source errors to update the preview and resume author scripts.',
@@ -488,6 +492,8 @@ const CHINESE: DemoCopy = {
     region: '实时预览',
     heading: '预览',
     startErrorTitle: '无法启动文档',
+    viewLoadFailure: '未能加载此预览。如仍有正文，显示的是上次可用的版本。恢复网络后可重试或刷新页面。',
+    retryView: '重试预览',
     preparing: '正在准备交互文档…',
     staleTitle: '正在显示上次成功的预览',
     staleBody: '修正源码错误后，预览会更新，作者脚本也会恢复。',

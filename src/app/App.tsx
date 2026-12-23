@@ -5,7 +5,7 @@ import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
 import { DiagnosticList } from '../compilation/diagnostic-list';
-import { dedupeDiagnostics, hasSourceVersionError } from '../compilation/diagnostics';
+import { dedupeDiagnostics, hasSourceVersionError, unexpectedDiagnostic } from '../compilation/diagnostics';
 import {
   DiagnosticJournal,
   createDiagnosticScope,
@@ -27,7 +27,8 @@ import { createPortal, flushSync } from 'react-dom';
 import type { Diagnostic, SourceRange } from 'reactive-md';
 import { localCompileOptionsKey } from 'reactive-md/worker-client';
 import type { LocalObserver } from 'reactive-md/observability';
-import { getDemoHost } from '../settings/component-mode';
+import { host as standardReaderHost } from 'virtual:reactive-md/prepared-host';
+import type { LocalReactHost } from 'reactive-md/react';
 import { getQuestionnaireNetwork } from '../network/questionnaire-network';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
 import type { LocalSourceTarget } from 'reactive-md/react';
@@ -291,6 +292,8 @@ export default function App() {
     setBackend(next);
   }, []);
   const [componentMode, setComponentMode] = useState<EditorComponentMode>('default');
+  const modeGeneration = useRef(0);
+  const [minimalReader, setMinimalReader] = useState<{host:LocalReactHost; View:typeof import('reactive-md/react/worker-render').LocalDocumentView} | null>(null);
   const [editorToolbar, setEditorToolbar] = useState(true);
   const [editorAuthoring, setEditorAuthoring] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -440,7 +443,8 @@ export default function App() {
 
   const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, activeSource, language, library);
 
-  const { config: demoConfig, reactConfig } = getDemoHost(componentMode);
+  const readerHost = componentMode === 'minimal' && minimalReader ? minimalReader.host : standardReaderHost;
+  const demoConfig = readerHost.config;
   const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
   const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
   const compileOptions = useMemo(() => ({
@@ -579,6 +583,7 @@ export default function App() {
     setHtmlOptions(freshHtmlOptions());
     setMarkdownBreaks(true);
     setStrict(true);
+    modeGeneration.current++;
     setComponentMode('default');
     setEditorToolbar(true);
     setEditorAuthoring(true);
@@ -632,9 +637,21 @@ export default function App() {
   }, [exportBaseName, activeSource]);
 
   const changeComponentMode = useCallback((mode: EditorComponentMode) => {
-    setRuntimeDiagnostics([]);
-    setComponentMode(mode);
-  }, []);
+    const generation = ++modeGeneration.current;
+    if (mode !== 'minimal' || minimalReader) {
+      setRuntimeDiagnostics([]); setComponentMode(mode); return;
+    }
+    // Preserve the existing minimal/extension rendering semantics; keep both
+    // its legacy host and its renderer out of the normal Standard startup.
+    void Promise.all([import('virtual:reactive-md-minimal-host'), import('reactive-md/react/worker-render')])
+      .then(([minimal, rich]) => {
+        if (generation !== modeGeneration.current) return;
+        setMinimalReader({host:minimal.host, View:rich.LocalDocumentView});
+        setRuntimeDiagnostics([]); setComponentMode('minimal');
+      }).catch(error => {
+        if (generation === modeGeneration.current) report([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
+      });
+  }, [minimalReader, report, copy.status.unexpectedError]);
   const openExportDialog = useCallback(() => {
     if (sourceReady) {
       setExportActivated(true);
@@ -983,7 +1000,7 @@ export default function App() {
           session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
           capabilityGrants={htmlOptions}
           colorScheme={dark ? 'dark' : 'light'}
-          reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
+          readerHost={readerHost} classicView={componentMode === 'minimal' ? minimalReader?.View : undefined} network={network} onDiagnostics={report} images={documentImages.assets}
           onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
           includeSourceLocations={editorView === 'split' || (sidebarOpen && sidebarTab === 'outline')} />
       ) : !previewFailed && (

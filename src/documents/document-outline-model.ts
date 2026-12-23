@@ -1,5 +1,5 @@
 import type { LocalDocument, LocalNode, LocalRuntime, SourceRange } from 'reactive-md';
-import { createLocalRuntime } from 'reactive-md/react/worker-render';
+import { createLocalRuntime } from 'reactive-md/react/prepared';
 
 export interface OutlineHeading {
   key: string;
