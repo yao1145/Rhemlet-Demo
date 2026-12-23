@@ -28,14 +28,22 @@ export interface NativeEditorSnapshot {
   scrollTop: number;
 }
 
+/** Read the connected field in the promotion task; a later ref cleanup may
+ * already see a different owner for document.activeElement. */
+export function readNativeEditor(node: HTMLTextAreaElement): NativeEditorSnapshot {
+  return { source:node.value, selection:{start:node.selectionStart,end:node.selectionEnd},
+    focused:document.activeElement === node, scrollTop:node.scrollTop };
+}
+
 /** Render the preview and its view controls before the source editor is needed. */
-export function PreviewWorkbenchFrame({ sourceReady, source, theme, preview, loading, mode, focusOnOpen, onViewChange, onSourceChange, onComposing, onBeforeDetach }: {
+export function PreviewWorkbenchFrame({ sourceReady, source, theme, preview, loading, mode, focusOnOpen, documentKey, onViewChange, onSourceChange, onComposing, onBeforeDetach }: {
   sourceReady: boolean;
   source: string;
   theme: 'light' | 'dark';
   preview: ReactNode;
   mode: EditorViewMode;
   focusOnOpen: boolean;
+  documentKey: string;
   onSourceChange(source: string): void;
   onComposing(active: boolean): void;
   onBeforeDetach(snapshot: NativeEditorSnapshot): void;
@@ -50,10 +58,7 @@ export function PreviewWorkbenchFrame({ sourceReady, source, theme, preview, loa
     if (!node) return;
     // Ref cleanup runs in the mutation phase, before CodeMirror registers its
     // handle in the same commit. An asynchronous select event may never fire.
-    return () => detach.current({
-      source: node.value, selection: { start: node.selectionStart, end: node.selectionEnd },
-      focused: document.activeElement === node, scrollTop: node.scrollTop,
-    });
+    return () => detach.current(readNativeEditor(node));
   }, []);
   const count = useMemo(() => {
     // Count code points without iterating every BMP character at import.
@@ -67,7 +72,7 @@ export function PreviewWorkbenchFrame({ sourceReady, source, theme, preview, loa
     <div className="editor-frame" data-editor-view={mode} style={{ height: WORKBENCH_HEIGHT }} aria-busy={loading && mode === 'preview' || undefined}>
       <div className="editor-workspace" data-view={mode}>
         {mode === 'preview' ? <div id="source-editor-source" hidden /> :
-          <textarea ref={nativeRef} id="source-editor-source" data-rmd-native-editor="" aria-label={copy.editor.sourceLabel}
+          <textarea ref={nativeRef} id="source-editor-source" data-rmd-native-editor="" data-rmd-native-key={documentKey} aria-label={copy.editor.sourceLabel}
             disabled={!sourceReady} autoFocus={focusOnOpen} spellCheck={false} value={source}
             onCompositionStart={() => onComposing(true)} onCompositionEnd={e => {
               onSourceChange(e.currentTarget.value);

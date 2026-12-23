@@ -81,7 +81,7 @@ import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { EditorAnalysisBridge } from '../compilation/editor-analysis';
 import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
 import { PreviewStateSession } from '../compilation/preview-state';
-import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT, type NativeEditorSnapshot } from './preview-workbench';
+import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT, readNativeEditor, type NativeEditorSnapshot } from './preview-workbench';
 import { handoffEdit } from './editor-handoff';
 import { introRequested } from './splash/intro-timeline';
 
@@ -242,11 +242,20 @@ export default function App() {
   const [plainComposing, setPlainComposing] = useState(false);
   const pendingHistory = useRef<{ key: string; original: string } | null>(null);
   const nativeSnapshot = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
+  const beforeNativePromotion = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
   useEffect(() => {
     if (!editorActivated || WorkbenchEditor) return;
     let active = true;
     void loadWorkbenchEditor().then(
-      ({ WorkbenchEditor: Editor }) => { if (active) setWorkbenchEditor(() => Editor); },
+      ({ WorkbenchEditor: Editor }) => {
+        if (!active) return;
+        const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-key]');
+        beforeNativePromotion.current = node?.isConnected
+          ? { ...readNativeEditor(node), key:node.dataset.rmdNativeKey! } : null;
+        // No idle timer. Read selection, promote, and restore in one JS turn.
+        try { flushSync(() => setWorkbenchEditor(() => Editor)); }
+        finally { beforeNativePromotion.current = null; }
+      },
       () => { if (active) setEditorLoadFailed(true); },
     );
     return () => { active = false; };
@@ -940,7 +949,7 @@ export default function App() {
   const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
     editorHandle.current = editor;
     if (editor) {
-      const snapshot = nativeSnapshot.current, pending = pendingHistory.current;
+      const snapshot = beforeNativePromotion.current ?? nativeSnapshot.current, pending = pendingHistory.current;
       nativeSnapshot.current = null;
       pendingHistory.current = null;
       if (snapshot?.key === editorDocumentKey) {
@@ -956,7 +965,7 @@ export default function App() {
         // selection changed programmatically without an input event is exact.
         if (snapshot.focused) editor.focus(snapshot.selection);
         else if (pending && active instanceof HTMLElement && active.isConnected) active.focus({preventScroll:true});
-        const scroller = editor.getEditorElement()?.querySelector('.cm-scroller');
+        const scroller = editor.getEditorElement()?.closest<HTMLElement>('.cm-scroller');
         if (scroller) scroller.scrollTop = snapshot.scrollTop;
       }
     }
@@ -1294,7 +1303,7 @@ export default function App() {
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
               />}</EditorAnalysisBridge> : <>
                 {editorLoadFailed ? <ContentLoadError /> : null}
-                <PreviewWorkbenchFrame sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                <PreviewWorkbenchFrame key={editorDocumentKey} documentKey={editorDocumentKey} sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
                   mode={editorView} focusOnOpen={paneSwitchRequested} onSourceChange={next => {
                     if (next !== source && pendingHistory.current?.key !== editorDocumentKey) {
                       pendingHistory.current = { key: editorDocumentKey, original: source };
