@@ -243,23 +243,31 @@ export default function App() {
   const pendingHistory = useRef<{ key: string; original: string } | null>(null);
   const nativeSnapshot = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
   const beforeNativePromotion = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
+  const nativeComposition = useRef(false);
+  const pendingRichEditor = useRef<WorkbenchEditorComponent | null>(null);
+  const promoteNative = useCallback(() => {
+    const Editor = pendingRichEditor.current;
+    if (!Editor || nativeComposition.current) return;
+    pendingRichEditor.current = null;
+    const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-key]');
+    beforeNativePromotion.current = node?.isConnected
+      ? { ...readNativeEditor(node), key:node.dataset.rmdNativeKey! } : null;
+    // No idle timer. Read the field *when it is actually replaced*, even if
+    // the module arrived while composition was active.
+    try { flushSync(() => { setPlainComposing(false); setWorkbenchEditor(() => Editor); }); }
+    finally { beforeNativePromotion.current = null; }
+  }, []);
   useEffect(() => {
     if (!editorActivated || WorkbenchEditor) return;
     let active = true;
     void loadWorkbenchEditor().then(
       ({ WorkbenchEditor: Editor }) => {
-        if (!active) return;
-        const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-key]');
-        beforeNativePromotion.current = node?.isConnected
-          ? { ...readNativeEditor(node), key:node.dataset.rmdNativeKey! } : null;
-        // No idle timer. Read selection, promote, and restore in one JS turn.
-        try { flushSync(() => setWorkbenchEditor(() => Editor)); }
-        finally { beforeNativePromotion.current = null; }
+        if (active) { pendingRichEditor.current = Editor; promoteNative(); }
       },
       () => { if (active) setEditorLoadFailed(true); },
     );
     return () => { active = false; };
-  }, [editorActivated, WorkbenchEditor]);
+  }, [editorActivated, WorkbenchEditor, promoteNative]);
   const [editorActions, setEditorActions] = useState<EditorAction[]>([]);
   const setEditorView = useCallback((mode: EditorViewMode) => {
     setPaneSwitchRequested(true);
@@ -1309,8 +1317,19 @@ export default function App() {
                       pendingHistory.current = { key: editorDocumentKey, original: source };
                     }
                     replaceSource(next);
-                  }} onComposing={setPlainComposing}
-                  onBeforeDetach={snapshot => { nativeSnapshot.current = { ...snapshot, key: editorDocumentKey }; }}
+                  }} onComposing={active => {
+                    nativeComposition.current = active;
+                    setPlainComposing(active);
+                    if (!active) promoteNative();
+                  }}
+                  onBeforeDetach={snapshot => {
+                    nativeSnapshot.current = { ...snapshot, key: editorDocumentKey };
+                    // Navigation can unmount an IME field before compositionend.
+                    if (nativeComposition.current) {
+                      nativeComposition.current = false;
+                      queueMicrotask(() => { setPlainComposing(false); promoteNative(); });
+                    }
+                  }}
                   loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
               </>) : <>
                 {editorToolbar && !sidebarOpen ? sidebarToggle(false) : null}
