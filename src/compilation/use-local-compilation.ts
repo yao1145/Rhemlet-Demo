@@ -3,7 +3,7 @@ import { listenForCodeHints } from './code-hints';
 import { RECENT_DOCUMENTS } from './recent-documents';
 import { createEditorAnalysisChannel, type EditorAnalysisEnvelope } from './editor-analysis';
 import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type EffectCallback, type ReactElement } from 'react';
-import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md';
+import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md/worker-client';
 import type {
   LocalCompileMode,
   LocalCompileOptions,

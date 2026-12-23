@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-intro="off">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -186,9 +186,7 @@
         } catch (error) {}
         try {
           var asked = new URLSearchParams(location.search).get('intro');
-          // Keep the static wordmark until the app mounts, including on return visits.
-          var skip = asked === '0' || (asked !== '1' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-          root.dataset.intro = skip ? 'off' : 'on';
+          root.dataset.intro = asked === '1' ? 'on' : 'off';
         } catch (error) {}
         // Never keep the splash over an app that failed to start.
         setTimeout(function () {
@@ -202,6 +200,103 @@
     </script>
   </head>
   <body class="reactive-md-theme">
+    <!-- rmd-first-document-templates -->
+    <div id="rmd-first-document" class="app-shell is-simple" hidden>
+      <header class="masthead"><div class="masthead-lead"><h1>Reactive MD</h1></div></header>
+      <main class="workbench">
+        <div class="mobile-doc-bar" data-mobile-doc-bar=""><span class="mobile-doc-title" data-first-title></span></div>
+        <div class="workspace has-editor">
+          <aside class="workspace-sidebar" hidden>
+            <div class="sidebar-head"><span class="sidebar-head-name" data-first-title></span></div>
+            <nav class="sidebar-body" aria-label="Examples"><a href="?example=inputs" data-first-link>Intake form</a></nav>
+          </aside>
+          <section class="pane pane-editor">
+            <div class="reactive-md-editor rmd-cm6" data-mobile-bar="">
+              <div class="editor-frame" data-editor-view="preview" style="height: max(720px, 90dvh)">
+                <div class="editor-workspace" data-view="preview"><div class="editor-preview">
+                  <section class="pane-preview"><div class="preview-stage" data-first-slot></div></section>
+                </div></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script>
+      // Fail closed. Never flash a welcome article in front of a saved edit, private
+      // document, another example, or the explicitly requested introduction.
+      (function () {
+        var host = document.getElementById('rmd-first-document');
+        function current() {
+          var qs = new URLSearchParams(location.search), requested = qs.get('example');
+          var id = requested || localStorage.getItem('reactive-md:selection') || 'welcome';
+          var lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh' : 'en';
+          return qs.get('intro') !== '1'
+            && (requested || localStorage.getItem('reactive-md:documents:mode') !== 'documents')
+            && localStorage.getItem('reactive-md:local:source:' + lang + ':' + id) === null
+            && (lang !== 'en' || localStorage.getItem('reactive-md:local:source:' + id) === null)
+            ? { id: id, lang: lang } : null;
+        }
+        try {
+          var route = current();
+          if (!route) return;
+          var id = route.id, lang = route.lang, title = lang === 'zh' ? '欢迎' : 'Welcome';
+          var slot = host.querySelector('[data-first-slot]'), article;
+          if (id === 'welcome') {
+            var template = document.getElementById('rmd-first-' + lang);
+            if (!template) return;
+            article = template.content.querySelector('article');
+            if (!article) return;
+            slot.append(template.content);
+          } else {
+            var assets = /* rmd-reading-map */ {};
+            var data = assets[id + ':' + lang];
+            if (!data) return;
+            // All first paragraphs fit in a few compressed kilobytes. No fetch,
+            // full example sources, or distribution of a user's drafts here.
+            article = document.createElement('article');
+            article.className = 'md-document local-document local-static';
+            article.lang = lang;
+            article.dataset.rmdDocument = '';
+            article.dataset.rmdTheme = 'default';
+            article.dataset.renderMode = 'static';
+            var island = document.createElement('div');
+            island.className = 'rmd-html-island';
+            var tags = ['h1','h2','h3','p','strong','em','b','i','code','s','sub','sup','br'];
+            function child(run) {
+              if (typeof run === 'string') return document.createTextNode(run);
+              if (!tags.includes(run.tag)) throw new Error('Unknown text node');
+              var el = document.createElement(run.tag);
+              run.children.forEach(function (v) { el.appendChild(child(v)); });
+              return el;
+            }
+            data.blocks.forEach(function (v) { island.appendChild(child(v)); });
+            article.append(island);
+            slot.append(article);
+            title = data.title;
+          }
+          var scheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+          article.dataset.rmdStartup = '';
+          article.dataset.colorScheme = scheme;
+          article.style.colorScheme = scheme;
+          host.querySelector('.reactive-md-editor').dataset.editorTheme = scheme;
+          host.querySelectorAll('[data-first-title]').forEach(function (node) { node.textContent = title; });
+          if (lang === 'zh') host.querySelector('[data-first-link]').textContent = '登记表单';
+          if (matchMedia('(min-width: 1100px)').matches) {
+            host.querySelector('.workspace').classList.add('has-sidebar');
+            host.querySelector('aside').hidden = false;
+          }
+          host.dataset.active = lang;
+          host.dataset.example = id;
+          host.hidden = false;
+        } catch (_) {
+          // Optional storage and network: let the real workbench resolve it.
+        } finally {
+          if (host.hidden) host.remove();
+          document.querySelectorAll('template[id^="rmd-first-"]').forEach(function (t) { t.remove(); });
+        }
+      })();
+    </script>
     <div id="root"></div>
     <noscript>
       <main>
@@ -216,6 +311,9 @@
         <span class="intro-boot-tagline" lang="zh-CN">在读者设备上运行的交互式 Markdown 文档</span>
       </div>
     </div>
+    <script>
+      if (document.documentElement.dataset.intro !== 'on') document.getElementById('intro-boot').remove();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { readStartupDocument, StartupFallback } from '../compilation/startup-document';
 import { earlyExampleSource } from '../compilation/early-example';
 import { exampleDocumentFunctions, exampleExpressionOptions } from '../compilation/document-functions';
 import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
@@ -13,7 +14,7 @@ import {
 import { SELECTION_KEY, browserStorage, clearSavedDraft, savedItem, initialLanguage, initialExampleId, initialThemeMode, savedDraft, writeLibraryMode, THEME_STORAGE_KEY, type ThemeMode } from '../documents/workspace-storage';
 import { useDraftPersistence } from '../documents/use-draft-persistence';
 import {
-  lazy,
+  lazy, Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,7 +24,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
+import type { Diagnostic, SourceRange } from 'reactive-md';
+import { localCompileOptionsKey } from 'reactive-md/worker-client';
 import type { LocalObserver } from 'reactive-md/observability';
 import { getDemoHost } from '../settings/component-mode';
 import { getQuestionnaireNetwork } from '../network/questionnaire-network';
@@ -78,8 +80,13 @@ import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { EditorAnalysisBridge } from '../compilation/editor-analysis';
 import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
 import { PreviewStateSession } from '../compilation/preview-state';
-import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
-import { SplashIntro } from './splash/splash-intro';
+import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT, type NativeEditorSnapshot } from './preview-workbench';
+import { handoffEdit } from './editor-handoff';
+import { introRequested } from './splash/intro-timeline';
+
+// The walkthrough compiles its own short document. Keep that compiler and its
+// styles out of ordinary document navigation.
+const SplashIntro = lazy(() => import('./splash/splash-intro').then(m => ({ default: m.SplashIntro })));
 import { ViewLoading } from './view-loading';
 
 const ExportDialog = lazy(() => import('../export/export-dialog').then(({ ExportDialog }) => ({ default: ExportDialog })));
@@ -88,6 +95,14 @@ const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(
 const DeveloperTools = lazy(() => import('../developer/developer-tools').then(({ DeveloperTools }) => ({ default: DeveloperTools })));
 
 type WorkbenchEditorComponent = typeof import('./workbench-editor').WorkbenchEditor;
+let editorChunk: Promise<typeof import('./workbench-editor')> | undefined;
+function loadWorkbenchEditor() {
+  return editorChunk ??= import('./workbench-editor').catch(error => {
+    editorChunk = undefined; // an offline hover must not poison a later click
+    throw error;
+  });
+}
+
 type EditorAction = (editor: ReactiveMarkdownEditorHandle) => void;
 
 function download(name: string, text: string, type: string) {
@@ -172,9 +187,17 @@ export default function App() {
   });
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(initial.mode);
   const [selectedExample, setSelectedExample] = useState(initial.exampleId);
+  const [startup] = useState(() => {
+    const seed = readStartupDocument();
+    if (seed && seed.source === null) seed.source = earlyExampleSource(seed.id, seed.language);
+    return seed;
+  });
+  // Also cancel any late external first-document response if React wins the race.
+  useLayoutEffect(() => { document.getElementById('rmd-first-document')?.remove(); }, []);
   const [exampleDraft, setExampleDraft] = useState(() => ({
     source: initial.mode === 'example'
-      ? savedDraft(initial.exampleId, language) ?? earlyExampleSource(initial.exampleId, language)
+      ? savedDraft(initial.exampleId, language) ?? (startup?.id === initial.exampleId && startup.language === language
+        ? startup.source ?? earlyExampleSource(initial.exampleId, language) : earlyExampleSource(initial.exampleId, language))
       : null,
     failed: false,
   }));
@@ -187,6 +210,9 @@ export default function App() {
       let next;
       try {
         next = { source: await exampleSource(example, language), failed: false };
+        if (!cancelled && startup?.id === example.id && startup.language === language && startup.source === null) {
+          startup.source = next.source;
+        }
       } catch {
         next = { source: null, failed: true };
       }
@@ -194,7 +220,7 @@ export default function App() {
     }
     void load();
     return () => { cancelled = true; };
-  }, [view, libraryMode, example, language, exampleDraft]);
+  }, [view, libraryMode, example, language, exampleDraft, startup]);
   const currentDocument = useMemo(() => libraryState.documents.find(
     item => item.id === libraryState.selectedId,
   ) ?? null, [libraryState.documents, libraryState.selectedId]);
@@ -208,13 +234,17 @@ export default function App() {
   const dark = themeMode === 'system' ? systemDark : themeMode === 'dark';
   const [editorView, updateEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
+  const [paneSwitchRequested, setPaneSwitchRequested] = useState(false);
   const [editorActivated, setEditorActivated] = useState(editorView !== 'preview');
   const [WorkbenchEditor, setWorkbenchEditor] = useState<WorkbenchEditorComponent | null>(null);
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
+  const [plainComposing, setPlainComposing] = useState(false);
+  const pendingHistory = useRef<{ key: string; original: string } | null>(null);
+  const nativeSnapshot = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
   useEffect(() => {
     if (!editorActivated || WorkbenchEditor) return;
     let active = true;
-    void import('./workbench-editor').then(
+    void loadWorkbenchEditor().then(
       ({ WorkbenchEditor: Editor }) => { if (active) setWorkbenchEditor(() => Editor); },
       () => { if (active) setEditorLoadFailed(true); },
     );
@@ -222,6 +252,7 @@ export default function App() {
   }, [editorActivated, WorkbenchEditor]);
   const [editorActions, setEditorActions] = useState<EditorAction[]>([]);
   const setEditorView = useCallback((mode: EditorViewMode) => {
+    setPaneSwitchRequested(true);
     if (mode !== 'preview') setEditorActivated(true);
     else setEditorActions(actions => actions.length ? [] : actions);
     updateEditorView(mode);
@@ -268,10 +299,6 @@ export default function App() {
   const treeCopy = TREE_COPY[language];
   const editorHandle = useRef<ReactiveMarkdownEditorHandle|null>(null);
   const [editorMounted, setEditorMounted] = useState(false);
-  const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
-    editorHandle.current = editor;
-    setEditorMounted(editor !== null);
-  }, []);
   useEffect(() => {
     const editor = editorHandle.current;
     if (!editorMounted || !editor || editorView === 'preview' || editorActions.length === 0) return;
@@ -893,6 +920,34 @@ export default function App() {
     </div>
   );
 
+  const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
+    editorHandle.current = editor;
+    if (editor) {
+      const snapshot = nativeSnapshot.current, pending = pendingHistory.current;
+      nativeSnapshot.current = null;
+      pendingHistory.current = null;
+      if (snapshot?.key === editorDocumentKey) {
+        const active = document.activeElement;
+        if (pending?.key === editorDocumentKey && editor.getSource() === pending.original) {
+          const delta = handoffEdit(pending.original, snapshot.source);
+          if (delta) {
+            editor.focus(delta.selection);
+            editor.insertText(delta.insert);
+          }
+        }
+        // Restore before the browser can dispatch the next keystroke. Even a
+        // selection changed programmatically without an input event is exact.
+        if (snapshot.focused) editor.focus(snapshot.selection);
+        else if (pending && active instanceof HTMLElement && active.isConnected) active.focus({preventScroll:true});
+        const scroller = editor.getEditorElement()?.querySelector('.cm-scroller');
+        if (scroller) scroller.scrollTop = snapshot.scrollTop;
+      }
+    }
+    setEditorMounted(editor !== null);
+  }, [editorDocumentKey]);
+  const readingStartup = startup && componentMode === 'default' && libraryMode === 'example' && selectedExample === startup.id
+    && !exampleDraft.failed && startup.language === language && startup.source === activeSource
+    ? <StartupFallback seed={startup} colorScheme={dark ? 'dark' : 'light'} /> : null;
   const previewSlot = <div ref={attachPreview} />;
   const preview = <section
     className={`pane-preview${previewFullscreen.fallback ? ' is-preview-fullscreen' : ''}`}
@@ -921,7 +976,7 @@ export default function App() {
       ) : null}
       {previewShowsSource ? <PreviewSourceFallback source={source} /> : previewDocument ? (
         <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
-          onPreviewCommit={journal.recordPreviewCommit}
+          startupFallback={readingStartup} onPreviewCommit={journal.recordPreviewCommit}
           workerFallback={compilation.mode === 'fallback'}
           authorScriptPaused={previewFailed || previewDocument.source !== source}
           recoverRenderErrors={!strict}
@@ -932,7 +987,7 @@ export default function App() {
           onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
           includeSourceLocations={editorView === 'split' || (sidebarOpen && sidebarTab === 'outline')} />
       ) : !previewFailed && (
-        <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
+        readingStartup ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
       )}
     </div>
   </section>;
@@ -940,7 +995,18 @@ export default function App() {
   return (
     <LanguageProvider language={language}>
       {compilation.dispatch}
-      <div className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
+      <div data-pane-switch={paneSwitchRequested || undefined}
+        onFocusCapture={event => {
+          if (event.target.closest('[data-editor-view-option="edit"],[data-editor-view-option="split"],[data-mobile-view-option="edit"]'))
+            void loadWorkbenchEditor().catch(() => {});
+        }}
+        onPointerOverCapture={event => {
+          if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+          const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+          if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? '')) return;
+          if (event.target.closest('[data-editor-view-option="edit"],[data-editor-view-option="split"],[data-mobile-view-option="edit"]'))
+            void loadWorkbenchEditor().catch(() => {});
+        }} className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
         <header className="masthead">
           <div className="masthead-lead">
             <h1>Reactive MD</h1>
@@ -1178,7 +1244,7 @@ export default function App() {
               source={source}
             /></ContentLoadBoundary> : null}>
             <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
-              {sourceReady ? (WorkbenchEditor ? <EditorAnalysisBridge
+              {sourceReady || readingStartup ? (sourceReady && WorkbenchEditor && !plainComposing ? <EditorAnalysisBridge
                 channel={compilation.analysisChannel}
                 cached={compilation.analysis}
                 scope={compilation.analysisScope}
@@ -1189,7 +1255,7 @@ export default function App() {
                 sourceRevision={sourceRevision}
                 onTransaction={onEditorTransaction}
                 id="source-editor"
-                value={source}
+                value={pendingHistory.current?.key === editorDocumentKey ? pendingHistory.current.original : source}
                 onChange={replaceSource}
                 locale={language}
                 theme={dark ? 'dark' : 'light'}
@@ -1211,13 +1277,20 @@ export default function App() {
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
               />}</EditorAnalysisBridge> : <>
                 {editorLoadFailed ? <ContentLoadError /> : null}
-                <PreviewWorkbenchFrame source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                <PreviewWorkbenchFrame sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                  mode={editorView} focusOnOpen={paneSwitchRequested} onSourceChange={next => {
+                    if (next !== source && pendingHistory.current?.key !== editorDocumentKey) {
+                      pendingHistory.current = { key: editorDocumentKey, original: source };
+                    }
+                    replaceSource(next);
+                  }} onComposing={setPlainComposing}
+                  onBeforeDetach={snapshot => { nativeSnapshot.current = { ...snapshot, key: editorDocumentKey }; }}
                   loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
               </>) : <>
                 {editorToolbar && !sidebarOpen ? sidebarToggle(false) : null}
                 {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
               </>}
-              {sourceReady ? createPortal(preview, previewHost) : null}
+              {sourceReady || readingStartup ? createPortal(preview, previewHost) : null}
 
               {sourceReady ? <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
                 <div className="diagnostics-head">
@@ -1274,7 +1347,7 @@ export default function App() {
           />
         </ContentLoadBoundary>}
       </div>
-      <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
+      {introRequested(window.location.search) && <Suspense fallback={null}><SplashIntro colorScheme={dark ? 'dark' : 'light'} /></Suspense>}
     </LanguageProvider>
   );
 }

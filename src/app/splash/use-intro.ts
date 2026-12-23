@@ -2,13 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   INTRO_DURATIONS,
   INTRO_READY_TIMEOUT_MS,
-  INTRO_SEEN_KEY,
-  introMode,
   nextPhase,
-  type IntroMode,
   type IntroPhase,
 } from './intro-timeline';
-import { INTRO_VERSION } from './intro-version';
 
 /** The playground underneath has rendered its first complete document, or cannot render it. */
 const APP_READY_SELECTOR = [
@@ -16,21 +12,6 @@ const APP_READY_SELECTOR = [
   '.workbench .preview-error',
   '.workbench .content-load-error',
 ].join(', ');
-
-function initialMode(): IntroMode {
-  let seen: string | null = null;
-  try {
-    seen = window.localStorage.getItem(INTRO_SEEN_KEY);
-  } catch {
-    // Storage can be unavailable; the intro then plays in full on every load.
-  }
-  return introMode({
-    search: window.location.search,
-    seen,
-    version: INTRO_VERSION,
-    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  });
-}
 
 export interface IntroTimeline {
   phase: IntroPhase;
@@ -44,8 +25,7 @@ export interface IntroTimeline {
 
 /** Drives the intro phases, holds the reveal until the playground is ready, and skips on request. */
 export function useIntroTimeline(): IntroTimeline {
-  const [mode] = useState(initialMode);
-  const [phase, setPhase] = useState<IntroPhase>(() => (mode === 'full' ? 'boot' : 'done'));
+  const [phase, setPhase] = useState<IntroPhase>('boot');
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
   // Credit time already spent on the static wordmark.
@@ -54,16 +34,6 @@ export function useIntroTimeline(): IntroTimeline {
 
   const [skipping, setSkipping] = useState(false);
   const skip = useCallback(() => setSkipping(true), []);
-
-  useEffect(() => {
-    if (mode === 'off') return;
-    try {
-      // Record the version the intro played for, so it returns after an update.
-      window.localStorage.setItem(INTRO_SEEN_KEY, INTRO_VERSION);
-    } catch {
-      // Optional storage: the intro simply plays again next time.
-    }
-  }, [mode]);
 
   useEffect(() => {
     // The intro covers the page, so the page stays locked while it plays: a

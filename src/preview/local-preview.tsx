@@ -1,6 +1,7 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { notifyLocalRuntime, type Diagnostic, type LocalHtmlOptions, type LocalRuntime } from 'reactive-md';
-import { LocalDocumentView, type LocalReactConfig, type LocalSourceTarget } from 'reactive-md/react';
+import { memo, type ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Diagnostic, LocalHtmlOptions, LocalRuntime } from 'reactive-md';
+import type { LocalReactConfig, LocalSourceTarget } from 'reactive-md/react';
+import { notifyLocalRuntime, LocalDocumentView } from 'reactive-md/react/worker-render';
 import type { NetworkConfig } from 'reactive-md/runtime';
 import { flushComponentStateOnPageHide } from 'reactive-md/runtime/browser';
 import { reactConfig as demoReactConfig } from 'virtual:reactive-md/host';
@@ -12,6 +13,7 @@ import { COMPONENT_STATE_WRITE_DELAY, createSavedComponentStateStorage, hasSavab
 import { unexpectedDiagnostic } from '../compilation/diagnostics';
 
 interface LocalPreviewProps {
+  startupFallback?: ReactElement | null;
   workerFallback?: boolean;
   onPreviewCommit?: (document: LocalCompiledDocument, duration: number) => void;
   document: LocalCompiledDocument;
@@ -74,7 +76,7 @@ function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
   });
 }
 
-export const LocalPreview = memo(function LocalPreview({ workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
+export const LocalPreview = memo(function LocalPreview({ startupFallback, workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, reactConfig = demoReactConfig, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
   // With no Worker the first render already runs in the main-thread compile
   // turn. For prose and simple leaf controls a second pass costs more than it
   // saves. Keep expensive nested projections interruptible on either route.
@@ -190,7 +192,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
     </div>;
   }
   if (!instance || instance.session !== session) {
-    return <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
+    return startupFallback ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
   }
   return (
     <PreviewDocument

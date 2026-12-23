@@ -2,9 +2,11 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the npm releases `reactive-md@0.12.1` and `reactive-md-editor@0.5.1`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the exact vendored Engine candidate (based on `reactive-md@0.12.1`) and `reactive-md-editor@0.5.1`. Do not substitute the public 0.12.1 tarball: this checkout exercises the new browser Worker client. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
+
+The document opens immediately. To replay the complete branded walkthrough, choose **Watch the walkthrough** in Guide or open `?intro=1`. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
 
 The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
 
