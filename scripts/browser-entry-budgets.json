@@ -1,0 +1,70 @@
+{
+  "method": "Each unique HTTP asset compressed independently with Node zlib level/quality 6. Static ESM closure plus HTML modulepreload; HTML, CSS and V2/V3 Worker closures reported separately. Timing and dynamic requests are measured in a real browser, not this gate.",
+  "checkpoint": {
+    "engineCommit": "7e454e7f105a097c87f4dfdab65a3174ba4e4d35",
+    "editorCommit": "3123219818d8d354bede653f0a9fbf9e3f56d846",
+    "indexSha256": "2735e47f5dcd7fd8a6ddc9aa4cb17e696a19467aeeba2fec864149135e98bb82",
+    "node": "24.24.0",
+    "npm": "11.21.3",
+    "actual": {
+      "html": {
+        "raw": 25637,
+        "gzip6": 9329,
+        "br6": 8189
+      },
+      "js": {
+        "raw": 1177894,
+        "gzip6": 349924,
+        "br6": 325691,
+        "files": 21
+      },
+      "css": {
+        "raw": 404057,
+        "gzip6": 57018,
+        "br6": 50243,
+        "files": 1
+      },
+      "workerV2": {
+        "raw": 1376706,
+        "gzip6": 407767,
+        "br6": 372619,
+        "files": 1
+      },
+      "workerV3": {
+        "raw": 1586161,
+        "gzip6": 486674,
+        "br6": 447119,
+        "files": 1
+      }
+    }
+  },
+  "headroom": "Byte limits: 10% above the clean production checkpoint, rounded up to the next KiB. The main-page JS request count has five spare slots. Refresh only after checking the actual reader and interaction budget.",
+  "limits": {
+    "html": {
+      "raw": 28672,
+      "gzip6": 11264,
+      "br6": 9216
+    },
+    "js": {
+      "raw": 1296384,
+      "gzip6": 385024,
+      "br6": 358400,
+      "files": 26
+    },
+    "css": {
+      "raw": 445440,
+      "gzip6": 63488,
+      "br6": 55296
+    },
+    "workerV2": {
+      "raw": 1514496,
+      "gzip6": 449536,
+      "br6": 410624
+    },
+    "workerV3": {
+      "raw": 1744896,
+      "gzip6": 535552,
+      "br6": 492544
+    }
+  }
+}

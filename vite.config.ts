@@ -6,6 +6,7 @@ import { precompiledExamples } from './vite.precompiled.ts';
 import { exportAssets } from './vite.export-assets.ts';
 import { playgroundFonts } from './vite.fonts.ts';
 import { websiteFonts } from './vite.web-fonts.ts';
+import { recordStartupOwnership } from './vite.startup-budget.ts';
 import { llms } from './vite.llms.ts';
 import { pdfExport } from './vite.pdf-export.ts';
 import { surveyApi } from './vite.survey.ts';
@@ -52,7 +53,7 @@ export default defineConfig(({ mode }) => ({
     includeMinimal: true, fonts: playgroundFonts,
     // Keep acceptance-only SDK examples out of the production registry.
     ...(mode === 'v3-plugins' ? { pluginDir: 'scripts/fixtures/v3-plugins' } : {}),
-  }), exportAssets(), pdfExport(), surveyApi(), llms(), firstStylesheet()],
+  }), exportAssets(), pdfExport(), surveyApi(), llms(), firstStylesheet(), recordStartupOwnership()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
   // The export dialog imports the server renderer and the streaming view

@@ -56,7 +56,7 @@ Tetris and 2048 run from local source under `plugin/tetris/` and `plugin/game-20
 
 `plugin/bitcoin/` carries the `<bitcoin>` component adapted from RMD-Market. The Bitcoin questionnaire example in Extensions pairs the live quote card with the network questionnaire; `src/network/bitcoin-network.ts` grants its `binance` subscribe channel from Binance's public spot mirror in development and production, while the form and tallies use the local Demo server. Static and offline exports carry no host network grant and render the card's static or unavailable frame.
 
-After building, run `npm run report:browser-entry -- dist` to inspect the HTML, initial JavaScript and stylesheet graph (raw bytes and Brotli quality 6). Pass a second built directory to compare; these bytes do not include the Worker or measure rendering and interactions.
+After building, run `npm run report:browser-entry -- dist` to inspect the HTML, page static-import/preload closure, stylesheets and the V2/V3 Worker entry graphs (raw, gzip 6 and Brotli 6). Counts are deduplicated within each graph; Worker bytes are not added to the page total. Pass a second dist to compare. `npm run check:browser-entry` checks artifact budgets and verifies that optional math, HTML and highlighting did not get folded into the initial page. These are byte budgets, not rendering or interaction timings.
 
 ## Scripts
 

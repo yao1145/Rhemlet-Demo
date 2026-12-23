@@ -12,7 +12,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check": "npm run check:vendor && npm run check:docs && npm test && npm run build",
+    "check": "npm run check:vendor && npm run check:docs && npm test && npm run build && npm run check:browser-entry",
     "check:vendor": "node scripts/check-vendor.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "test": "vitest run --config vitest.config.ts",
@@ -36,14 +36,16 @@
     "test:outline": "node scripts/verify-outline.mjs",
     "test:workbench": "node scripts/verify-compact-workbench.mjs",
     "test:capabilities": "node scripts/verify-document-capabilities.mjs",
-    "report:browser-entry": "node scripts/report-browser-entry.mjs"
+    "report:browser-entry": "node scripts/report-browser-entry.mjs",
+    "test:arrival-modes": "node scripts/verify-production-modes.mjs",
+    "check:browser-entry": "node --test scripts/report-browser-entry.test.mjs && node scripts/report-browser-entry.mjs dist --check"
   },
   "dependencies": {
     "gpt-tokenizer": "^4.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "reactive-md": "file:vendor/reactive-md-0.12.1-893c15cd82e8.tgz",
-    "reactive-md-editor": "file:vendor/reactive-md-editor-0.5.1-cdea94be3062.tgz"
+    "reactive-md": "file:vendor/reactive-md-0.12.1-faf7a1b60868.tgz",
+    "reactive-md-editor": "file:vendor/reactive-md-editor-0.5.1-b14fd713175c.tgz"
   },
   "devDependencies": {
     "@codemirror/view": "6.43.15",
@@ -52,6 +54,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "es-module-lexer": "2.3.2",
     "parse5": "8.0.1",
     "playwright": "1.64.1",
     "reactive-md-discount-selector": "file:vendor/reactive-md-discount-selector-0.1.0-5111ec823c01.tgz",

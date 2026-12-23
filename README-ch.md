@@ -56,7 +56,7 @@ npm run dev
 
 `plugin/bitcoin/` 放置从 RMD-Market 接入的 `<bitcoin>` 组件。扩展组中的“比特币问卷”示例把实时行情卡片和联网问卷放在同一页；`src/network/bitcoin-network.ts` 在开发和正式构建中授予 Binance 公开现货行情镜像的 `binance` 订阅通道，表单与计票使用本地 Demo 服务。静态与离线导出没有宿主网络授权，只渲染卡片的静态或未启用状态。
 
-构建后可用 `npm run report:browser-entry -- dist` 查看 HTML、首批 JavaScript 和样式表的原始字节与 Brotli 6 体积。传入第二个构建目录即可对比；此报告不含 Worker，不能替代真实渲染和交互计时。
+构建后可用 `npm run report:browser-entry -- dist` 查看 HTML、网页静态导入与预加载闭包、CSS、V2/V3 Worker 各自的原始、gzip 6 和 Brotli 6 体积。各自去重，Worker 不重复计入网页总量。传入第二个构建目录即可对比。`npm run check:browser-entry` 检查体积预算，并防止数学、HTML 和代码高亮被重新并入网页首包。这些是产物门禁，不替代真实渲染与交互计时。
 
 ## 脚本
 
