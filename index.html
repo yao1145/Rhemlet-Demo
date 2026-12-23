@@ -231,11 +231,20 @@
           var qs = new URLSearchParams(location.search), requested = qs.get('example');
           var id = requested || localStorage.getItem('reactive-md:selection') || 'welcome';
           var lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh' : 'en';
-          return qs.get('intro') !== '1'
-            && (requested || localStorage.getItem('reactive-md:documents:mode') !== 'documents')
-            && localStorage.getItem('reactive-md:local:source:' + lang + ':' + id) === null
-            && (lang !== 'en' || localStorage.getItem('reactive-md:local:source:' + id) === null)
-            ? { id: id, lang: lang } : null;
+          if (qs.get('intro') === '1' || (!requested && localStorage.getItem('reactive-md:documents:mode') === 'documents')) return null;
+          var saved = localStorage.getItem('reactive-md:local:source:' + lang + ':' + id);
+          if (saved === null && lang === 'en') saved = localStorage.getItem('reactive-md:local:source:' + id);
+          if (saved !== null) {
+            // A previous build saved even pristine examples as drafts. Only
+            // welcome already contains the exact official source; compare it
+            // locally, including whitespace. No hash flag, network or user
+            // content in generated HTML. Other existing drafts stay dynamic.
+            if (id !== 'welcome') return null;
+            var storedTemplate = document.getElementById('rmd-first-' + lang);
+            var official = storedTemplate && storedTemplate.content.querySelector('script[data-source]');
+            if (!official || JSON.parse(official.textContent) !== saved) return null;
+          }
+          return { id: id, lang: lang };
         }
         try {
           var route = current();

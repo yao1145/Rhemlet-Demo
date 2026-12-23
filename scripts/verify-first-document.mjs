@@ -2,6 +2,7 @@
 // skeleton or raw markdown) is visible and that a private draft never leaks.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
 import { preview } from 'vite';
 import { chromium, expect } from '@playwright/test';
 
@@ -132,6 +133,21 @@ try {
     await p.keyboard.insertText('ZZ-end');
     assert((await rich.innerText()).trimEnd().endsWith('ZZ-end'));
     await p.close();
+  }
+  {
+    const groups=await readdir('content/examples');
+    let official;
+    for(const group of groups){
+      try { official=(await readFile('content/examples/'+group+'/welcome/en.reactive.md','utf8')).replace(/\r\n?/g,'\n');break; }
+      catch { /* not this group */ }
+    }
+    assert(official);
+    for(const [saved,expected] of [[official,true],[official+' ',false],['',false]]) {
+      const {p,release}=await frozen({storage:{'reactive-md:local:source:en:welcome':saved}});
+      if(expected) await expect(p.locator('#rmd-first-document article h1')).toHaveText('Welcome to Reactive MD!');
+      else await expect(p.locator('[data-rmd-startup]')).toHaveCount(0);
+      release();await p.close();
+    }
   }
   for (const options of [
      {path:'/?intro=1'}, {path:'/?example=unknown'},
