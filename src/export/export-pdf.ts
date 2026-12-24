@@ -38,7 +38,6 @@ export async function createDemoPdf(html: string): Promise<Blob> {
 export async function printStaticHtml(html: string, isCurrent: () => boolean): Promise<void> {
   if (!isCurrent()) return;
   const frame = document.createElement('iframe');
-  frame.title = 'PDF';
   frame.setAttribute('aria-hidden', 'true');
   // Same-origin lets this page inspect decode results; without `allow-scripts`
   // the document still cannot execute anything.
@@ -60,6 +59,12 @@ export async function printStaticHtml(html: string, isCurrent: () => boolean): P
     // A missing image must fail loudly: printing a page with blank slots looks
     // successful while the saved PDF is wrong.
     if (broken.length > 0) throw new PrintImageError(broken);
+    // Clear title and engine metadata so browsers without @page margin-box
+    // support never print fallback text or RMD markers in headers/footers.
+    printed.title = '';
+    for (const meta of printed.querySelectorAll('meta[name^="reactive-md-"], meta[name="generator"]')) {
+      meta.remove();
+    }
     view.addEventListener('afterprint', () => frame.remove(), { once: true });
     view.focus();
     view.print();
