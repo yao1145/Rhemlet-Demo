@@ -73,6 +73,18 @@ describe('Demo component profiles', () => {
     })).rejects.toThrow('not installed in the Demo');
   }, 30000);
 
+  it('renders PDF static HTML without extension config banners', async () => {
+    const source = '# Clean PDF\n\nAmount <number bind="qty" label="Quantity" initial="2">: {{ qty }}';
+    const document = compile(source, 'default');
+    const state = createLocalStateFile(document, { qty: 7 });
+    const { html } = await buildShareableHtml({ source, state, mode: 'static' });
+    const body = html.split('</head>')[1] ?? '';
+    expect(body).toContain('Clean PDF');
+    expect(body).toContain('Amount');
+    expect(body).not.toContain('local-extension-error');
+    expect(body).not.toContain('The document compiler configuration differs');
+  }, 30000);
+
   it('does not assume matching component names mean the stock runtime is compatible', () => {
     const doc = compile('<number bind="qty" label="Quantity" initial="2">', 'default');
     const definition = doc.componentDefinitions!.find(item => item.name === 'number')!;

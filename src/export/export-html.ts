@@ -566,6 +566,7 @@ export async function buildShareableHtml(
       ...imagePolicy(resolved.images),
       document: baseline.baseline.document,
       runtime,
+      reactConfig,
       // The precompiled document carries its compile-time ceiling; the same
       // grants the interactive build used are passed so SSR and static output
       // render the identical capability set.
@@ -577,7 +578,7 @@ export async function buildShareableHtml(
     };
     if (usesExtensions) {
       const { renderLocalStaticDocument } = await import('reactive-md/react/server');
-      const rendered = renderLocalStaticDocument({ ...viewProps, reactConfig, resources });
+      const rendered = renderLocalStaticDocument({ ...viewProps, resources });
       if (!rendered.ok) throw new ShareableHtmlBuildError('Extension static rendering failed.', rendered.diagnostics);
       staticMarkup = rendered.markup;
     } else {

@@ -4,8 +4,8 @@
 
 The Demo currently pins content-addressed candidate archives for the engine and editor in `vendor/`. The editor analysis Worker was built against the same engine archive.
 
-- `reactive-md-0.12.1-1b6d2c1326c8.tgz` · reactive-md@0.12.1: `1b6d2c1326c84dad9d96a16b67249153126b6e2d26794f3d3f3b8f2f9b0f1651`
-- `reactive-md-editor-0.5.1-0b0819bf395b.tgz` · reactive-md-editor@0.5.1: `0b0819bf395bc89ac62167396417cb1b9f1546e832cac558bb7a37f180eed109`
+- `reactive-md-0.12.1-0389368c7096.tgz` · reactive-md@0.12.1: `0389368c7096d8f214efdc4e6f527c25f59c342b67c579fb5e4ef09986cb458e`
+- `reactive-md-editor-0.5.1-697fd1bb9bba.tgz` · reactive-md-editor@0.5.1: `697fd1bb9bbaec6cdbc58faf4ffdaec4fcd5ed70fcdef95185236298d4f8b929`
 
 ## Private fixtures
 
