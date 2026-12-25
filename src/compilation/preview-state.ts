@@ -3,10 +3,8 @@ import {
   createLocalRuntime,
   planLocalStateRetention,
   updateLocalRuntime,
-  type LocalDocument,
-  type LocalRuntimeOptions,
-  type LocalValue,
-} from 'reactive-md';
+} from 'reactive-md/react/prepared';
+import type { LocalDocument, LocalRuntimeOptions, LocalValue } from 'reactive-md';
 
 interface SavedPreview {
   document: LocalDocument;

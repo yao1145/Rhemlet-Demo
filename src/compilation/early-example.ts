@@ -22,6 +22,13 @@ export function prefetchExample(worker?: Worker): void {
     const language = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh' : 'en';
     if (localStorage.getItem('reactive-md:local:source:' + language + ':' + id) !== null
       || (language === 'en' && localStorage.getItem('reactive-md:local:source:' + id) !== null)) return;
+    // A build-verified first document already supplies this exact canonical
+    // source. Let the Worker overlap its artifact, not fetch a second raw copy.
+    const seed = document.getElementById('rmd-first-document');
+    if (id === 'welcome' && seed?.dataset.example === id && seed.dataset.active === language) {
+      worker?.postMessage({ prefetchExample: 'example:' + id + ':' + language });
+      return;
+    }
     const path = Object.keys(sources).find(file => file.endsWith('/' + id + '/' + language + '.reactive.md'));
     if (!path) return;
     void sources[path]().then(source => {

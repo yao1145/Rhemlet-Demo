@@ -589,13 +589,14 @@ export async function buildShareableHtml(
     runtime.dispose();
   }
 
-  // Inline images reload from source to avoid duplicating them in the offline
-  // IR. The stock runtime recompiles with its own installed registry.
-  const stockImageRuntime = plan.runtime && imageNodes.some(node => node.inlineImageRange);
+  // The standalone renderer only installs the stock registry. Let the HTML
+  // builder compile its offline IR with that registry when the host differs.
+  const runtimeConfig = plan.runtime ? getDefaultLocalConfig() : compileOptions.config;
+  const reuseCompilation = runtimeConfig.key === compileOptions.config.key;
   const htmlOptions = {
     title,
     source,
-    compiled: stockImageRuntime ? undefined : compiled,
+    compiled: reuseCompilation ? compiled : undefined,
     state,
     macroState,
     staticMarkup,
@@ -604,7 +605,7 @@ export async function buildShareableHtml(
     runtimeScript: mode === 'interactive' ? runtimeScript : undefined,
     locale,
     colorScheme,
-    compileOptions: stockImageRuntime ? { ...compileOptions, config: getDefaultLocalConfig() } : compileOptions,
+    compileOptions: reuseCompilation ? compileOptions : { ...compileOptions, config: runtimeConfig },
     generator: { name: DEMO_GENERATOR_NAME, version: packageVersion },
     assets: 'inline' as const,
     imageCount,

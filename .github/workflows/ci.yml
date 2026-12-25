@@ -18,6 +18,7 @@ jobs:
       - run: npm ci --strict-peer-deps
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:arrival-modes
       - run: npm run test:browser:smoke
       - run: npm run test:compiler-v3
       - run: npm run test:editor-v3

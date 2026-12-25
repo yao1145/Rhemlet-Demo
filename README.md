@@ -2,9 +2,11 @@
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the npm releases `reactive-md@0.12.1` and `reactive-md-editor@0.5.1`. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the exact vendored Engine candidate (based on `reactive-md@0.12.1`) and `reactive-md-editor@0.5.1`. Do not substitute the public 0.12.1 tarball: this checkout exercises the new browser Worker client. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
+
+The document opens immediately. To replay the complete branded walkthrough, choose **Watch the walkthrough** in Guide or open `?intro=1`. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
 
 The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
 
@@ -45,7 +47,7 @@ and a downloaded file as `ok`.
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
 
-The engine and editor come from npm. Only private fixtures use vendored archives. See the [dependency inventory](vendor/README.md) and [dependency update guide](docs/candidate-package-updates-en.md).
+The engine, editor and private fixtures use the archives in `vendor/`. See the [dependency inventory](vendor/README.md) and [dependency update guide](docs/candidate-package-updates-en.md).
 
 The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that declare
 `<theme name="sci-fi">` render in the preview, the editor and the offline export.
@@ -53,6 +55,8 @@ The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that 
 Tetris and 2048 run from local source under `plugin/tetris/` and `plugin/game-2048/`. The committed game and theme tarballs are compatibility fixtures for the installed-package tests.
 
 `plugin/bitcoin/` carries the `<bitcoin>` component adapted from RMD-Market. The Bitcoin questionnaire example in Extensions pairs the live quote card with the network questionnaire; `src/network/bitcoin-network.ts` grants its `binance` subscribe channel from Binance's public spot mirror in development and production, while the form and tallies use the local Demo server. Static and offline exports carry no host network grant and render the card's static or unavailable frame.
+
+After building, run `npm run report:browser-entry -- dist` to inspect the HTML, page static-import/preload closure, stylesheets and the V2/V3 Worker entry graphs (raw, gzip 6 and Brotli 6). Counts are deduplicated within each graph; Worker bytes are not added to the page total. Pass a second dist to compare. `npm run check:browser-entry` checks artifact budgets and verifies that optional math, HTML and highlighting did not get folded into the initial page. These are byte budgets, not rendering or interaction timings.
 
 ## Scripts
 

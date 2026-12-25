@@ -2,9 +2,11 @@
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 精确锁定 npm 发布版 `reactive-md@0.12.1` 和 `reactive-md-editor@0.5.1`。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
+Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定随仓保存的引擎候选包（基于 `reactive-md@0.12.1`）和 `reactive-md-editor@0.5.1`。此分支使用新的浏览器 Worker 客户端，请勿替换为 npm 上的 0.12.1 原包。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
+
+页面默认直接打开文档。在指南中选择**观看开场演示**，或使用 `?intro=1`，即可完整回放开场。生产版本会在编辑器加载时提前展示符合条件的内置示例的真实只读正文；已修改的草稿和个人文档始终按自己的源文件加载。
 
 构建还会发布 `/llms.txt`、`/llms-full.txt` 和 `/robots.txt`，并在 `/llms/` 下生成用户指南与示例源文的静态 Markdown 副本。这些文件由 `vite.llms.ts` 从 `content/` 生成，开发服务器和 `dist/` 都可直接访问。
 
@@ -36,7 +38,7 @@ npm run dev
 
 `npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --strict-peer-deps`，然后提交结果。
 
-引擎和编辑器来自 npm，私有测试夹具才使用本地归档。参阅[依赖清单](vendor/README-ch.md)和[依赖更新指南](docs/candidate-package-updates-ch.md)。
+引擎、编辑器和私有测试夹具均使用 `vendor/` 中的归档。参阅[依赖清单](vendor/README-ch.md)和[依赖更新指南](docs/candidate-package-updates-ch.md)。
 
 科幻主题从 `theme/sci-fi/theme.css` 自动发现，因此声明 `<theme name="sci-fi">` 的文档可以在预览、编辑器与离线导出中正常渲染。
 
@@ -53,6 +55,8 @@ npm run dev
 站点渲染的游戏与主题来自 `plugin/` 与 `theme/` 中的目录。安装的游戏与主题 tarball 用于验证 npm 消费者能发现并编译这些包，站点不导入它们。
 
 `plugin/bitcoin/` 放置从 RMD-Market 接入的 `<bitcoin>` 组件。扩展组中的“比特币问卷”示例把实时行情卡片和联网问卷放在同一页；`src/network/bitcoin-network.ts` 在开发和正式构建中授予 Binance 公开现货行情镜像的 `binance` 订阅通道，表单与计票使用本地 Demo 服务。静态与离线导出没有宿主网络授权，只渲染卡片的静态或未启用状态。
+
+构建后可用 `npm run report:browser-entry -- dist` 查看 HTML、网页静态导入与预加载闭包、CSS、V2/V3 Worker 各自的原始、gzip 6 和 Brotli 6 体积。各自去重，Worker 不重复计入网页总量。传入第二个构建目录即可对比。`npm run check:browser-entry` 检查体积预算，并防止数学、HTML 和代码高亮被重新并入网页首包。这些是产物门禁，不替代真实渲染与交互计时。
 
 ## 脚本
 

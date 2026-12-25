@@ -6,7 +6,7 @@ import {
   completedBlocks,
   driveValueAt,
   driveValuesAt,
-  introMode,
+  introRequested,
   nextPhase,
   ringParametersAt,
   typedAt,
@@ -68,14 +68,11 @@ describe('intro timeline', () => {
     expect(Object.keys(INTRO_DURATIONS).sort()).toEqual([...order].sort());
   });
 
-  it('plays in full on a first visit and a version update, skips for a returning visitor', () => {
-    const version = 'a1b2c3d';
-    expect(introMode({ search: '', reducedMotion: false, seen: null, version })).toBe('full');
-    expect(introMode({ search: '', reducedMotion: false, seen: 'old-version', version })).toBe('full');
-    expect(introMode({ search: '', reducedMotion: false, seen: version, version })).toBe('off');
-    expect(introMode({ search: '', reducedMotion: true, seen: null, version })).toBe('off');
-    expect(introMode({ search: '?intro=0', reducedMotion: false, seen: null, version })).toBe('off');
-    expect(introMode({ search: '?intro=1', reducedMotion: true, seen: version, version })).toBe('full');
+  it('never delays a document unless the walkthrough was requested', () => {
+    for (const search of ['', '?example=inputs', '?intro=0', '?intro=no']) {
+      expect(introRequested(search)).toBe(false);
+    }
+    expect(introRequested('?example=inputs&intro=1')).toBe(true);
   });
 
   it('types every block inside its own slice', () => {

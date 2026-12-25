@@ -14,8 +14,6 @@ export const INTRO_DURATIONS: Readonly<Record<Exclude<IntroPhase, 'done'>, numbe
   fade: 250,
 };
 
-export const INTRO_SEEN_KEY = 'reactive-md:intro-seen';
-
 /** Longest the react phase waits for the playground underneath before revealing it. */
 export const INTRO_READY_TIMEOUT_MS = 15000;
 
@@ -35,23 +33,9 @@ export function nextPhase(phase: IntroPhase): IntroPhase {
   return ORDER[Math.min(ORDER.length - 1, index + 1)];
 }
 
-export interface IntroRequest {
-  search: string;
-  reducedMotion: boolean;
-  /** Version the intro last played for, or null on a first visit. */
-  seen: string | null;
-  /** Version of the walkthrough. */
-  version: string;
-}
-
-export type IntroMode = 'full' | 'off';
-
-export function introMode(request: IntroRequest): IntroMode {
-  const asked = new URLSearchParams(request.search).get('intro');
-  if (asked === '0') return 'off';
-  if (asked === '1') return 'full';
-  if (request.reducedMotion) return 'off';
-  return request.seen === request.version ? 'off' : 'full';
+/** The complete walkthrough is a destination, not a barrier in front of every document. */
+export function introRequested(search: string): boolean {
+  return new URLSearchParams(search).get('intro') === '1';
 }
 
 /** Characters typed at `progress` (0..1) of the type phase. */

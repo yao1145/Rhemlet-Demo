@@ -159,33 +159,31 @@ async function playIntro(label, { viewport, storage } = {}) {
     }, Object.entries(storage));
   }
   // Hold the entry module back so the static splash can be observed.
-  if (!process.env.DEMO_URL) {
-    await page.route('**/src/main.tsx', async route => {
-      await new Promise(resolve => setTimeout(resolve, 700));
-      await route.continue();
-    });
-  }
+  let releaseEntry;
+  const entryReady = new Promise(resolve => { releaseEntry = resolve; });
+  await page.route(/\/(?:src\/main\.tsx|assets\/main-[^/]+\.js)(?:\?|$)/, async route => {
+    await entryReady;
+    await route.continue();
+  });
   await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'commit' });
   const navigated = Date.now();
 
   // The static splash in index.html holds the wordmark until the app takes over.
   const boot = page.locator('#intro-boot');
-  const bootSeen = await boot.waitFor({ state: 'visible', timeout: 2500 }).then(() => true, () => false);
-  if (!process.env.DEMO_URL) expect(bootSeen).toBe(true);
-  if (bootSeen) {
+  try {
+    await expect(boot).toBeVisible();
+    expect(await boot.locator('.intro-boot-mark').evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
     await page.screenshot({ path: `artifacts/intro/${label}-0-boot.png` });
-    // The wordmark stands alone without a caret.
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.intro-boot-mark'), '::after').content)).toBe('none');
+  } finally {
+    releaseEntry();
   }
 
   const { phases, states } = await watchIntro(page, label);
-  // The version the intro recorded for this visitor.
-  const seen = await page.evaluate(() => localStorage.getItem('reactive-md:intro-seen'));
-  return { page, errors, workers, phases, states, navigated, ended: Date.now(), seen };
+  return { page, errors, workers, phases, states, navigated, ended: Date.now() };
 }
 
 try {
-  // A fresh visit plays the intro while the playground loads underneath it.
+  // An explicit walkthrough plays while the playground loads underneath it.
   for (const [label, viewport] of [
     ['desktop', { width: 1440, height: 900 }],
     ['mobile', { width: 390, height: 844 }],
@@ -283,27 +281,14 @@ try {
     await page.close();
   }
 
-  // Replay only when the walkthrough revision changes.
-  {
-    const { page, seen } = await playIntro('version', {});
+  // A clean visit and legacy walkthrough preferences must both open the document.
+  for (const stored of [null, 'stale-version']) {
+    const page = await browser.newPage();
+    if (stored) await page.addInitScript(v => localStorage.setItem('reactive-md:intro-seen', v), stored);
+    await page.goto(baseURL);
+    await expect(page.locator('.workbench .local-document')).toBeVisible();
+    await expect(page.locator('.intro, #intro-boot')).toHaveCount(0);
     await page.close();
-    expect(seen).toBeTruthy();
-
-    const current = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await current.addInitScript(value => localStorage.setItem('reactive-md:intro-seen', value), seen);
-    await current.goto(`${baseURL}/`, { waitUntil: 'commit' });
-    await expect(current.locator('.workbench .local-document')).toBeVisible();
-    await expect(current.locator('.intro')).toHaveCount(0);
-    await current.close();
-
-    const stale = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await stale.addInitScript(() => localStorage.setItem('reactive-md:intro-seen', 'stale-version'));
-    await stale.goto(`${baseURL}/`, { waitUntil: 'commit' });
-    const full = await watchIntro(stale, 'stale-version', { screenshots: false });
-    expect(full.phases).toContain('type');
-    expect(full.phases).toContain('react');
-    expect(full.phases).toContain('reveal');
-    await stale.close();
   }
 
   // The intro follows the saved theme and language.

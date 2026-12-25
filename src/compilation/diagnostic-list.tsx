@@ -1,4 +1,5 @@
-import { formatLocalDiagnostic, type Diagnostic, type SourceRange } from 'reactive-md';
+import type { Diagnostic, SourceRange } from 'reactive-md';
+import { formatLocalDiagnostic } from 'reactive-md/observability';
 import { useCopy, useLanguage } from '../ui/i18n';
 
 interface DiagnosticListProps {

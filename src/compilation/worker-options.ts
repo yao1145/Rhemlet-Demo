@@ -1,4 +1,5 @@
-import { localSourceDigest, type LocalCompileWorkerOptions } from 'reactive-md';
+import type { LocalCompileWorkerOptions } from 'reactive-md';
+import { localSourceDigest } from 'reactive-md/runtime';
 import { RECENT_DOCUMENTS } from './recent-documents';
 
 type Asset = { url: string; source: string; integrity: string };

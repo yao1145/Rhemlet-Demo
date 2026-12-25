@@ -14,7 +14,7 @@ export function ContentLoadError() {
   </div>;
 }
 
-export class ContentLoadBoundary extends Component<PropsWithChildren<{ fallback?: ReactNode }>> {
+export class ContentLoadBoundary extends Component<PropsWithChildren<{ fallback?: ReactNode; errorFallback?: ReactNode }>> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -22,8 +22,9 @@ export class ContentLoadBoundary extends Component<PropsWithChildren<{ fallback?
   }
 
   render() {
-    return this.state.failed ? <ContentLoadError /> : (
-      <Suspense fallback={this.props.fallback ?? <ContentLoading />}>{this.props.children}</Suspense>
+    const { fallback = <ContentLoading />, errorFallback = <ContentLoadError /> } = this.props;
+    return this.state.failed ? errorFallback : (
+      <Suspense fallback={fallback}>{this.props.children}</Suspense>
     );
   }
 }

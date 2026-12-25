@@ -106,6 +106,8 @@ export interface DemoCopy {
     viewSwitch: string;
     characterCount: (count: number) => string;
     sourceLabel: string;
+    loadFailure: string;
+    retry: string;
     diagnosticsRegion: string;
     diagnosticsHeading: string;
     diagnosticsCompiling: string;
@@ -138,6 +140,8 @@ export interface DemoCopy {
     region: string;
     heading: string;
     startErrorTitle: string;
+    viewLoadFailure: string;
+    retryView: string;
     preparing: string;
     staleTitle: string;
     staleBody: string;
@@ -282,6 +286,8 @@ const ENGLISH: DemoCopy = {
     viewSwitch: 'Editor view',
     characterCount: (count) => `${count.toLocaleString('en')} ${count === 1 ? 'character' : 'characters'}`,
     sourceLabel: 'Reactive MD source',
+    loadFailure: 'The full editor could not load. You can keep typing here.',
+    retry: 'Retry editor',
     diagnosticsRegion: 'Compile and runtime diagnostics',
     diagnosticsHeading: 'Diagnostics',
     diagnosticsCompiling: 'Compiling',
@@ -313,6 +319,8 @@ const ENGLISH: DemoCopy = {
     region: 'Live preview',
     heading: 'Preview',
     startErrorTitle: 'Could not start document',
+    viewLoadFailure: 'Could not load this preview. Any visible content is the last available version. Reconnect and retry, or reload the page.',
+    retryView: 'Retry preview',
     preparing: 'Preparing interactive document…',
     staleTitle: 'Showing the last valid preview',
     staleBody: 'Fix the source errors to update the preview and resume author scripts.',
@@ -457,6 +465,8 @@ const CHINESE: DemoCopy = {
     viewSwitch: '编辑视图',
     characterCount: (count) => `${count.toLocaleString('zh')} 字`,
     sourceLabel: 'Reactive MD 源码',
+    loadFailure: '完整编辑器加载失败，你可以继续在这里编辑。',
+    retry: '重试加载编辑器',
     diagnosticsRegion: '编译与运行诊断',
     diagnosticsHeading: '诊断',
     diagnosticsCompiling: '编译中',
@@ -488,6 +498,8 @@ const CHINESE: DemoCopy = {
     region: '实时预览',
     heading: '预览',
     startErrorTitle: '无法启动文档',
+    viewLoadFailure: '未能加载此预览。如仍有正文，显示的是上次可用的版本。恢复网络后可重试或刷新页面。',
+    retryView: '重试预览',
     preparing: '正在准备交互文档…',
     staleTitle: '正在显示上次成功的预览',
     staleBody: '修正源码错误后，预览会更新，作者脚本也会恢复。',

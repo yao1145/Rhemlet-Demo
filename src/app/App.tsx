@@ -1,10 +1,11 @@
+import { readStartupDocument, StartupFallback } from '../compilation/startup-document';
 import { earlyExampleSource } from '../compilation/early-example';
 import { exampleDocumentFunctions, exampleExpressionOptions } from '../compilation/document-functions';
 import { LocalPreview, PreviewSourceFallback } from '../preview/local-preview';
 export { LocalPreview } from '../preview/local-preview';
 import { ContentLoadBoundary, ContentLoadError, ContentLoading } from '../content/content-load';
 import { DiagnosticList } from '../compilation/diagnostic-list';
-import { dedupeDiagnostics, hasSourceVersionError } from '../compilation/diagnostics';
+import { dedupeDiagnostics, hasSourceVersionError, unexpectedDiagnostic } from '../compilation/diagnostics';
 import {
   DiagnosticJournal,
   createDiagnosticScope,
@@ -23,9 +24,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { localCompileOptionsKey, type Diagnostic, type SourceRange } from 'reactive-md';
+import type { Diagnostic, SourceRange } from 'reactive-md';
+import { localCompileOptionsKey } from 'reactive-md/worker-client';
 import type { LocalObserver } from 'reactive-md/observability';
-import { getDemoHost } from '../settings/component-mode';
+import { host as standardReaderHost } from 'virtual:reactive-md/prepared-host';
+import type { LocalReactHost } from 'reactive-md/react';
 import { getQuestionnaireNetwork } from '../network/questionnaire-network';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
 import type { LocalSourceTarget } from 'reactive-md/react';
@@ -78,8 +81,21 @@ import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { EditorAnalysisBridge } from '../compilation/editor-analysis';
 import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
 import { PreviewStateSession } from '../compilation/preview-state';
-import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT } from './preview-workbench';
-import { SplashIntro } from './splash/splash-intro';
+import { PreviewWorkbenchFrame, WorkbenchMobileBar, WORKBENCH_HEIGHT, readNativeEditor, type NativeEditorSnapshot } from './preview-workbench';
+import { handoffEdit } from './editor-handoff';
+import { introRequested } from './splash/intro-timeline';
+
+// The walkthrough compiles its own short document. Keep that compiler and its
+// styles out of ordinary document navigation.
+const SplashIntro = lazy(() => import('./splash/splash-intro').then(m => ({ default: m.SplashIntro })));
+
+function SkipUnavailableIntro() {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.intro = 'off';
+    document.getElementById('intro-boot')?.remove();
+  }, []);
+  return null;
+}
 import { ViewLoading } from './view-loading';
 
 const ExportDialog = lazy(() => import('../export/export-dialog').then(({ ExportDialog }) => ({ default: ExportDialog })));
@@ -88,6 +104,14 @@ const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(
 const DeveloperTools = lazy(() => import('../developer/developer-tools').then(({ DeveloperTools }) => ({ default: DeveloperTools })));
 
 type WorkbenchEditorComponent = typeof import('./workbench-editor').WorkbenchEditor;
+let editorChunk: Promise<typeof import('./workbench-editor')> | undefined;
+function loadWorkbenchEditor() {
+  return editorChunk ??= import('./workbench-editor').catch(error => {
+    editorChunk = undefined; // an offline hover must not poison a later click
+    throw error;
+  });
+}
+
 type EditorAction = (editor: ReactiveMarkdownEditorHandle) => void;
 
 function download(name: string, text: string, type: string) {
@@ -172,9 +196,17 @@ export default function App() {
   });
   const [libraryMode, setLibraryMode] = useState<LibraryMode>(initial.mode);
   const [selectedExample, setSelectedExample] = useState(initial.exampleId);
+  const [startup] = useState(() => {
+    const seed = readStartupDocument();
+    if (seed && seed.source === null) seed.source = earlyExampleSource(seed.id, seed.language);
+    return seed;
+  });
+  // Also cancel any late external first-document response if React wins the race.
+  useLayoutEffect(() => { document.getElementById('rmd-first-document')?.remove(); }, []);
   const [exampleDraft, setExampleDraft] = useState(() => ({
     source: initial.mode === 'example'
-      ? savedDraft(initial.exampleId, language) ?? earlyExampleSource(initial.exampleId, language)
+      ? savedDraft(initial.exampleId, language) ?? (startup?.id === initial.exampleId && startup.language === language
+        ? startup.source ?? earlyExampleSource(initial.exampleId, language) : earlyExampleSource(initial.exampleId, language))
       : null,
     failed: false,
   }));
@@ -187,6 +219,9 @@ export default function App() {
       let next;
       try {
         next = { source: await exampleSource(example, language), failed: false };
+        if (!cancelled && startup?.id === example.id && startup.language === language && startup.source === null) {
+          startup.source = next.source;
+        }
       } catch {
         next = { source: null, failed: true };
       }
@@ -194,7 +229,7 @@ export default function App() {
     }
     void load();
     return () => { cancelled = true; };
-  }, [view, libraryMode, example, language, exampleDraft]);
+  }, [view, libraryMode, example, language, exampleDraft, startup]);
   const currentDocument = useMemo(() => libraryState.documents.find(
     item => item.id === libraryState.selectedId,
   ) ?? null, [libraryState.documents, libraryState.selectedId]);
@@ -208,25 +243,50 @@ export default function App() {
   const dark = themeMode === 'system' ? systemDark : themeMode === 'dark';
   const [editorView, updateEditorView] = useState<EditorViewMode>(() =>
     initial.mode === 'documents' || EXAMPLES.find((item) => item.id === selectedExample)?.section === 'debug' ? 'split' : 'preview');
+  const [paneSwitchRequested, setPaneSwitchRequested] = useState(false);
   const [editorActivated, setEditorActivated] = useState(editorView !== 'preview');
   const [WorkbenchEditor, setWorkbenchEditor] = useState<WorkbenchEditorComponent | null>(null);
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
+  const [plainComposing, setPlainComposing] = useState(false);
+  const pendingHistory = useRef<{ key: string; original: string } | null>(null);
+  const nativeSnapshot = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
+  const beforeNativePromotion = useRef<(NativeEditorSnapshot & { key: string }) | null>(null);
+  const nativeComposition = useRef(false);
+  const pendingRichEditor = useRef<WorkbenchEditorComponent | null>(null);
+  const promoteNative = useCallback(() => {
+    const Editor = pendingRichEditor.current;
+    if (!Editor || nativeComposition.current) return;
+    pendingRichEditor.current = null;
+    const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-key]');
+    beforeNativePromotion.current = node?.isConnected
+      ? { ...readNativeEditor(node), key:node.dataset.rmdNativeKey! } : null;
+    // No idle timer. Read the field *when it is actually replaced*, even if
+    // the module arrived while composition was active.
+    try { flushSync(() => { setPlainComposing(false); setWorkbenchEditor(() => Editor); }); }
+    finally { beforeNativePromotion.current = null; }
+  }, []);
   useEffect(() => {
-    if (!editorActivated || WorkbenchEditor) return;
+    if (!editorActivated || WorkbenchEditor || editorLoadFailed) return;
     let active = true;
-    void import('./workbench-editor').then(
-      ({ WorkbenchEditor: Editor }) => { if (active) setWorkbenchEditor(() => Editor); },
+    void loadWorkbenchEditor().then(
+      ({ WorkbenchEditor: Editor }) => {
+        if (active) { pendingRichEditor.current = Editor; promoteNative(); }
+      },
       () => { if (active) setEditorLoadFailed(true); },
     );
     return () => { active = false; };
-  }, [editorActivated, WorkbenchEditor]);
+  }, [editorActivated, WorkbenchEditor, editorLoadFailed, promoteNative]);
   const [editorActions, setEditorActions] = useState<EditorAction[]>([]);
   const setEditorView = useCallback((mode: EditorViewMode) => {
-    if (mode !== 'preview') setEditorActivated(true);
-    else setEditorActions(actions => actions.length ? [] : actions);
+    setPaneSwitchRequested(true);
+    if (mode !== 'preview') {
+      setEditorLoadFailed(false);
+      setEditorActivated(true);
+    } else setEditorActions(actions => actions.length ? [] : actions);
     updateEditorView(mode);
   }, []);
   const runInEditor = useCallback((action: EditorAction, mode?: 'edit') => {
+    setEditorLoadFailed(false);
     setEditorActivated(true);
     updateEditorView(current => mode ?? (current === 'preview' ? 'split' : current));
     setEditorActions(actions => [...actions, action]);
@@ -260,6 +320,8 @@ export default function App() {
     setBackend(next);
   }, []);
   const [componentMode, setComponentMode] = useState<EditorComponentMode>('default');
+  const modeGeneration = useRef(0);
+  const [minimalReader, setMinimalReader] = useState<{host:LocalReactHost; View:typeof import('reactive-md/react/worker-render').LocalDocumentView} | null>(null);
   const [editorToolbar, setEditorToolbar] = useState(true);
   const [editorAuthoring, setEditorAuthoring] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -268,10 +330,6 @@ export default function App() {
   const treeCopy = TREE_COPY[language];
   const editorHandle = useRef<ReactiveMarkdownEditorHandle|null>(null);
   const [editorMounted, setEditorMounted] = useState(false);
-  const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
-    editorHandle.current = editor;
-    setEditorMounted(editor !== null);
-  }, []);
   useEffect(() => {
     const editor = editorHandle.current;
     if (!editorMounted || !editor || editorView === 'preview' || editorActions.length === 0) return;
@@ -413,7 +471,8 @@ export default function App() {
 
   const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, activeSource, language, library);
 
-  const { config: demoConfig, reactConfig } = getDemoHost(componentMode);
+  const readerHost = componentMode === 'minimal' && minimalReader ? minimalReader.host : standardReaderHost;
+  const demoConfig = readerHost.config;
   const network = libraryMode === 'example' ? exampleNetwork(selectedExample) : undefined;
   const documentExpressions = exampleDocumentFunctions(libraryMode === 'example' ? selectedExample : undefined);
   const compileOptions = useMemo(() => ({
@@ -552,6 +611,7 @@ export default function App() {
     setHtmlOptions(freshHtmlOptions());
     setMarkdownBreaks(true);
     setStrict(true);
+    modeGeneration.current++;
     setComponentMode('default');
     setEditorToolbar(true);
     setEditorAuthoring(true);
@@ -605,9 +665,21 @@ export default function App() {
   }, [exportBaseName, activeSource]);
 
   const changeComponentMode = useCallback((mode: EditorComponentMode) => {
-    setRuntimeDiagnostics([]);
-    setComponentMode(mode);
-  }, []);
+    const generation = ++modeGeneration.current;
+    if (mode !== 'minimal' || minimalReader) {
+      setRuntimeDiagnostics([]); setComponentMode(mode); return;
+    }
+    // Preserve the existing minimal/extension rendering semantics; keep both
+    // its legacy host and its renderer out of the normal Standard startup.
+    void Promise.all([import('virtual:reactive-md-minimal-host'), import('reactive-md/react/worker-render')])
+      .then(([minimal, rich]) => {
+        if (generation !== modeGeneration.current) return;
+        setMinimalReader({host:minimal.host, View:rich.LocalDocumentView});
+        setRuntimeDiagnostics([]); setComponentMode('minimal');
+      }).catch(error => {
+        if (generation === modeGeneration.current) report([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
+      });
+  }, [minimalReader, report, copy.status.unexpectedError]);
   const openExportDialog = useCallback(() => {
     if (sourceReady) {
       setExportActivated(true);
@@ -893,6 +965,34 @@ export default function App() {
     </div>
   );
 
+  const registerEditor = useCallback((editor: ReactiveMarkdownEditorHandle | null) => {
+    editorHandle.current = editor;
+    if (editor) {
+      const snapshot = beforeNativePromotion.current ?? nativeSnapshot.current, pending = pendingHistory.current;
+      nativeSnapshot.current = null;
+      pendingHistory.current = null;
+      if (snapshot?.key === editorDocumentKey) {
+        const active = document.activeElement;
+        if (pending?.key === editorDocumentKey && editor.getSource() === pending.original) {
+          const delta = handoffEdit(pending.original, snapshot.source);
+          if (delta) {
+            editor.focus(delta.selection);
+            editor.insertText(delta.insert);
+          }
+        }
+        // Restore before the browser can dispatch the next keystroke. Even a
+        // selection changed programmatically without an input event is exact.
+        if (snapshot.focused) editor.focus(snapshot.selection);
+        else if (pending && active instanceof HTMLElement && active.isConnected) active.focus({preventScroll:true});
+        const scroller = editor.getEditorElement()?.closest<HTMLElement>('.cm-scroller');
+        if (scroller) scroller.scrollTop = snapshot.scrollTop;
+      }
+    }
+    setEditorMounted(editor !== null);
+  }, [editorDocumentKey]);
+  const readingStartup = startup && componentMode === 'default' && libraryMode === 'example' && selectedExample === startup.id
+    && !exampleDraft.failed && startup.language === language && startup.source === activeSource
+    ? <StartupFallback seed={startup} colorScheme={dark ? 'dark' : 'light'} /> : null;
   const previewSlot = <div ref={attachPreview} />;
   const preview = <section
     className={`pane-preview${previewFullscreen.fallback ? ' is-preview-fullscreen' : ''}`}
@@ -921,18 +1021,18 @@ export default function App() {
       ) : null}
       {previewShowsSource ? <PreviewSourceFallback source={source} /> : previewDocument ? (
         <LocalPreview key={`${componentMode}:${instanceKey}`} document={previewDocument}
-          onPreviewCommit={journal.recordPreviewCommit}
+          startupFallback={readingStartup} onPreviewCommit={journal.recordPreviewCommit}
           workerFallback={compilation.mode === 'fallback'}
           authorScriptPaused={previewFailed || previewDocument.source !== source}
           recoverRenderErrors={!strict}
           session={previewSession} stateId={componentMode === 'minimal' ? `${documentKey}:minimal` : documentKey}
           capabilityGrants={htmlOptions}
           colorScheme={dark ? 'dark' : 'light'}
-          reactConfig={reactConfig} network={network} onDiagnostics={report} images={documentImages.assets}
+          readerHost={readerHost} classicView={componentMode === 'minimal' ? minimalReader?.View : undefined} network={network} onDiagnostics={report} images={documentImages.assets}
           onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
           includeSourceLocations={editorView === 'split' || (sidebarOpen && sidebarTab === 'outline')} />
       ) : !previewFailed && (
-        <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
+        readingStartup ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
       )}
     </div>
   </section>;
@@ -940,7 +1040,18 @@ export default function App() {
   return (
     <LanguageProvider language={language}>
       {compilation.dispatch}
-      <div className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
+      <div data-pane-switch={paneSwitchRequested || undefined}
+        onFocusCapture={event => {
+          if (event.target.closest('[data-editor-view-option="edit"],[data-editor-view-option="split"],[data-mobile-view-option="edit"]'))
+            void loadWorkbenchEditor().catch(() => {});
+        }}
+        onPointerOverCapture={event => {
+          if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+          const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+          if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? '')) return;
+          if (event.target.closest('[data-editor-view-option="edit"],[data-editor-view-option="split"],[data-mobile-view-option="edit"]'))
+            void loadWorkbenchEditor().catch(() => {});
+        }} className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
         <header className="masthead">
           <div className="masthead-lead">
             <h1>Reactive MD</h1>
@@ -1178,7 +1289,7 @@ export default function App() {
               source={source}
             /></ContentLoadBoundary> : null}>
             <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
-              {sourceReady ? (WorkbenchEditor ? <EditorAnalysisBridge
+              {sourceReady || readingStartup ? (sourceReady && WorkbenchEditor && !plainComposing ? <EditorAnalysisBridge
                 channel={compilation.analysisChannel}
                 cached={compilation.analysis}
                 scope={compilation.analysisScope}
@@ -1189,7 +1300,7 @@ export default function App() {
                 sourceRevision={sourceRevision}
                 onTransaction={onEditorTransaction}
                 id="source-editor"
-                value={source}
+                value={pendingHistory.current?.key === editorDocumentKey ? pendingHistory.current.original : source}
                 onChange={replaceSource}
                 locale={language}
                 theme={dark ? 'dark' : 'light'}
@@ -1210,14 +1321,38 @@ export default function App() {
                 toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
                 toolbarStatus={editorView === 'preview' ? undefined : statusChip}
               />}</EditorAnalysisBridge> : <>
-                {editorLoadFailed ? <ContentLoadError /> : null}
-                <PreviewWorkbenchFrame source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                {editorLoadFailed && editorView !== 'preview' && <div className="content-load-error" role="alert">
+                  <span>{copy.editor.loadFailure}</span>{' '}
+                  <button type="button" className="button" onClick={() => {
+                    document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-editor]')?.focus();
+                    setEditorLoadFailed(false);
+                  }}>{copy.editor.retry}</button>
+                </div>}
+                <PreviewWorkbenchFrame key={editorDocumentKey} documentKey={editorDocumentKey} sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'} preview={previewSlot}
+                  mode={editorView} focusOnOpen={paneSwitchRequested} onSourceChange={next => {
+                    if (next !== source && pendingHistory.current?.key !== editorDocumentKey) {
+                      pendingHistory.current = { key: editorDocumentKey, original: source };
+                    }
+                    replaceSource(next);
+                  }} onComposing={active => {
+                    nativeComposition.current = active;
+                    setPlainComposing(active);
+                    if (!active) promoteNative();
+                  }}
+                  onBeforeDetach={snapshot => {
+                    nativeSnapshot.current = { ...snapshot, key: editorDocumentKey };
+                    // Navigation can unmount an IME field before compositionend.
+                    if (nativeComposition.current) {
+                      nativeComposition.current = false;
+                      queueMicrotask(() => { setPlainComposing(false); promoteNative(); });
+                    }
+                  }}
                   loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
               </>) : <>
                 {editorToolbar && !sidebarOpen ? sidebarToggle(false) : null}
                 {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
               </>}
-              {sourceReady ? createPortal(preview, previewHost) : null}
+              {sourceReady || readingStartup ? createPortal(preview, previewHost) : null}
 
               {sourceReady ? <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
                 <div className="diagnostics-head">
@@ -1274,7 +1409,11 @@ export default function App() {
           />
         </ContentLoadBoundary>}
       </div>
-      <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
+      {introRequested(window.location.search) && (
+        <ContentLoadBoundary fallback={null} errorFallback={<SkipUnavailableIntro />}>
+          <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
+        </ContentLoadBoundary>
+      )}
     </LanguageProvider>
   );
 }
