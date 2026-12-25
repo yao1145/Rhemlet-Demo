@@ -508,7 +508,8 @@ export async function buildShareableHtml(
   if (usesExtensions && compileOptions.config.key !== demoConfig.key) {
     throw new ShareableHtmlBuildError('This document requires an extension configuration that is not installed in the Demo.');
   }
-  const imageCount = countDocumentImages(document);
+  const imageNodes = collectImageNodes(document);
+  const imageCount = imageNodes.length;
   const resolved = resolveDocumentImages(document, validateImageManifest(options.imageAssets ?? []));
   if (resolved.missing.length > 0) {
     throw new ShareableHtmlBuildError(
@@ -588,10 +589,13 @@ export async function buildShareableHtml(
     runtime.dispose();
   }
 
+  // Inline images reload from source to avoid duplicating them in the offline
+  // IR. The stock runtime recompiles with its own installed registry.
+  const stockImageRuntime = plan.runtime && imageNodes.some(node => node.inlineImageRange);
   const htmlOptions = {
     title,
     source,
-    compiled,
+    compiled: stockImageRuntime ? undefined : compiled,
     state,
     macroState,
     staticMarkup,
@@ -600,7 +604,7 @@ export async function buildShareableHtml(
     runtimeScript: mode === 'interactive' ? runtimeScript : undefined,
     locale,
     colorScheme,
-    compileOptions,
+    compileOptions: stockImageRuntime ? { ...compileOptions, config: getDefaultLocalConfig() } : compileOptions,
     generator: { name: DEMO_GENERATOR_NAME, version: packageVersion },
     assets: 'inline' as const,
     imageCount,

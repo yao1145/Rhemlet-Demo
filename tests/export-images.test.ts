@@ -21,6 +21,16 @@ if (!compiled.ok) throw new Error('fixture failed');
 const state = createLocalStateFile(compiled.document, {}, { name: 'test', version: '1' });
 
 describe('browser image HTML export', () => {
+  it.each(['static', 'interactive'] as const)('renders embedded PNGs without a file manifest in %s HTML', async mode => {
+    const source = '![Inline](data:image/png;base64,' + png + ')';
+    const result = compileLocal(source);
+    if (!result.ok) throw new Error(result.diagnostics[0].message);
+    const state = createLocalStateFile(result.document, {}, { name: 'test', version: '1' });
+    const output = await buildShareableHtml({ source, state, mode });
+    expect(output.imageCount).toBe(1);
+    expect(renderedImageTags(output.html)[0]).toContain('src="data:image/png;base64,' + png + '"');
+  });
+
   it.each(['static', 'interactive'] as const)('preserves aligned HTML containers around images in %s exports', async mode => {
     const aligned = '# Aligned image\n\n<div align="center">你好\n\n![Photo](images/photo.png)\n</div>';
     const result = compileLocal(aligned);

@@ -198,6 +198,7 @@ export const LocalPreview = memo(function LocalPreview({ workerFallback = false,
       reactConfig={reactConfig}
       network={network}
       {...imageProps}
+      inlineImageBlobs
       document={instance.document}
       runtime={instance.runtime}
       colorScheme={colorScheme}

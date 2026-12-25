@@ -135,7 +135,7 @@ export function imagePolicy(images: Readonly<Record<string, string>>): {
 } {
   const resolved = { ...EXAMPLE_IMAGES, ...images };
   return {
-    urlPolicy: (url, kind) => kind === 'link' || Object.hasOwn(resolved, url),
-    imageResolver: url => Object.hasOwn(resolved, url) ? resolved[url] : null,
+    urlPolicy: (url, kind) => kind === 'link' || /^data:image\//i.test(url) || Object.hasOwn(resolved, url),
+    imageResolver: url => /^data:image\//i.test(url) ? url : Object.hasOwn(resolved, url) ? resolved[url] : null,
   };
 }
