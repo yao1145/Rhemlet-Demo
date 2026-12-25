@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定随仓保存的引擎候选包（基于 `reactive-md@0.12.1`）和 `reactive-md-editor@0.5.1`。此分支使用新的浏览器 Worker 客户端，请勿替换为 npm 上的 0.12.1 原包。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
+Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定 `vendor/` 中随仓保存的引擎（`reactive-md@0.12.2`）和编辑器（`reactive-md-editor@0.5.2`）tarball，两者已通过跨仓库 release-matrix 联合验证。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
