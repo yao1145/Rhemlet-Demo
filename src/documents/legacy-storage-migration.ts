@@ -55,10 +55,10 @@ function safeSet(storage: LegacyStorageLike, key: string, value: string): boolea
 }
 
 function collectLegacyKeys(storage: LegacyStorageLike, prefix: string): string[] | null {
-  if (typeof storage.key !== 'function' || typeof storage.length !== 'number') return null;
   const keys: string[] = [];
   try {
     const count = storage.length;
+    if (typeof count !== 'number' || typeof storage.key !== 'function') return null;
     for (let i = 0; i < count; i += 1) {
       const key = storage.key(i);
       if (key?.startsWith(prefix)) keys.push(key);
@@ -111,7 +111,9 @@ export function migrateLegacyLibraryStorage(storage: LegacyStorageLike | undefin
   if (library.failed && safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) === null) {
     result.fallbackLibraryText = library.legacyValue;
   }
-  if (!storage.key) return result;
+  // Non-enumerable hosts store a direct snapshot with no journal. A throwing
+  // accessor is a transient failure, not proof that the journal is empty.
+  try { if (!storage.key) return result; } catch { return { ...result, pending: true }; }
   const journalKeys = collectLegacyKeys(storage, LEGACY_JOURNAL_PREFIX);
   if (!journalKeys) return { ...result, pending: true };
   if (journalKeys.length === 0 && library.legacyValue === null) return result;
@@ -143,7 +145,6 @@ export function migrateLegacyStorage(storage: LegacyStorageLike | undefined): bo
   let migrated = library.migrated;
   let hadFailure = library.pending;
 
-  const canEnumerate = typeof storage.key === 'function' && typeof storage.length === 'number';
   const legacyKeys = collectLegacyKeys(storage, LEGACY_STORAGE_PREFIX);
   if (legacyKeys) {
     for (const legacyKey of legacyKeys) {
@@ -153,13 +154,11 @@ export function migrateLegacyStorage(storage: LegacyStorageLike | undefined): bo
       if (result.copied) migrated = true;
       if (result.failed) hadFailure = true;
     }
-  } else if (canEnumerate) {
-    hadFailure = true;
   }
 
   // Record completion only when enumeration succeeded and no copy failed, so
   // transient quota errors can retry on the next load.
-  if (canEnumerate && !hadFailure) {
+  if (legacyKeys && !hadFailure) {
     safeSet(storage, LEGACY_MIGRATION_SENTINEL_KEY, '1');
   }
 

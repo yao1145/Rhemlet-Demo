@@ -478,6 +478,32 @@ describe('legacy storage migration', () => {
       expect(storage.values.get(LEGACY_MIGRATION_SENTINEL_KEY)).toBe('1');
     });
 
+    it('reads known keys without retrying the entire copy on every preference read at quota', () => {
+      const storage = new FullMemoryStorage();
+      storage.setItem('reactive-md:theme', 'dark');
+      storage.setItem('reactive-md:language', 'zh');
+      storage.failWrites = true;
+      migrateLegacyStorage(storage); // The single attempt at application startup.
+      const copy = vi.spyOn(storage, 'setItem');
+      const enumerate = vi.spyOn(storage, 'key');
+      vi.stubGlobal('window', { localStorage: storage });
+      expect(initialThemeMode()).toBe('dark');
+      expect(initialLanguage()).toBe('zh');
+      expect(enumerate).not.toHaveBeenCalled();
+      expect(copy).not.toHaveBeenCalled();
+      expect(storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY)).toBeNull();
+    });
+
+    it('leaves migration pending if enumeration is blocked but individual keys remain readable', () => {
+      const storage = new FullMemoryStorage();
+      storage.setItem('reactive-md:theme', 'dark');
+      Object.defineProperty(storage, 'length', { get() { throw new Error('enumeration denied'); } });
+      expect(() => migrateLegacyStorage(storage)).not.toThrow();
+      expect(storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY)).toBeNull();
+      vi.stubGlobal('window', { localStorage: storage });
+      expect(initialThemeMode()).toBe('dark');
+    });
+
     it('reads a draft at quota and respects a clear before migration can retry', () => {
       const storage = new FullMemoryStorage();
       storage.values.set('reactive-md:local:source:en:welcome', '# Saved');
@@ -508,7 +534,7 @@ describe('legacy storage migration', () => {
       expect(game.read()).toBeNull();
     });
 
-    it('migrates lazily through workspace-storage helpers and respects cleared drafts', () => {
+    it('reads legacy values through workspace-storage helpers and respects cleared drafts', () => {
       const storage = new FullMemoryStorage();
       storage.values.set('reactive-md:theme', 'dark');
       storage.values.set('reactive-md:language', 'zh');

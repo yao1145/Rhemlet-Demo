@@ -1,7 +1,7 @@
 import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
-import { migrateLegacyStorage, readMigratingItem, removeMigratingItem } from './legacy-storage-migration';
+import { readMigratingItem, removeMigratingItem } from './legacy-storage-migration';
 
 const SOURCE_PREFIX = 'rhemlet:local:source:';
 export const SELECTION_KEY = 'rhemlet:selection';
@@ -18,7 +18,7 @@ export function savedItem(key: string) {
   try {
     const storage = browserStorage();
     if (!storage) return undefined;
-    migrateLegacyStorage(storage);
+    // Bootstrap copies the namespace once. At quota, read this key in place.
     return readMigratingItem(storage, key);
   } catch { return undefined; }
 }
