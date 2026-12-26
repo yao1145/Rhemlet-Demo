@@ -6,8 +6,8 @@
 
 引擎候选包基于 @rhemlet/engine 0.12.2，编辑器候选包基于 @rhemlet/editor 0.5.2（Rhemlet 品牌更名构建）。先构建并打包引擎，更新编辑器的依赖和锁文件，再安装依赖并打包编辑器。
 
-- `rhemlet-engine-0.12.2-1076b7ddd5f9.tgz` · @rhemlet/engine@0.12.2: `1076b7ddd5f9252622c9a0b494b181f6cac8f9573ad021e9da32d5156cdef05a`
-- `rhemlet-editor-0.5.2-0e35b3c3e467.tgz` · @rhemlet/editor@0.5.2: `0e35b3c3e467f5db32324a5accece0cdf98923f0c5ba1da84a18514b871c3927`
+- `rhemlet-engine-0.12.2-8843d8e069e1.tgz` · @rhemlet/engine@0.12.2: `8843d8e069e1c3dea9a1467aa8d2b1009ad9e0642d7801469203530085d5a957`
+- `rhemlet-editor-0.5.2-e099b2ef63ea.tgz` · @rhemlet/editor@0.5.2: `e099b2ef63ea6b9b90b036c1aae18abd06a16a8bd03aea882d24f1f8e90f4f2d`
 
 ## 私有夹具
 
