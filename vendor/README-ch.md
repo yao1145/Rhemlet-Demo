@@ -4,10 +4,10 @@
 
 当前 Demo 在 `vendor/` 中固定按内容寻址的引擎与编辑器候选归档。编辑器分析 Worker 使用同一份引擎归档构建。
 
-引擎候选包基于 reactive-md 0.12.2 的提交 `505dae8`，编辑器候选包基于 reactive-md-editor 0.5.2 的提交 `cb25425`。先构建并打包引擎，更新编辑器的依赖和锁文件，再安装依赖并打包编辑器。
+引擎候选包基于 reactive-md 0.12.2 的提交 `5827d55`，编辑器候选包基于 reactive-md-editor 0.5.2 的提交 `db442d2`。先构建并打包引擎，更新编辑器的依赖和锁文件，再安装依赖并打包编辑器。
 
-- `reactive-md-0.12.2-e8c7d9319685.tgz` · reactive-md@0.12.2: `e8c7d93196859975951a0ebd53ff564d8f7d93e4409920ba1fe093d078f62d93`
-- `reactive-md-editor-0.5.2-b9ad1875751d.tgz` · reactive-md-editor@0.5.2: `b9ad1875751de60ab716d1de971945ec6cf87ce21cef87b915cac6ac6b2796da`
+- `reactive-md-0.12.2-5580eb1a3d5c.tgz` · reactive-md@0.12.2: `5580eb1a3d5c55d75882d1e0a849d8a044cbc7e43186907e7678ad309567b6b9`
+- `reactive-md-editor-0.5.2-03faaa47878e.tgz` · reactive-md-editor@0.5.2: `03faaa47878e663dd6ed3069a9e19c41ffc9749111ef4644aa51c93c18429002`
 
 ## 私有夹具
 

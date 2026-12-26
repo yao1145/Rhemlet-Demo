@@ -4,10 +4,10 @@
 
 The Demo currently pins content-addressed candidate archives for the engine and editor in `vendor/`. The editor analysis Worker was built against the same engine archive.
 
-These candidates use reactive-md 0.12.2 at `505dae8` and reactive-md-editor 0.5.2 at `cb25425`. Build and pack the engine first, update the editor’s dependency and lockfile, then install and pack the editor.
+These candidates use reactive-md 0.12.2 at `5827d55` and reactive-md-editor 0.5.2 at `db442d2`. Build and pack the engine first, update the editor’s dependency and lockfile, then install and pack the editor.
 
-- `reactive-md-0.12.2-e8c7d9319685.tgz` · reactive-md@0.12.2: `e8c7d93196859975951a0ebd53ff564d8f7d93e4409920ba1fe093d078f62d93`
-- `reactive-md-editor-0.5.2-b9ad1875751d.tgz` · reactive-md-editor@0.5.2: `b9ad1875751de60ab716d1de971945ec6cf87ce21cef87b915cac6ac6b2796da`
+- `reactive-md-0.12.2-5580eb1a3d5c.tgz` · reactive-md@0.12.2: `5580eb1a3d5c55d75882d1e0a849d8a044cbc7e43186907e7678ad309567b6b9`
+- `reactive-md-editor-0.5.2-03faaa47878e.tgz` · reactive-md-editor@0.5.2: `03faaa47878e663dd6ed3069a9e19c41ffc9749111ef4644aa51c93c18429002`
 
 ## Private fixtures
 
