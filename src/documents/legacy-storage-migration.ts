@@ -2,6 +2,7 @@ export const LEGACY_STORAGE_PREFIX = 'reactive-md:';
 export const CURRENT_STORAGE_PREFIX = 'rhemlet:';
 export const LEGACY_MIGRATION_SENTINEL_KEY = 'rhemlet:legacy-migration:v1';
 
+const LIBRARY_MIGRATION_KEY = 'rhemlet:library-migration:v1';
 export const LEGACY_LIBRARY_STORAGE_KEY = 'reactive-md:documents:v1';
 export const LEGACY_JOURNAL_PREFIX = `${LEGACY_LIBRARY_STORAGE_KEY}:write:`;
 export const CURRENT_LIBRARY_STORAGE_KEY = 'rhemlet:documents:v1';
@@ -16,6 +17,7 @@ export interface LegacyStorageLike {
 
 export interface LegacyLibraryMigrationResult {
   migrated: boolean;
+  pending: boolean;
   /** Non-null only when legacy library exists, target is absent, and setItem failed (read-only/quota). */
   fallbackLibraryText: string | null;
 }
@@ -72,35 +74,36 @@ function copyIfMissing(
 
 /**
  * Copy legacy library snapshot and unapplied write journal entries to `rhemlet:*` keys.
- * Does not delete legacy keys and does not write the app-wide migration sentinel, so
- * direct `loadLibrary(mockStorage, now)` calls migrate cleanly without side-effect keys.
+ * Record completion separately from drafts and preferences so compaction is safe.
  */
 export function migrateLegacyLibraryStorage(storage: LegacyStorageLike | undefined): LegacyLibraryMigrationResult {
-  if (!storage) return { migrated: false, fallbackLibraryText: null };
-  if (safeGet(storage, LEGACY_MIGRATION_SENTINEL_KEY) === '1') {
-    return { migrated: false, fallbackLibraryText: null };
+  const result: LegacyLibraryMigrationResult = { migrated: false, pending: false, fallbackLibraryText: null };
+  if (!storage || safeGet(storage, LEGACY_MIGRATION_SENTINEL_KEY) === '1'
+    || safeGet(storage, LIBRARY_MIGRATION_KEY) === '1') return result;
+
+  const library = copyIfMissing(storage, LEGACY_LIBRARY_STORAGE_KEY, CURRENT_LIBRARY_STORAGE_KEY);
+  result.migrated = library.copied;
+  result.pending = library.failed;
+  if (library.failed && safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) === null) {
+    result.fallbackLibraryText = library.legacyValue;
   }
-
-  let migrated = false;
-  let fallbackLibraryText: string | null = null;
-
-  const libraryResult = copyIfMissing(storage, LEGACY_LIBRARY_STORAGE_KEY, CURRENT_LIBRARY_STORAGE_KEY);
-  if (libraryResult.copied) migrated = true;
-  if (libraryResult.failed && libraryResult.legacyValue !== null && safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) === null) {
-    fallbackLibraryText = libraryResult.legacyValue;
-  }
-
+  if (!storage.key) return result;
   const journalKeys = collectLegacyKeys(storage, LEGACY_JOURNAL_PREFIX);
-  if (journalKeys && journalKeys.length > 0) {
-    const applied = readAppliedJournalIds(safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) ?? fallbackLibraryText);
-    for (const legacyKey of journalKeys) {
-      const id = legacyKey.slice(LEGACY_JOURNAL_PREFIX.length);
-      if (applied.has(id)) continue;
-      if (copyIfMissing(storage, legacyKey, `${CURRENT_JOURNAL_PREFIX}${id}`).copied) migrated = true;
-    }
-  }
+  if (!journalKeys) return { ...result, pending: true };
+  if (journalKeys.length === 0 && library.legacyValue === null) return result;
 
-  return { migrated, fallbackLibraryText };
+  const applied = readAppliedJournalIds(safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) ?? library.legacyValue);
+  for (const legacyKey of journalKeys) {
+    const id = legacyKey.slice(LEGACY_JOURNAL_PREFIX.length);
+    if (applied.has(id)) continue;
+    const journal = copyIfMissing(storage, legacyKey, CURRENT_JOURNAL_PREFIX + id);
+    result.migrated ||= journal.copied;
+    result.pending ||= journal.failed;
+  }
+  // Compaction drops old journal IDs. Mark the library independently so a
+  // failed draft or preference cannot cause those operations to be replayed.
+  if (!result.pending) result.pending = !safeSet(storage, LIBRARY_MIGRATION_KEY, '1');
+  return result;
 }
 
 /**
@@ -112,23 +115,15 @@ export function migrateLegacyStorage(storage: LegacyStorageLike | undefined): bo
   if (!storage) return false;
   if (safeGet(storage, LEGACY_MIGRATION_SENTINEL_KEY) === '1') return false;
 
-  let migrated = false;
-  let hadFailure = false;
-
-  const libraryResult = copyIfMissing(storage, LEGACY_LIBRARY_STORAGE_KEY, CURRENT_LIBRARY_STORAGE_KEY);
-  if (libraryResult.copied) migrated = true;
-  if (libraryResult.failed) hadFailure = true;
+  const library = migrateLegacyLibraryStorage(storage);
+  let migrated = library.migrated;
+  let hadFailure = library.pending;
 
   const canEnumerate = typeof storage.key === 'function' && typeof storage.length === 'number';
   const legacyKeys = collectLegacyKeys(storage, LEGACY_STORAGE_PREFIX);
   if (legacyKeys) {
-    const applied = readAppliedJournalIds(safeGet(storage, CURRENT_LIBRARY_STORAGE_KEY) ?? libraryResult.legacyValue);
     for (const legacyKey of legacyKeys) {
-      if (legacyKey === LEGACY_LIBRARY_STORAGE_KEY) continue;
-      if (legacyKey.startsWith(LEGACY_JOURNAL_PREFIX)) {
-        const id = legacyKey.slice(LEGACY_JOURNAL_PREFIX.length);
-        if (applied.has(id)) continue;
-      }
+      if (legacyKey === LEGACY_LIBRARY_STORAGE_KEY || legacyKey.startsWith(LEGACY_JOURNAL_PREFIX)) continue;
       const nextKey = `${CURRENT_STORAGE_PREFIX}${legacyKey.slice(LEGACY_STORAGE_PREFIX.length)}`;
       const result = copyIfMissing(storage, legacyKey, nextKey);
       if (result.copied) migrated = true;

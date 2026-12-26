@@ -19,22 +19,19 @@ function openImagesDb(idb: IDBFactory): Promise<IDBDatabase> {
   });
 }
 
-/**
- * Copy image manifests from the legacy `reactive-md-images` IndexedDB database
- * into `rhemlet-images` without overwriting keys that already exist in the target.
- */
-export async function migrateLegacyImagesDb(idb: IDBFactory | undefined = globalThis.indexedDB): Promise<number> {
-  if (!idb) return 0;
+// Document keys are strings. A numeric key cannot shadow a document.
+const MIGRATION_COMPLETE = 0;
+
+async function openLegacyImagesDb(idb: IDBFactory): Promise<IDBDatabase | null> {
   if (typeof idb.databases === 'function') {
     try {
       const databases = await idb.databases();
-      if (!databases.some(db => db.name === LEGACY_IMAGES_DB_NAME)) return 0;
+      if (!databases.some(db => db.name === LEGACY_IMAGES_DB_NAME)) return null;
     } catch {
-      // Fall through to the onupgradeneeded abort guard when databases() is blocked.
+      // The upgrade guard below also handles browsers without database enumeration.
     }
   }
-
-  const legacyDb = await new Promise<IDBDatabase | null>((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     let missing = false;
     const request = idb.open(LEGACY_IMAGES_DB_NAME);
     request.onupgradeneeded = (event) => {
@@ -58,67 +55,102 @@ export async function migrateLegacyImagesDb(idb: IDBFactory | undefined = global
     };
     request.onblocked = () => reject(new Error('Legacy image storage is blocked.'));
   });
-  if (!legacyDb) return 0;
-
-  const entries = await new Promise<Array<{ key: IDBValidKey; value: unknown }>>((resolve, reject) => {
-    const collected: Array<{ key: IDBValidKey; value: unknown }> = [];
-    const tx = legacyDb.transaction(IMAGES_STORE_NAME, 'readonly');
-    const request = tx.objectStore(IMAGES_STORE_NAME).openCursor();
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (cursor) {
-        collected.push({ key: cursor.key, value: cursor.value });
-        cursor.continue();
-      }
-    };
-    tx.oncomplete = () => { legacyDb.close(); resolve(collected); };
-    tx.onabort = tx.onerror = () => { legacyDb.close(); reject(tx.error); };
-  });
-  if (entries.length === 0) return 0;
-
-  const targetDb = await openImagesDb(idb);
-  return new Promise<number>((resolve, reject) => {
-    let copied = 0;
-    const tx = targetDb.transaction(IMAGES_STORE_NAME, 'readwrite');
-    const store = tx.objectStore(IMAGES_STORE_NAME);
-    for (const entry of entries) {
-      const check = store.get(entry.key);
-      check.onsuccess = () => {
-        if (check.result === undefined) {
-          store.put(entry.value, entry.key);
-          copied += 1;
-        }
-      };
-    }
-    tx.oncomplete = () => { targetDb.close(); resolve(copied); };
-    tx.onabort = tx.onerror = () => { targetDb.close(); reject(tx.error); };
-  });
 }
 
-let legacyImagesMigration: Promise<void> | undefined;
-
-function ensureLegacyImagesMigrated(): Promise<void> {
-  if (!legacyImagesMigration) {
-    legacyImagesMigration = migrateLegacyImagesDb(globalThis.indexedDB).then(() => undefined, () => undefined);
-  }
-  return legacyImagesMigration;
-}
-
-// Binary-sized resources live beside drafts in IndexedDB, not localStorage.
-async function storage(key: string, value?: readonly ImageAsset[]): Promise<ImageAsset[]> {
-  await ensureLegacyImagesMigrated();
-  const db = await openImagesDb(indexedDB);
+function transaction<T>(
+  db: IDBDatabase,
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(IMAGES_STORE_NAME, value ? 'readwrite' : 'readonly');
-    const store = tx.objectStore(IMAGES_STORE_NAME);
-    const operation = value ? store.put(value, key) : store.get(key);
-    tx.oncomplete = () => {
-      db.close();
-      try { resolve(value ? [...value] : validateImageManifest(operation.result ?? [])); }
-      catch (error) { reject(error); }
-    };
-    tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+    const tx = db.transaction(IMAGES_STORE_NAME, mode);
+    const request = run(tx.objectStore(IMAGES_STORE_NAME));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error ?? new Error('Image transaction aborted.'));
   });
+}
+
+function readManifest(db: IDBDatabase, key: IDBValidKey): Promise<unknown> {
+  return transaction(db, 'readonly', store => store.get(key));
+}
+
+/** Keep at most one legacy document's image data in memory. */
+export async function migrateLegacyImagesDb(idb: IDBFactory | undefined = globalThis.indexedDB): Promise<number> {
+  if (!idb) return 0;
+  const legacy = await openLegacyImagesDb(idb);
+  if (!legacy) return 0;
+  let target: IDBDatabase | undefined;
+  try {
+    target = await openImagesDb(idb);
+    if (await readManifest(target, MIGRATION_COMPLETE)) return 0;
+    const keys = await transaction(legacy, 'readonly', store => store.getAllKeys());
+    let copied = 0;
+    for (const key of keys) {
+      if (typeof key !== 'string') continue;
+      if (await transaction(target, 'readonly', store => store.getKey(key)) !== undefined) continue;
+      const value = await readManifest(legacy, key);
+      if (value === undefined) continue;
+      // Recheck inside the write transaction in case another tab saved meanwhile.
+      const existing = await transaction(target, 'readwrite', store => {
+        const check = store.getKey(key);
+        check.onsuccess = () => {
+          if (check.result === undefined) store.put(value, key);
+        };
+        return check;
+      });
+      if (existing === undefined) copied++;
+    }
+    await transaction(target, 'readwrite', store => store.put(true, MIGRATION_COMPLETE));
+    return copied;
+  } finally {
+    legacy.close();
+    target?.close();
+  }
+}
+
+let legacyImagesMigration: Promise<number> | undefined;
+
+async function ensureMigration(): Promise<boolean> {
+  legacyImagesMigration ??= migrateLegacyImagesDb();
+  const migration = legacyImagesMigration;
+  try {
+    await migration;
+    return true;
+  } catch {
+    if (legacyImagesMigration === migration) legacyImagesMigration = undefined;
+    return false;
+  }
+}
+
+export async function readDocumentImages(key: string): Promise<ImageAsset[]> {
+  const migrated = await ensureMigration();
+  const db = await openImagesDb(indexedDB);
+  try {
+    const current = await readManifest(db, key);
+    if (current !== undefined || migrated) return validateImageManifest(current ?? []);
+  } finally {
+    db.close();
+  }
+
+  // A different document may have exhausted quota. Read this bucket directly
+  // from the old DB until the migration can complete.
+  const legacy = await openLegacyImagesDb(indexedDB);
+  if (!legacy) return [];
+  try {
+    return validateImageManifest(await readManifest(legacy, key) ?? []);
+  } finally {
+    legacy.close();
+  }
+}
+
+async function writeDocumentImages(key: string, assets: readonly ImageAsset[]) {
+  await ensureMigration();
+  const db = await openImagesDb(indexedDB);
+  try {
+    await transaction(db, 'readwrite', store => store.put(assets, key));
+  } finally {
+    db.close();
+  }
 }
 
 const EMPTY_ASSETS: ImageAsset[] = [];
@@ -144,7 +176,7 @@ export function useDocumentImages(key: string) {
     setStorageError(false);
     const cached = cache.current.get(key);
     if (cached) { commit(key, cached); return; }
-    storage(key).then(raw => {
+    readDocumentImages(key).then(raw => {
       if (cancelled) return;
       const assets = raw.length === 0 ? EMPTY_ASSETS : raw;
       cache.current.set(key, assets);
@@ -170,7 +202,7 @@ export function useDocumentImages(key: string) {
     cache.current.set(key, assets);
     setState({ key, assets, ready: true });
     writes.current = writes.current
-      .then(() => storage(key, assets))
+      .then(() => writeDocumentImages(key, assets))
       .then(() => { if (currentKey.current === key) setStorageError(false); })
       .catch(() => { if (currentKey.current === key) setStorageError(true); });
   }, [key]);

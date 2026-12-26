@@ -27,6 +27,7 @@ import {
   IMAGES_STORE_NAME,
   LEGACY_IMAGES_DB_NAME,
   migrateLegacyImagesDb,
+  readDocumentImages,
 } from '../src/images/use-document-images';
 import { LANGUAGE_STORAGE_KEY } from '../src/ui/i18n';
 
@@ -66,6 +67,7 @@ function createFakeIndexedDb(options: {
   initial?: Record<string, Record<string, Record<string, unknown>>>;
   supportsDatabases?: boolean;
   databasesThrows?: boolean;
+  failWrites?: boolean;
 } = {}) {
   const registry = new Map<string, FakeDbRecord>();
   const abortedOpens: string[] = [];
@@ -159,32 +161,25 @@ function createFakeIndexedDb(options: {
                 if (mode !== 'readwrite') throw new Error('Readonly transaction');
                 return track(() => ({
                   result: key,
-                  fire: () => { storeRecord.data.set(key, value); },
+                  fire: () => {
+                    if (options.failWrites) {
+                      finished = true;
+                      tx.error = new Error('quota exceeded');
+                      (tx.onabort as (() => void) | null)?.();
+                    } else {
+                      storeRecord.data.set(key, value);
+                    }
+                  },
                 }));
               },
-              openCursor: () => {
-                const entries = [...storeRecord.data.entries()];
-                let index = 0;
-                pending += 1;
-                const req: Record<string, unknown> = { result: null, error: null, onsuccess: null, onerror: null };
-                const step = () => {
-                  queueMicrotask(() => {
-                    if (index < entries.length) {
-                      const [key, value] = entries[index];
-                      index += 1;
-                      req.result = { key, value, continue: step };
-                      (req.onsuccess as (() => void) | null)?.();
-                    } else {
-                      req.result = null;
-                      (req.onsuccess as (() => void) | null)?.();
-                      pending -= 1;
-                      finishIfIdle();
-                    }
-                  });
-                };
-                step();
-                return req;
-              },
+              getAllKeys: () => track(() => ({
+                result: [...storeRecord.data.keys()],
+                fire: () => {},
+              })),
+              getKey: (key: IDBValidKey) => track(() => ({
+                result: storeRecord.data.has(key) ? key : undefined,
+                fire: () => {},
+              })),
             };
             tx.objectStore = () => objectStore;
             return tx;
@@ -362,6 +357,40 @@ describe('legacy storage migration', () => {
       expect(storage.values.has(LIBRARY_STORAGE_KEY)).toBe(false);
     });
 
+    it('reads a journal-only document when quota blocks all migration writes', () => {
+      const storage = new FullMemoryStorage();
+      const doc = { id: 'doc', name: 'Draft', source: 'from journal', folderId: null, trashedAt: null, createdAt: 1, updatedAt: 1 };
+      storage.values.set(LEGACY_JOURNAL_PREFIX + 'create', JSON.stringify({
+        clock: 1, change: { documents: [{ after: doc }], folders: [], selectedId: doc.id },
+      }));
+      storage.failWrites = true;
+      expect(loadLibrary(storage, 2).documents).toEqual([doc]);
+      storage.failWrites = false;
+      expect(loadLibrary(storage, 3).documents).toEqual([doc]);
+    });
+
+    it('does not replay a deleted document after two compactions and a failed draft copy', () => {
+      const storage = new FullMemoryStorage();
+      const doc = { id: 'doc', name: 'Draft', source: 'first', folderId: null, trashedAt: null, createdAt: 1, updatedAt: 1 };
+      storage.values.set(LEGACY_JOURNAL_PREFIX + 'create', JSON.stringify({
+        clock: 1, change: { documents: [{ after: doc }], folders: [], selectedId: doc.id },
+      }));
+      storage.values.set('reactive-md:local:source:en:welcome', 'large draft');
+      const put = storage.setItem.bind(storage);
+      storage.setItem = (key, value) => {
+        if (key.endsWith(':welcome')) throw new Error('quota');
+        put(key, value);
+      };
+      migrateLegacyStorage(storage);
+      expect(storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY)).toBeNull();
+      const edited = { ...doc, source: 'edited' };
+      persistLibraryChange(storage, { documents: [{ before: doc, after: edited }], folders: [] }, 'edit', 2, run => run());
+      persistLibraryChange(storage, { documents: [{ before: edited }], folders: [] }, 'delete', 3, run => run());
+      storage.setItem = put;
+      migrateLegacyStorage(storage);
+      expect(loadLibrary(storage, 4).documents).toEqual([]);
+    });
+
     it('still surfaces blocked reads as unavailable in DocumentLibrary', () => {
       const storage = new MinimalMemoryStorage();
       storage.failReads = true;
@@ -448,6 +477,17 @@ describe('legacy storage migration', () => {
       expect(storage.values.get(LEGACY_MIGRATION_SENTINEL_KEY)).toBe('1');
     });
 
+    it('reads a draft at quota and respects a clear before migration can retry', () => {
+      const storage = new FullMemoryStorage();
+      storage.values.set('reactive-md:local:source:en:welcome', '# Saved');
+      storage.failWrites = true;
+      vi.stubGlobal('window', { localStorage: storage });
+      expect(savedDraft('welcome', 'en')).toBe('# Saved');
+      clearSavedDraft('welcome', 'en');
+      storage.failWrites = false;
+      expect(savedDraft('welcome', 'en')).toBeNull();
+    });
+
     it('migrates lazily through workspace-storage helpers and respects cleared drafts', () => {
       const storage = new FullMemoryStorage();
       storage.values.set('reactive-md:theme', 'dark');
@@ -501,8 +541,34 @@ describe('legacy storage migration', () => {
       expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'en:welcome')).toEqual(newerHero);
       expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'zh:proposal')).toEqual(cleared);
       expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'document:doc-1')).toEqual(legacyOnly);
+      // Simulate a page reload with a completed migration.
+      fake.registry.get(LEGACY_IMAGES_DB_NAME)?.stores.get(IMAGES_STORE_NAME)?.data.set('late', legacyHero);
+      expect(await migrateLegacyImagesDb(fake.factory)).toBe(0);
+      expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'late')).toBeUndefined();
       // Legacy DB stays intact.
       expect(fake.getRecord(LEGACY_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'document:doc-1')).toEqual(legacyOnly);
+    });
+
+    it('reads a legacy image after a quota abort and retries when space is available', async () => {
+      const assets = [{
+        url: 'assets/hero.png', name: 'hero.png', size: 8, mime: 'image/png',
+        dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      }];
+      const options = {
+        failWrites: true,
+        initial: {
+          [LEGACY_IMAGES_DB_NAME]: { [IMAGES_STORE_NAME]: { first: assets, second: assets, cleared: assets } },
+          [CURRENT_IMAGES_DB_NAME]: { [IMAGES_STORE_NAME]: { cleared: [] } },
+        },
+      };
+      const fake = createFakeIndexedDb(options);
+      vi.stubGlobal('indexedDB', fake.factory);
+      expect(await readDocumentImages('second')).toEqual(assets);
+      expect(await readDocumentImages('cleared')).toEqual([]);
+      expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'second')).toBeUndefined();
+      options.failWrites = false;
+      expect(await readDocumentImages('second')).toEqual(assets);
+      expect(fake.getRecord(CURRENT_IMAGES_DB_NAME, IMAGES_STORE_NAME, 'second')).toEqual(assets);
     });
 
     it('skips opening reactive-md-images when indexedDB.databases() reports it absent', async () => {

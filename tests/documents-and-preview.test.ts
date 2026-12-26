@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileLocal, type LocalCompileOptions, type LocalDocument, type LocalNode } from '@rhemlet/engine';
 import { createReactHost } from '@rhemlet/engine/react';
+import { createLocalConfig } from '@rhemlet/engine/sdk';
 import game2048Package from '../plugin/game-2048';
 import tetrisPackage from '../plugin/tetris';
 import {
@@ -601,6 +602,28 @@ describe('authored game progress policy', () => {
   it('keeps progress in memory when browser storage is unavailable', () => {
     vi.stubGlobal('localStorage', undefined);
     expect(createSavedComponentStateStorage('document-a')).toBeUndefined();
+  });
+
+  it('restores a pre-rename 2048 snapshot only for the matching component configuration', () => {
+    const config = createLocalConfig({ components: [game2048Package.definition] });
+    const document = compileDoc('<game-2048>', { config });
+    const key = 'doc:test:node:local-0';
+    // Captured from reactive-md@0.12.2 with the original 2048 manifest.
+    const saved = {
+      format: 'reactive-md-component-state-document/v1',
+      configKey: 'rmd-2ec3d7ebf3fcab59',
+      records: {
+        [key]: {
+          format: 'reactive-md-component-state/v1', component: 'example/game-2048',
+          componentVersion: '1.0.0', stateVersion: 0, key, documentId: 'test', data: { score: 120 },
+        },
+      },
+    };
+    const lease = new PreviewStateSession().open(document, { documentId: 'test', componentState: saved });
+    const state = lease.runtime.services!.state;
+    expect(state.snapshot().records[key]?.data).toEqual({ score: 120 });
+    expect(state.restore({ ...saved, configKey: 'rmd-0000000000000000' }).accepted).toEqual([]);
+    lease.release();
   });
 
   it('saves progress by default for both games', () => {

@@ -2,6 +2,7 @@ import { parseLibraryText, serializeLibrary, type LibraryLoadResult, type Librar
 import { applyLibraryChange, type LibraryChange } from './document-library-merge';
 import {
   CURRENT_JOURNAL_PREFIX,
+  LEGACY_JOURNAL_PREFIX,
   CURRENT_LIBRARY_STORAGE_KEY,
   migrateLegacyLibraryStorage,
 } from './legacy-storage-migration';
@@ -36,18 +37,22 @@ function readCheckpoint(text: string | null): { clock: number; applied: Set<stri
   }
 }
 
-function readJournal(storage: LibraryStorage): Map<string, JournalEntry> {
+function readJournal(storage: LibraryStorage, includeLegacy: boolean): Map<string, JournalEntry> {
   const entries = new Map<string, JournalEntry>();
   if (!storage.key) return entries;
   for (let i = 0; i < (storage.length ?? 0); i += 1) {
     const key = storage.key(i);
-    if (!key?.startsWith(JOURNAL_PREFIX)) continue;
+    if (!key) continue;
+    const legacy = includeLegacy && key.startsWith(LEGACY_JOURNAL_PREFIX);
+    if (!legacy && !key.startsWith(JOURNAL_PREFIX)) continue;
+    const id = key.slice(legacy ? LEGACY_JOURNAL_PREFIX.length : JOURNAL_PREFIX.length);
+    if (legacy && entries.has(id)) continue;
     try {
       const text = storage.getItem(key);
       const entry = text ? JSON.parse(text) as JournalEntry : null;
       if (entry && Number.isSafeInteger(entry.clock) && Array.isArray(entry.change?.documents)
         && Array.isArray(entry.change?.folders)) {
-        entries.set(key.slice(JOURNAL_PREFIX.length), entry);
+        entries.set(id, entry);
       }
     } catch { /* Ignore corrupt journal records so existing drafts stay readable. */ }
   }
@@ -57,12 +62,12 @@ function readJournal(storage: LibraryStorage): Map<string, JournalEntry> {
 function read(storage: LibraryStorage, now: number) {
   // Probe the primary key first so blocked reads throw instead of looking empty.
   storage.getItem(LIBRARY_STORAGE_KEY);
-  const { fallbackLibraryText } = migrateLegacyLibraryStorage(storage);
+  const { fallbackLibraryText, pending: migrating } = migrateLegacyLibraryStorage(storage);
   // Verify the checkpoint stayed unchanged across enumeration.
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const rawText = storage.getItem(LIBRARY_STORAGE_KEY);
     const text = rawText ?? fallbackLibraryText;
-    const entries = readJournal(storage);
+    const entries = readJournal(storage, migrating);
     if (rawText !== storage.getItem(LIBRARY_STORAGE_KEY)) continue;
     const checkpoint = readCheckpoint(text);
     const loaded = parseLibraryText(text, now);
@@ -75,7 +80,7 @@ function read(storage: LibraryStorage, now: number) {
       state = applyLibraryChange(state, entry.change, id).state;
       clock = Math.max(clock, entry.clock);
     }
-    return { state: { ...state, problem: loaded.problem }, clock, entries, pending };
+    return { state: { ...state, problem: loaded.problem }, clock, entries, pending, migrating };
   }
   throw new Error('The library was modified while reading its checkpoint');
 }
@@ -83,7 +88,9 @@ function read(storage: LibraryStorage, now: number) {
 export const loadLibrary = (storage: LibraryStorage, now: number): LibraryLoadResult => read(storage, now).state;
 
 function compact(storage: LibraryStorage, now: number) {
-  const { state, clock, entries, pending } = read(storage, now);
+  const { state, clock, entries, pending, migrating } = read(storage, now);
+  // Until migration is durable, the journal itself is the deduplication record.
+  if (migrating) return;
   if (pending.length > 0) {
     const snapshot = JSON.parse(serializeLibrary(state));
     storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ ...snapshot, checkpoint: { clock, applied: [...entries.keys()] } }));
