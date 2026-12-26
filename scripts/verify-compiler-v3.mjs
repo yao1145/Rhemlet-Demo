@@ -185,7 +185,7 @@ async function benchmark(rounds) {
       const sorted = values.toSorted((a, b) => a - b);
       summary[field] = [0.5, 0.95].map(q => +sorted[Math.ceil(sorted.length * q) - 1].toFixed(2));
     }
-    console.log(JSON.stringify({ name, rounds, summary, ...(process.env.RHM_V3_RAW && { samples: entries }) }));
+    console.log(JSON.stringify({ name, rounds, summary, ...((process.env.RHM_V3_RAW ?? process.env.RMD_V3_RAW) && { samples: entries }) }));
   }
 }
 
@@ -274,7 +274,7 @@ try {
     await expect(page.getByRole('slider', { name: 'People', exact: true })).toBeVisible();
     await page.close();
   }
-  const rounds = Number(process.env.RHM_V3_BROWSER_ROUNDS ?? 0);
+  const rounds = Number((process.env.RHM_V3_BROWSER_ROUNDS ?? process.env.RMD_V3_BROWSER_ROUNDS) ?? 0);
   expect(Number.isSafeInteger(rounds) && rounds >= 0).toBe(true);
   if (rounds) await benchmark(rounds);
   expect(errors).toEqual([]);

@@ -7,7 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { openWorkbench, viewModeButton } from './workbench-ui.mjs';
 import { readEditorSource, selectEditorRange } from './editor-probe.mjs';
 
-const output = process.env.RHM_LANGUAGE_OUTPUT ?? 'artifacts/p4-language';
+const output = (process.env.RHM_LANGUAGE_OUTPUT ?? process.env.RMD_LANGUAGE_OUTPUT) ?? 'artifacts/p4-language';
 await mkdir(output, { recursive: true });
 const server = await preview({
   configFile: false, preview: { host: '127.0.0.1', port: 0, open: false }, build: { outDir: 'dist' },
@@ -195,7 +195,7 @@ async function check(browser, browserName, width, compiler) {
 }
 
 try {
-  for (const name of (process.env.RHM_BROWSERS || 'chromium,firefox,webkit').split(',')) {
+  for (const name of ((process.env.RHM_BROWSERS ?? process.env.RMD_BROWSERS) || 'chromium,firefox,webkit').split(',')) {
     const browser = await ({ chromium, firefox, webkit })[name].launch({headless:true,
       ...(name==='chromium' && process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {})});
     try {

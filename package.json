@@ -38,7 +38,7 @@
     "test:capabilities": "node scripts/verify-document-capabilities.mjs",
     "report:browser-entry": "node scripts/report-browser-entry.mjs",
     "test:arrival-modes": "node scripts/verify-production-modes.mjs",
-    "check:browser-entry": "node --test scripts/report-browser-entry.test.mjs && node scripts/report-browser-entry.mjs dist --check"
+    "check:browser-entry": "node --test scripts/report-browser-entry.test.mjs scripts/reader-fixtures.test.mjs && node scripts/report-browser-entry.mjs dist --check"
   },
   "dependencies": {
     "gpt-tokenizer": "^4.1.2",

@@ -1,4 +1,4 @@
-// Compare two already-built sites. RHM_FIXTURES is an optional directory of
+// Compare two already-built sites. RHM_FIXTURES (formerly RMD_FIXTURES) can point to a directory of
 // *synthetic test fixtures* supplied by the caller, not the user's saved docs.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -6,8 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { join,resolve } from 'node:path';
 import { preview } from 'vite';
 import { chromium,expect } from '@playwright/test';
+import { fixtureDirectory, loadReaderFixtures, readerStoragePrefix } from './reader-fixtures.mjs';
 if(!process.env.BASELINE_DIST||!process.env.DEMO_DIST)throw Error('Set BASELINE_DIST and DEMO_DIST');
-const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||undefined});
 const servers=[];
 const fixtures=[
   {name:'direct-inputs',path:'/?example=inputs&intro=0',input:true,title:'Intake form'},
@@ -15,11 +15,13 @@ const fixtures=[
   {name:'saved-math-code',source:'# Mixed services\n\nInline $x^2$ and display math:\n\n$$\nx^2 + y^2 = z^2\n$$\n\n<div><em>Actual HTML</em></div>\n\n```js\nconst n = 1;\n```',title:'Mixed services'},
   {name:'saved-inputs',source:await readFile('content/examples/capabilities/inputs/en.rmd','utf8'),title:'Intake form',input:true},
 ];
-if(process.env.RHM_FIXTURES)for(const [file,title] of [['Long doc.rmd','星辰之链'],['Long md.rmd','计算概论（B）期末 Cheat Sheet'],['Multi conponents.rmd','全语法压力文档']]){
-  fixtures.push({name:file,source:await readFile(join(process.env.RHM_FIXTURES,file),'utf8'),title});
-}
+fixtures.push(...await loadReaderFixtures(fixtureDirectory()));
+const builds = await Promise.all([process.env.BASELINE_DIST, process.env.DEMO_DIST].map(async dist => ({
+  dist, storagePrefix: readerStoragePrefix(await readFile(join(dist, 'index.html'), 'utf8')),
+})));
+const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||undefined});
 try{
-  for(const dist of [process.env.BASELINE_DIST,process.env.DEMO_DIST]){
+  for(const {dist} of builds){
     servers.push(await preview({configFile:false,root:process.cwd(),build:{outDir:resolve(dist)},preview:{host:'127.0.0.1',port:0}}));
   }
   for(const f of fixtures){
@@ -28,12 +30,16 @@ try{
       const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
       try{
         p.on('pageerror',e=>errors.push(e.message));
-        if(f.source!==undefined)await p.addInitScript(source=>localStorage.setItem('rhemlet:local:source:en:welcome',source),f.source);
+        if(f.source!==undefined)await p.addInitScript(({key, source})=>localStorage.setItem(key, source),{
+          key: builds[site].storagePrefix + ':local:source:en:welcome', source: f.source,
+        });
         await p.goto('http://127.0.0.1:'+servers[site].httpServer.address().port+(f.path||'/?intro=0'),{waitUntil:'commit'});
-        const doc=p.locator('#root article.local-document:not([data-rhm-startup])').first();
+        const doc=p.locator('#root article.local-document:not([data-rhm-startup]):not([data-rmd-startup])').first();
         await expect(doc.locator('h1').first()).toHaveText(f.title,{timeout:30000});
         await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
-        await expect(doc).not.toHaveAttribute('data-rhm-progressive','pending',{timeout:15000});
+        for(const attr of ['data-rhm-progressive','data-rmd-progressive']){
+          await expect(doc).not.toHaveAttribute(attr,'pending',{timeout:15000});
+        }
         await p.waitForLoadState('networkidle');
         if(f.input){
           const slider=doc.getByRole('slider',{name:'Bench minutes needed',exact:true}).first();
