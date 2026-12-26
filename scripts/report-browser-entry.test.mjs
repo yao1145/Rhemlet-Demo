@@ -5,6 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reportBrowserEntry, assertWithinBudgets } from './report-browser-entry.mjs';
+import { isFullService, optionalService } from './compiled-services.mjs';
+test('identifies both generations of compiled service labels for browser and static gates',()=>{
+  for(const prefix of ['rmd','rhm'])for(const kind of ['math','html','highlight']){
+    const name=prefix+'-'+kind+'-hashed.js';
+    assert.equal(optionalService(name),kind);assert(isFullService(name));
+  }
+  assert(isFullService('standard-views-abcd.js'));assert(!isFullService('rmd-runtime-deadbeef.js'));
+});
 test('follows static imports without preloads and keeps dynamic/Worker assets out of page totals',async()=>{
   const root=await mkdtemp(join(tmpdir(),'rhm-web-static-gate-'));
   try{
@@ -32,7 +40,7 @@ test('follows static imports without preloads and keeps dynamic/Worker assets ou
     const hash=createHash('sha256').update(rows['index.html']).digest('hex');
     const chunks={
       'assets/shared.js':{compiled:['rhm-math-hidden.js'],stylesheets:[]},
-      'assets/late.js':{compiled:['rhm-html-test.js','rhm-highlight-test.js'],stylesheets:[]},
+      'assets/late.js':{compiled:['rhm-html-test.js','rmd-highlight-test.js'],stylesheets:[]},
     };
     const ownershipDir=join(root,'ownership');await mkdir(ownershipDir);
     const sidecar=async()=>writeFile(join(ownershipDir,hash+'.json'),JSON.stringify({indexHash:hash,base:'/',chunks}));

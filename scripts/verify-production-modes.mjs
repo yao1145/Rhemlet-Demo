@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { preview } from 'vite';
 import { chromium, expect } from '@playwright/test';
+import { isFullService, optionalService } from './compiled-services.mjs';
 const dist=process.argv[2] || process.env.DEMO_DIST || 'dist';
 const s=await preview({configFile:false,root:process.cwd(),build:{outDir:resolve(dist)},preview:{host:'127.0.0.1',port:0}});
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});const port=s.httpServer.address().port;
@@ -21,15 +22,19 @@ try{
    const js=new Set(),errors=[];
    p.on('response',r=>{const file=new URL(r.url()).pathname;if(file.endsWith('.js'))js.add(file);});
    p.on('pageerror',e=>errors.push(e.message));
-   await p.addInitScript(()=>localStorage.setItem('rhemlet:local:source:en:welcome','# Plain ownership probe\n\nOrdinary prose.'));
+   // Seed a real pre-rename draft (only the old namespace) before the first paint.
+   const source='# Plain ownership probe\n\nOrdinary prose.';
+   await p.addInitScript(text=>localStorage.setItem('reactive-md:local:source:en:welcome',text),source);
    await p.goto('http://127.0.0.1:'+port+'/?intro=0',{waitUntil:'commit'});
    const h1=p.locator('#root article.local-document:not([data-rhm-startup]) h1').first();
    await expect(h1).toHaveText('Plain ownership probe',{timeout:20000});await p.waitForLoadState('networkidle');
+   assert.deepEqual(await p.evaluate(()=>['reactive-md','rhemlet'].map(prefix=>
+     localStorage.getItem(prefix+':local:source:en:welcome'))),[source,source],'copy the old draft without deleting it');
    const publicPath=new URL(owners.base||'/',p.url()).pathname;
    for(const url of js){
      const file=url.startsWith(publicPath)?url.slice(publicPath.length):url.replace(/^\/+/, '');
      const sources=owners.chunks[file]?.compiled||[];
-     const heavy=sources.filter(n=>/^(?:rhm-(?:math|html|highlight)-|standard-views-|default-preset-)/.test(n));
+     const heavy=sources.filter(isFullService);
      assert.deepEqual(heavy,[],'unexpected renderer in actual plain-reader request: '+file);
    }
    assert([...js].some(n=>/local-compile-worker-v3-/.test(n)),'plain probe must compile in the real V3 Worker');
@@ -37,7 +42,7 @@ try{
    // Hold the *actual* optional math response and keep the cheap editor alive.
    // A real later edit must win, even after the older prepared Promise resolves.
    const mathFiles=new Set(Object.entries(owners.chunks).filter(([,owner])=>
-     owner.compiled.some(x=>x.startsWith('rhm-math-'))).map(([name])=>new URL(name,new URL(owners.base||'/',p.url())).pathname));
+     owner.compiled.some(x=>optionalService(x)==='math')).map(([name])=>new URL(name,new URL(owners.base||'/',p.url())).pathname));
    assert(mathFiles.size>0);
    let releaseMath,releaseRich,blocked=false;
    const mathHold=new Promise(done=>releaseMath=done),richHold=new Promise(done=>releaseRich=done);
