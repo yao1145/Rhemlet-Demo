@@ -478,6 +478,9 @@ describe('LLM-readable site index', () => {
       for (const language of ['en', 'zh'] as const) {
         const asset = byPath.get(`/llms/examples/${example.id}-${language}.rmd`);
         expect(asset?.source, `${example.id}:${language}`).toBe(await exampleSource(example, language));
+        const legacy = byPath.get(`/llms/examples/${example.id}-${language}.reactive.md`);
+        expect(legacy?.source, `old source URL: ${example.id}:${language}`).toBe(asset?.source);
+        expect(legacy?.contentType).toBe(asset?.contentType);
       }
     }
     for (const asset of assets) {

@@ -15,6 +15,30 @@ export interface LegacyStorageLike {
   key?(index: number): string | null;
 }
 
+type MigratingReader = Pick<Storage, 'getItem'>;
+type MigratingRemover = Pick<Storage, 'getItem' | 'removeItem'>;
+
+function pendingLegacyKey(storage: MigratingReader, key: string): string | undefined {
+  if (key.startsWith(CURRENT_STORAGE_PREFIX) && storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY) !== '1') {
+    return LEGACY_STORAGE_PREFIX + key.slice(CURRENT_STORAGE_PREFIX.length);
+  }
+}
+
+/** Copying can fail at quota. Prefer the new value, then read the old namespace in place. */
+export function readMigratingItem(storage: MigratingReader, key: string): string | null {
+  const current = storage.getItem(key);
+  if (current !== null) return current;
+  const legacy = pendingLegacyKey(storage, key);
+  return legacy === undefined ? null : storage.getItem(legacy);
+}
+
+/** A retry must not resurrect an explicit reset made while migration was incomplete. */
+export function removeMigratingItem(storage: MigratingRemover, key: string): void {
+  const legacy = pendingLegacyKey(storage, key);
+  if (legacy !== undefined) storage.removeItem(legacy);
+  storage.removeItem(key);
+}
+
 export interface LegacyLibraryMigrationResult {
   migrated: boolean;
   pending: boolean;

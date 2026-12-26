@@ -229,10 +229,12 @@ export async function buildLlmsAssets(root: string): Promise<LlmsAsset[]> {
     { fileName: 'llms/guides/user-guide-zh.md', source: guideZh, contentType: MARKDOWN_TYPE },
   ];
   for (const example of examples) {
-    assets.push(
-      { fileName: `llms/examples/${example.id}-en.rmd`, source: example.en, contentType: MARKDOWN_TYPE },
-      { fileName: `llms/examples/${example.id}-zh.rmd`, source: example.zh, contentType: MARKDOWN_TYPE },
-    );
+    for (const lang of ['en', 'zh'] as const) {
+      // Preserve already published source links on static hosts without rewrite rules.
+      for (const suffix of ['rmd', 'reactive.md']) {
+        assets.push({ fileName: `llms/examples/${example.id}-${lang}.${suffix}`, source: example[lang], contentType: MARKDOWN_TYPE });
+      }
+    }
   }
   return assets;
 }

@@ -1,3 +1,4 @@
+import { readMigratingItem, removeMigratingItem } from '../documents/legacy-storage-migration';
 import type { LocalDocument, LocalNode } from '@rhemlet/engine';
 import { createLocalBrowserStateStorage } from '@rhemlet/engine/runtime/browser';
 
@@ -9,8 +10,18 @@ export const componentStateStorageKey = (documentId: string): string => `${STORA
 
 /** Unavailable storage falls back to in-memory state. */
 export function createSavedComponentStateStorage(documentId: string) {
-  try { return createLocalBrowserStateStorage({ documentId, keyPrefix: STORAGE_PREFIX }); }
-  catch { return undefined; }
+  try {
+    const store = globalThis.localStorage;
+    if (!store) return undefined;
+    return createLocalBrowserStateStorage({
+      documentId, keyPrefix: STORAGE_PREFIX,
+      storage: {
+        getItem: key => readMigratingItem(store, key),
+        setItem: (key, value) => store.setItem(key, value),
+        removeItem: key => removeMigratingItem(store, key),
+      },
+    });
+  } catch { return undefined; }
 }
 
 function isSavable(node: LocalNode): boolean {

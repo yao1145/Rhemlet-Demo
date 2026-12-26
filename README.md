@@ -10,6 +10,8 @@ The document opens immediately. To replay the complete branded walkthrough, choo
 
 The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
 
+On the same site and browser profile, the Playground carries over local documents, drafts, images and saved game progress from ReactiveMD. Source exports now use `.rmd`; previously published `/llms/examples/*.reactive.md` links still serve the matching source.
+
 ## Requirements
 
 - Node.js 22.12 or newer. CI uses Node 24.

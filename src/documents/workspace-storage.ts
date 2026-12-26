@@ -1,7 +1,7 @@
 import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
-import { LEGACY_MIGRATION_SENTINEL_KEY, migrateLegacyStorage } from './legacy-storage-migration';
+import { migrateLegacyStorage, readMigratingItem, removeMigratingItem } from './legacy-storage-migration';
 
 const SOURCE_PREFIX = 'rhemlet:local:source:';
 export const SELECTION_KEY = 'rhemlet:selection';
@@ -19,9 +19,7 @@ export function savedItem(key: string) {
     const storage = browserStorage();
     if (!storage) return undefined;
     migrateLegacyStorage(storage);
-    const current = storage.getItem(key);
-    if (current !== null || storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY) === '1') return current;
-    return storage.getItem(key.replace(/^rhemlet:/, 'reactive-md:'));
+    return readMigratingItem(storage, key);
   } catch { return undefined; }
 }
 
@@ -50,12 +48,7 @@ export function clearSavedDraft(id: string, language: Language) {
     if (!storage) return;
     const keys = [draftKey(language, id)];
     if (language === 'en') keys.push(legacyDraftKey(id));
-    for (const key of keys) {
-      if (storage.getItem(LEGACY_MIGRATION_SENTINEL_KEY) !== '1') {
-        storage.removeItem(key.replace(/^rhemlet:/, 'reactive-md:'));
-      }
-      storage.removeItem(key);
-    }
+    for (const key of keys) removeMigratingItem(storage, key);
   } catch { /* optional storage */ }
 }
 

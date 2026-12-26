@@ -29,6 +29,7 @@ import {
   migrateLegacyImagesDb,
   readDocumentImages,
 } from '../src/images/use-document-images';
+import { createSavedComponentStateStorage } from '../src/compilation/component-state-storage';
 import { LANGUAGE_STORAGE_KEY } from '../src/ui/i18n';
 
 class MinimalMemoryStorage implements LibraryStorage {
@@ -486,6 +487,25 @@ describe('legacy storage migration', () => {
       clearSavedDraft('welcome', 'en');
       storage.failWrites = false;
       expect(savedDraft('welcome', 'en')).toBeNull();
+    });
+
+    it('restores game progress even when the upgrade cannot copy it, and keeps a reset cleared', () => {
+      const storage = new FullMemoryStorage();
+      const key = 'component-state:example:games:en';
+      const saved = JSON.stringify({ format: 'reactive-md-component-state-document/v1', records: {} });
+      storage.setItem('reactive-md:' + key, saved);
+      storage.failWrites = true;
+      migrateLegacyStorage(storage);
+      vi.stubGlobal('localStorage', storage);
+      const game = createSavedComponentStateStorage('example:games:en')!;
+      expect(game.read()).toBe(saved);
+      expect(storage.getItem('rhemlet:' + key)).toBeNull();
+      storage.failWrites = false;
+      storage.setItem('rhemlet:' + key, 'newer progress');
+      expect(game.read()).toBe('newer progress');
+      game.remove();
+      migrateLegacyStorage(storage);
+      expect(game.read()).toBeNull();
     });
 
     it('migrates lazily through workspace-storage helpers and respects cleared drafts', () => {
