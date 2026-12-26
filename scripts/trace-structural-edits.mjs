@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { summary } from './preview-timing.mjs';
+import { summary, traceMarkPrefix } from './preview-timing.mjs';
 import { sha } from './preview-evidence.mjs';
 import { evaluateStructuralGate } from './preview-structural-gate.mjs';
 
@@ -31,9 +31,9 @@ function union(events, start, end) {
   return total / 1000;
 }
 
-function measure(row, timeline, receipts) {
+function measure(row, timeline, receipts, prefix) {
   const { key, dom, paint } = row.trace;
-  const mark = timeline.find(e => e.name === 'rhm-key:' + row.index && e.ts === key);
+  const mark = timeline.find(e => e.name === prefix + 'key:' + row.index && e.ts === key);
   assert.ok(mark);
   const isMain = e => e.pid === mark.pid && e.tid === mark.tid;
   const posts = timeline.filter(e => e.name === 'SchedulePostMessage' && e.args?.data?.traceId
@@ -106,6 +106,7 @@ for (const rep of source.reports.filter(r => r.mode === mode)) {
   const compressed = readFileSync(join(dirname(file), trace.file));
   assert.equal(sha(compressed), trace.sha256);
   const events = JSON.parse(gunzipSync(compressed)).traceEvents.sort((a, b) => a.ts - b.ts);
+  const prefix = traceMarkPrefix(events);
   const receipts = new Map(events.filter(e => e.name === 'HandlePostMessage' && e.args?.data?.traceId)
     .map(e => [e.args.data.traceId, e]));
   for (const row of rows) {
@@ -118,7 +119,7 @@ for (const rep of source.reports.filter(r => r.mode === mode)) {
     const pair = pairs.get(key) ?? { round: rep.round, index: row.index, key: row.key };
     assert.equal(pair.key, row.key);
     assert.ok(!pair[rep.variant], 'duplicate key: ' + key);
-    pair[rep.variant] = measure(row, events, receipts);
+    pair[rep.variant] = measure(row, events, receipts, prefix);
     pairs.set(key, pair);
   }
 }

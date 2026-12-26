@@ -8,11 +8,25 @@ export function summary(values) {
   return { n: sorted.length, p50: quantile(0.5), p95: quantile(0.95), max: quantile(1) };
 }
 
+// Archived traces keep the original marks. Never pair a key from one build
+// with a DOM/presentation mark emitted by a different build.
+export function traceMarkPrefix(events) {
+  let prefix;
+  for (const {name} of events) {
+    const found = name.startsWith('rhm-key:') ? 'rhm-' : name.startsWith('rmd-key:') ? 'rmd-' : undefined;
+    if (!found) continue;
+    if (prefix && prefix !== found) throw Error('Mixed generations of input marks in one trace.');
+    prefix = found;
+  }
+  return prefix ?? 'rhm-';
+}
+
 export function presentation(events, rows) {
+  const prefix = traceMarkPrefix(events);
   const byTime = [...events].sort((a, b) => a.ts - b.ts);
   const presentations = new Map(), marks = new Map(), threads = new Map();
   for (const e of byTime) {
-    if (e.name.startsWith('rhm-')) marks.set(e.name, e);
+    if (e.name.startsWith(prefix)) marks.set(e.name, e);
     if (e.name === 'AnimationFrame::Presentation' && e.args?.id) {
       presentations.set(e.pid + ':' + e.args.id, e);
     }
@@ -22,9 +36,9 @@ export function presentation(events, rows) {
     threads.get(id).push(e);
   }
   for (const row of rows) {
-    const key = marks.get('rhm-key:' + row.index);
-    const dom = marks.get('rhm-dom:' + row.index);
-    const raf = marks.get('rhm-raf:' + row.index);
+    const key = marks.get(prefix+'key:' + row.index);
+    const dom = marks.get(prefix+'dom:' + row.index);
+    const raf = marks.get(prefix+'raf:' + row.index);
     const missing = reason => { row.status = reason; };
     if (!row.calls) { missing(row.supersededBy != null ? 'merged-before-send' : 'missing-request'); continue; }
     if (row.dom == null) { missing(row.supersededBy != null ? 'merged-before-dom' : 'missing-dom'); continue; }
@@ -37,7 +51,7 @@ export function presentation(events, rows) {
     if (!frame || !paint || !end || (next && next.ts < paint.ts)) { missing('missing-paint-frame'); continue; }
     // A newer correct DOM in this frame supersedes the old one. This is distinct
     // from losing a trace event, even if both revisions had an rAF callback.
-    const later = rows.find(other => other.index > row.index && marks.get('rhm-dom:' + other.index)?.ts <= paint.ts);
+    const later = rows.find(other => other.index > row.index && marks.get(prefix+'dom:' + other.index)?.ts <= paint.ts);
     if (later) { row.supersededBy = later.index; missing('merged-before-paint'); continue; }
     if (!row.visible) { missing('missing-visibility'); continue; }
     const elapsed = ts => (ts - key.ts) / 1000 + row.observed - row.start;

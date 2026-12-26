@@ -100,3 +100,13 @@ test('dispatch attribution rejects ambiguous ids and ignores another process wit
   assert.equal(overlapping[0].replyToDispatch, -0.01);
   assert.equal(dispatchStats(overlapping).overlaps, 1);
 });
+
+test('replays original ReactiveMD traces without changing timings or joining generations', () => {
+  const legacy = events => events.map(e => ({ ...e, name: e.name.replace(/^rhm-/, 'rmd-') }));
+  const modernRows=[row()], oldRows=[row()];
+  presentation(frame(), modernRows);
+  presentation(legacy(frame()), oldRows);
+  assert.deepEqual(oldRows,modernRows);
+  assert.deepEqual(dispatchRows(legacy(messageEvents()),[row()],32),dispatchRows(messageEvents(),[row()],32));
+  assert.throws(()=>presentation([...frame(),...legacy(frame())],[row()]),/mixed/i);
+});

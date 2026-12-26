@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { round, summary, goals } from './preview-timing.mjs';
+import { round, summary, goals, traceMarkPrefix } from './preview-timing.mjs';
 import { sha } from './preview-evidence.mjs';
 
 const sameThread = (a, b) => a.pid === b.pid && a.tid === b.tid;
@@ -16,10 +16,11 @@ const elapsed = (start, end) => (end.ts - start.ts) / 1000;
 // id. Correlate the main-thread request and listener with performance.now().
 // Ambiguous matches deliberately stay unscored; never impute a missing stage.
 export function dispatchRows(events, rows, goal) {
+  const keyPrefix = traceMarkPrefix(events) + 'key:';
   const marks = new Map(), handled = new Map(), displays = new Map();
   const posts = [], paints = [], layouts = [], begins = [], ends = [];
   for (const e of events) {
-    if (e.name.startsWith('rhm-key:')) marks.set(e.name, e);
+    if (e.name.startsWith(keyPrefix)) marks.set(e.name, e);
     if (e.name === 'SchedulePostMessage' && e.ph === 'I' && messageId(e)) posts.push(e);
     if (e.name === 'HandlePostMessage' && e.ph === 'X' && messageId(e)) {
       const id = messageId(e);
@@ -37,7 +38,7 @@ export function dispatchRows(events, rows, goal) {
   return rows.map(row => {
     const meta = { index: row.index, status: row.status, documentId: row.documentId,
       revision: row.revision, traceId: row.traceId, requestId: row.requestId };
-    const key = marks.get('rhm-key:' + row.index);
+    const key = marks.get(keyPrefix + row.index);
     if (!key || row.calls !== 1 || !Number.isFinite(row.received)) return { ...meta, missing: 'request-or-listener' };
     const send = key.ts + 1000 * (row.sent - row.observed);
     const listener = key.ts + 1000 * (row.received - row.observed);

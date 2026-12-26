@@ -9,6 +9,16 @@ import { summary } from './preview-timing.mjs';
 
 export const sha = input => createHash('sha256').update(input).digest('hex');
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
+const engineRoles = [['@rhemlet/engine','reactive-md'],['@rhemlet/editor','reactive-md-editor']];
+// Preserve actual package identities in saved evidence. Never treat an
+// unrelated transitive package or an ambiguous dual install as the consumer.
+export function evidencePackageNames(deps) {
+  return engineRoles.map(role=>{
+    const names=role.filter(name=>Object.hasOwn(deps,name));
+    assert.equal(names.length,1,'Expected exactly one direct package for '+role.join(' / '));
+    return names[0];
+  });
+}
 export function productionBuild(dist, diagnostic) {
   const dir = resolve(process.env.PREVIEW_PACKAGE_ROOT || dirname(dist));
   const files = readdirSync(dist, { recursive: true }).filter(file => statSync(resolve(dist, file)).isFile())
@@ -16,7 +26,7 @@ export function productionBuild(dist, diagnostic) {
   const probes = [];
   const contents = files.map(file => {
     const bytes = readFileSync(resolve(dist, file));
-    if (file.endsWith('.js') && (bytes.includes('__rhmPreviewProbe') || bytes.includes('__rhmP4Trace'))) probes.push(file);
+    if (file.endsWith('.js') && (['__rhmPreviewProbe','__rhmP4Trace','__rmdPreviewProbe','__rmdP4Trace'].some(mark=>bytes.includes(mark)))) probes.push(file);
     return [file, sha(bytes)];
   });
   if (!diagnostic) assert.deepEqual(probes, [], 'A probe-enabled build cannot be scored.');
@@ -32,7 +42,8 @@ export function productionBuild(dist, diagnostic) {
     packages: {}, diagnostic, lock: existsSync(lockFile) ? sha(readFileSync(lockFile)) : null };
   if (!result.lock) return result; // Archived dist without an installation: not eligible for a paired proof.
   const lock = readJson(lockFile);
-  for (const name of ['@rhemlet/engine', '@rhemlet/editor']) {
+  const deps = lock.packages[''];
+  for (const name of evidencePackageNames({...deps.dependencies, ...deps.devDependencies})) {
     const { version, resolved, integrity } = lock.packages['node_modules/' + name];
     const entry = { version, integrity, resolved };
     if (resolved.startsWith('file:')) {

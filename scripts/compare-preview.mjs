@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { deriveRows, goals, presentation, summarize } from './preview-timing.mjs';
-import { sha } from './preview-evidence.mjs';
+import { sha, evidencePackageNames } from './preview-evidence.mjs';
 
 const script = fileURLToPath(new URL('./benchmark-preview.mjs', import.meta.url));
 const [first, second, output, combined] = process.argv.slice(2);
@@ -89,7 +89,7 @@ for (const plan of plans) {
   const { browser, channel, viewport, machine, harness, build, warm } = report;
   assert.equal(report.rounds, rounds);
   assert.equal(build.diagnostic, false);
-  assert.ok(build.lock && build.packages['@rhemlet/engine']?.integrity && build.packages['@rhemlet/editor']?.integrity);
+  assert.ok(build.lock && evidencePackageNames(build.packages).every(name=>build.packages[name].integrity));
   builds[variant] ??= build;
   assert.deepStrictEqual(builds[variant], build, 'Build changed during the comparison');
   const shared = { browser, channel, viewport, machine, harness, warm };
