@@ -3,12 +3,9 @@ import type { LocalCompiledDocument } from './use-local-compilation';
 
 type Receiver = typeof import('reactive-md/react/code-highlights').acceptLocalCodeHighlights;
 type Hint = Parameters<Receiver>[1];
-const loadReceiver = () => import('reactive-md/react/code-highlights').then(module => module.acceptLocalCodeHighlights);
+const loadReceiver = () => import('reactive-md/react/code-highlights').then(m => m.acceptLocalCodeHighlights);
 
-/** Optional, bounded best-effort work. Do not load grammar code for readers
- * who never open a document with a highlighted fence. One WeakRef and at
- * most 8 not-yet-applied packets belong only to the current Worker snapshot;
- * a stale or dropped hint simply uses the renderer's ordinary path. */
+/** Best-effort code highlight hints for the active Worker snapshot (lazy-loaded, max 8 queued). */
 export function listenForCodeHints(worker: Worker, load: () => Promise<Receiver> = loadReceiver): void {
   let current: { id: number; next: number; nodes: WeakRef<LocalCompiledDocument['nodes']>; pending: Hint[] } | undefined;
   let accept: Receiver | undefined;
@@ -19,11 +16,10 @@ export function listenForCodeHints(worker: Worker, load: () => Promise<Receiver>
       accept = receiver;
       const nodes = current?.nodes.deref();
       if (current && nodes) for (const hint of current.pending) receiver(nodes, hint);
+    }).catch(() => { /* Network failure affects only hints. */ }).finally(() => {
       if (current) current.pending.length = 0;
-    }).catch(() => {
-      if (current) current.pending.length = 0;
-      // Network failure affects only hints, never the document or compiler.
-    }).finally(() => { loading = undefined; });
+      loading = undefined;
+    });
   }
   worker.addEventListener('message', event => {
     const message = event.data;

@@ -1,9 +1,9 @@
 import {
   activeDocuments,
   documentInTrash,
+  LIBRARY_VERSION,
   MAX_DOCUMENT_NAME_LENGTH,
   readStoredLibrary,
-  LIBRARY_VERSION,
   type LibraryDocument,
   type LibraryFolder,
   type LibraryState,
@@ -41,25 +41,21 @@ export function makeLibraryChange(before: LibraryState, after: LibraryState): Li
   return change;
 }
 
-function folderWasRemoved(folder: LibraryFolder, folders: ReadonlyMap<string, LibraryFolder>): boolean {
-  return folder.parentId !== null && !folders.has(folder.parentId);
-}
+const pickField = <T>(current: T, before: T, after: T): T => (after === before ? current : after);
 
 /** Rebase the edited fields on the latest library and preserve conflicting sources. */
 export function applyLibraryChange(state: LibraryState, change: LibraryChange, changeId: string) {
   const folders = new Map(state.folders.map(folder => [folder.id, folder]));
   for (const { before, after } of change.folders) {
     const current = before && folders.get(before.id);
-    if (!after) {
-      if (before) folders.delete(before.id);
-    } else if (!before) {
-      folders.set(after.id, after);
-    } else if (current) {
+    if (!after) { if (before) folders.delete(before.id); }
+    else if (!before) folders.set(after.id, after);
+    else if (current) {
       folders.set(after.id, {
         ...current,
-        name: after.name === before.name ? current.name : after.name,
-        parentId: after.parentId === before.parentId ? current.parentId : after.parentId,
-        trashedAt: after.trashedAt === before.trashedAt ? current.trashedAt : after.trashedAt,
+        name: pickField(current.name, before.name, after.name),
+        parentId: pickField(current.parentId, before.parentId, after.parentId),
+        trashedAt: pickField(current.trashedAt, before.trashedAt, after.trashedAt),
         updatedAt: Math.max(current.updatedAt, after.updatedAt),
       });
     }
@@ -89,44 +85,33 @@ export function applyLibraryChange(state: LibraryState, change: LibraryChange, c
       continue;
     }
     const changedSource = after.source !== before.source;
-    if (!current) {
-      if (changedSource) saveConflict(after);
-      continue;
-    }
+    if (!current) { if (changedSource) saveConflict(after); continue; }
     const trashedElsewhere = changedSource && before.trashedAt === null && current.trashedAt !== null;
     const changedElsewhere = current.source !== before.source && current.source !== after.source;
-    if (trashedElsewhere || (changedSource && changedElsewhere)) {
-      saveConflict(after);
-      continue;
-    }
+    if (trashedElsewhere || (changedSource && changedElsewhere)) { saveConflict(after); continue; }
     if (after.trashedAt !== null && before.trashedAt === null && changedElsewhere) saveConflict(current);
     documents.set(after.id, {
       ...current,
-      name: after.name === before.name ? current.name : after.name,
+      name: pickField(current.name, before.name, after.name),
       source: changedSource ? after.source : current.source,
-      folderId: after.folderId === before.folderId ? current.folderId : after.folderId,
-      trashedAt: after.trashedAt === before.trashedAt ? current.trashedAt : after.trashedAt,
+      folderId: pickField(current.folderId, before.folderId, after.folderId),
+      trashedAt: pickField(current.trashedAt, before.trashedAt, after.trashedAt),
       updatedAt: Math.max(current.updatedAt, after.updatedAt),
     });
   }
 
-  // A concurrent move may have lost its destination or formed a folder cycle.
   const requestedId = change.selectedId === undefined ? state.selectedId : change.selectedId;
   const selectedId = requestedId ? conflictCopies.get(requestedId) ?? requestedId : null;
   const folderList = [...folders.values()];
   const documentList = [...documents.values()];
-  const hasMissingFolder = folderList.some(folder => folderWasRemoved(folder, folders))
-    || documentList.some(document => document.folderId && !folders.has(document.folderId));
+  const hasMissingFolder = folderList.some(folder => folder.parentId !== null && !folders.has(folder.parentId))
+    || documentList.some(document => document.folderId !== null && !folders.has(document.folderId));
   const changedHierarchy = change.folders.some(({ before, after }) => before?.parentId !== after?.parentId);
   const merged: LibraryState = { folders: folderList, documents: documentList, selectedId };
   if (hasMissingFolder || changedHierarchy) {
-    const validated = readStoredLibrary({ ...merged, version: LIBRARY_VERSION });
-    return { state: validated, conflictCopies };
+    return { state: readStoredLibrary({ ...merged, version: LIBRARY_VERSION }), conflictCopies };
   }
-
   const selected = selectedId ? documents.get(selectedId) : undefined;
-  if (!selected || documentInTrash(selected, folderList)) {
-    merged.selectedId = activeDocuments(merged)[0]?.id ?? null;
-  }
+  if (!selected || documentInTrash(selected, folderList)) merged.selectedId = activeDocuments(merged)[0]?.id ?? null;
   return { state: merged, conflictCopies };
 }

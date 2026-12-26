@@ -8,582 +8,279 @@ export const DEFAULT_LANGUAGE: Language = 'en';
 /** Persisted choice shared by the Playground and the embed page. */
 export const LANGUAGE_STORAGE_KEY = 'reactive-md:language';
 
+const compiledStatus = (zh: boolean) => (diagnostics: number, duration: number | null, fallback: boolean) => {
+  const status = zh ? (duration === null ? '已复用' : '已编译') : (duration === null ? 'Cached' : 'Compiled');
+  const base = diagnostics
+    ? `${status} · ${diagnostics} ${zh ? '条诊断' : `diagnostic${diagnostics === 1 ? '' : 's'}`}`
+    : duration === null ? status : `${status} · ${duration} ms`;
+  return fallback ? `${base} · ${zh ? '主线程' : 'main thread'}` : base;
+};
+
 /**
- * Every piece of demo chrome lives here so the UI has one typed source of
- * truth for both languages. Values that depend on a number are functions;
- * everything else is a plain string.
+ * Single bilingual source of truth for demo chrome. Each leaf is `[en, zh]`,
+ * keeping both translations aligned and guaranteeing identical recursive shape.
  */
-export interface DemoCopy {
-  /** Value written to `document.documentElement.lang`. */
-  htmlLang: 'en' | 'zh-CN';
-  documentTitle: string;
+const MESSAGES = {
+  htmlLang: ['en', 'zh-CN'],
+  documentTitle: ['Reactive MD · Interactive Document Lab', 'Reactive MD · 交互文档实验室'],
   languageToggle: {
-    /** Visible short label: the language the button switches to. */
-    label: string;
-    /** Language tag for the visible label. */
-    labelLang: 'en' | 'zh-CN';
-    /** Accessible name describing the action. */
-    ariaLabel: string;
-  };
-  masthead: {
-    eyebrow: string;
-    viewSwitcher: string;
-    playground: string;
-    guide: string;
-    theme: string;
-    repository: string;
-    menu: string;
-    language: string;
-  };
-  guide: {
-    title: string;
-    back: string;
-  };
-  content: {
-    loading: string;
-    failed: string;
-    reload: string;
-  };
-  /** Shown while a view loads the resources it needs. */
-  viewLoading: {
-    streaming: string;
-    guide: string;
-  };
-  authorTools: {
-    ariaLabel: string;
-    lightTheme: string;
-    darkTheme: string;
-    systemTheme: string;
-    showSource: string;
-    simpleView: string;
-    importDocument: string;
-    exportDocument: string;
-  };
-  exportDialog: {
-    title: string;
-    close: string;
-    formatLegend: string;
-    interactive: string;
-    static: string;
-    pdf: string;
-    stateLegend: string;
-    authorInitial: string;
-    currentPreview: string;
-    currentUnavailable: string;
-    staticMacroState: string;
-    staticMacroRangeRecovery: string;
-    summaryLegend: string;
-    summaryParameters: string;
-    summaryImages: string;
-    changed: (changed: number, total: number) => string;
-    unchanged: (total: number) => string;
-    noParameters: string;
-    noCurrent: string;
-    imageNone: string;
-    compilePending: string;
-    compileFailed: (message: string) => string;
-    compileUnavailable: string;
-    assetsLoading: string;
-    assetsFailed: (message: string) => string;
-    buildFailed: (message: string) => string;
-    exportHtml: string;
-    exportPdf: string;
-    printPdf: string;
-    pdfDownloadHint: string;
-    pdfPrintHint: string;
-    exportMarkdown: string;
-    exportState: string;
-    exportStateHint: string;
-    exportStateUnavailable: string;
-    preparing: string;
-    cancel: string;
-  };
-  editor: {
-    region: string;
-    editView: string;
-    splitView: string;
-    previewView: string;
-    viewSwitch: string;
-    characterCount: (count: number) => string;
-    sourceLabel: string;
-    loadFailure: string;
-    retry: string;
-    diagnosticsRegion: string;
-    diagnosticsHeading: string;
-    diagnosticsCompiling: string;
-    diagnosticsCount: (count: number) => string;
-    diagnosticsNone: string;
-    diagnosticsEmptyCompiling: string;
-    locate: string;
-    warning: string;
-    error: string;
-    position: (line: number, column: number) => string;
-  };
-  outline: {
-    heading: string;
-    empty: string;
-    untitled: string;
-    close: string;
-    expand: (title: string) => string;
-    collapse: (title: string) => string;
-  };
-  sidebar: {
-    region: string;
-    documents: string;
-    outline: string;
-    developerTools: string;
-    /** Fits the drawer's tab strip, where the full name would be cut off. */
-    developerToolsShort: string;
-    close: string;
-  };
-  preview: {
-    region: string;
-    heading: string;
-    startErrorTitle: string;
-    viewLoadFailure: string;
-    retryView: string;
-    preparing: string;
-    staleTitle: string;
-    staleBody: string;
-    disabledTitle: string;
-    disabledBody: string;
-    enterFullscreen: string;
-    exitFullscreen: string;
-    showActions: string;
-    hideActions: string;
-  };
-  streaming: {
-    nav: string;
-    title: string;
-    region: string;
-    controls: string;
-    start: string;
-    cancel: string;
-    restore: string;
-    finalize: string;
-    speedLabel: string;
-    speedValue: (tokensPerSecond: number) => string;
-    progress: (revealed: number, total: number) => string;
-    statusLabel: string;
-    statusIdle: string;
-    statusDraft: string;
-    statusStreaming: string;
-    statusFinalizing: string;
-    statusDone: string;
-    statusFailed: string;
-    statusCancelled: string;
-    count: (count: number) => string;
-    sourceHeading: string;
-    previewHeading: string;
-    transientHeading: string;
-    diagnosticsHeading: string;
-    finalHeading: string;
-    none: string;
-  };
-  status: {
-    compileFailed: string;
-    compiled: (diagnostics: number, duration: number | null, fallback: boolean) => string;
-    compiling: string;
-    compilingMainThread: string;
-    waiting: string;
-    unexpectedError: (message: string) => string;
-  };
-}
-
-const ENGLISH: DemoCopy = {
-  htmlLang: 'en',
-  documentTitle: 'Reactive MD · Interactive Document Lab',
-  languageToggle: {
-    label: '中',
-    labelLang: 'zh-CN',
-    ariaLabel: 'Switch to Chinese',
+    label: ['中', 'EN'],
+    labelLang: ['zh-CN', 'en'],
+    ariaLabel: ['Switch to Chinese', '切换到英文'],
   },
   masthead: {
-    eyebrow: 'Local interactive document lab',
-    viewSwitcher: 'View switcher',
-    playground: 'Playground',
-    guide: 'User Guide',
-    theme: 'Theme',
-    repository: 'GitHub repository',
-    menu: 'Menu',
-    language: 'Language',
+    eyebrow: ['Local interactive document lab', '本地交互文档实验室'],
+    viewSwitcher: ['View switcher', '页面切换'],
+    playground: ['Playground', 'Playground'],
+    guide: ['User Guide', '使用指南'],
+    theme: ['Theme', '主题'],
+    repository: ['GitHub repository', 'GitHub 仓库'],
+    menu: ['Menu', '菜单'],
+    language: ['Language', '语言'],
   },
   guide: {
-    title: 'User Guide',
-    back: 'Back to Playground',
+    title: ['User Guide', '使用指南'],
+    back: ['Back to Playground', '返回 Playground'],
   },
   content: {
-    loading: 'Loading content…',
-    failed: 'Could not load this content.',
-    reload: 'Reload page',
+    loading: ['Loading content…', '正在加载内容…'],
+    failed: ['Could not load this content.', '内容加载失败。'],
+    reload: ['Reload page', '重新加载页面'],
   },
   viewLoading: {
-    streaming: 'Loading the streaming sample…',
-    guide: 'Loading the user guide…',
+    streaming: ['Loading the streaming sample…', '正在加载流式示例…'],
+    guide: ['Loading the user guide…', '正在加载使用指南…'],
   },
   authorTools: {
-    ariaLabel: 'Document tools',
-    lightTheme: 'Light theme',
-    darkTheme: 'Dark theme',
-    systemTheme: 'System theme',
-    showSource: 'Show source',
-    simpleView: 'Presentation mode',
-    importDocument: 'Import',
-    exportDocument: 'Export',
+    ariaLabel: ['Document tools', '文档工具'],
+    lightTheme: ['Light theme', '浅色主题'],
+    darkTheme: ['Dark theme', '深色主题'],
+    systemTheme: ['System theme', '跟随系统主题'],
+    showSource: ['Show source', '显示源码'],
+    simpleView: ['Presentation mode', '演示模式'],
+    importDocument: ['Import', '导入'],
+    exportDocument: ['Export', '导出'],
   },
   exportDialog: {
-    title: 'Export document',
-    close: 'Close export dialog',
-    formatLegend: 'Output format',
-    interactive: 'Interactive HTML',
-    static: 'Static HTML',
-    pdf: 'PDF',
-    stateLegend: 'Starting values',
-    authorInitial: 'Author initial values',
-    currentPreview: 'Current preview state',
-    currentUnavailable:
+    title: ['Export document', '导出文档'],
+    close: ['Close export dialog', '关闭导出对话框'],
+    formatLegend: ['Output format', '输出格式'],
+    interactive: ['Interactive HTML', '交互式 HTML'],
+    static: ['Static HTML', '静态 HTML'],
+    pdf: ['PDF', 'PDF'],
+    stateLegend: ['Starting values', '起始值'],
+    authorInitial: ['Author initial values', '作者初值'],
+    currentPreview: ['Current preview state', '当前预览状态'],
+    currentUnavailable: [
       'The current preview state is unavailable because no matching document is running.',
-    staticMacroState: 'Static HTML uses the author initial values for private macro controls. Public parameters keep their preview values.',
-    staticMacroRangeRecovery: 'Choose Author initial values for Static HTML or Interactive HTML to keep the current preview state.',
-    summaryLegend: 'Export summary',
-    summaryParameters: 'Parameters',
-    summaryImages: 'Images',
-    changed: (changed, total) =>
-      `${changed} of ${total} public parameter${total === 1 ? '' : 's'} differ from the author initial values.`,
-    unchanged: (total) =>
-      `All ${total} public parameter${total === 1 ? '' : 's'} match the author initial values.`,
-    noParameters: 'This document has no public parameters.',
-    noCurrent: 'The current preview state cannot be compared or exported right now.',
-    imageNone: 'No images: the HTML file will be completely self-contained.',
-    compilePending: 'Waiting for the current source to finish compiling…',
-    compileFailed: (message) => `Resolve compilation errors before exporting. ${message}`,
-    compileUnavailable:
-      'Export is available after the current source compiles.',
-    assetsLoading: 'Checking the generated export assets…',
-    assetsFailed: (message) =>
-      `The generated export assets are missing or unreadable: ${message}. Run npm run build before exporting.`,
-    buildFailed: (message) => `Export failed. ${message}`,
-    exportHtml: 'Export HTML',
-    exportPdf: 'Download PDF',
-    printPdf: 'Print or save PDF',
-    pdfDownloadHint:
+      '当前没有正在运行且匹配的文档，无法使用预览状态。',
+    ],
+    staticMacroState: [
+      'Static HTML uses the author initial values for private macro controls. Public parameters keep their preview values.',
+      '静态 HTML 中，宏内私有控件使用作者初值，公开参数保留当前预览值。',
+    ],
+    staticMacroRangeRecovery: [
+      'Choose Author initial values for Static HTML or Interactive HTML to keep the current preview state.',
+      '请选择“作者初值”导出静态 HTML，或选择“交互 HTML”保留当前预览状态。',
+    ],
+    summaryLegend: ['Export summary', '导出摘要'],
+    summaryParameters: ['Parameters', '参数'],
+    summaryImages: ['Images', '图片'],
+    changed: [
+      (changed: number, total: number) =>
+        `${changed} of ${total} public parameter${total === 1 ? '' : 's'} differ from the author initial values.`,
+      (changed: number, total: number) => `${total} 个公开参数中有 ${changed} 个与作者初值不同。`,
+    ],
+    unchanged: [
+      (total: number) => `All ${total} public parameter${total === 1 ? '' : 's'} match the author initial values.`,
+      (total: number) => `全部 ${total} 个公开参数都与作者初值相同。`,
+    ],
+    noParameters: ['This document has no public parameters.', '这份文档没有公开参数。'],
+    noCurrent: ['The current preview state cannot be compared or exported right now.', '当前预览状态暂时无法比较或导出。'],
+    imageNone: ['No images: the HTML file will be completely self-contained.', '没有图片：HTML 文件完全自包含。'],
+    compilePending: ['Waiting for the current source to finish compiling…', '正在等待当前源码编译完成…'],
+    compileFailed: [
+      (message: string) => `Resolve compilation errors before exporting. ${message}`,
+      (message: string) => `请修复编译错误后再导出。${message}`,
+    ],
+    compileUnavailable: ['Export is available after the current source compiles.', '源码编译完成后即可导出。'],
+    assetsLoading: ['Checking the generated export assets…', '正在检查生成的导出资源…'],
+    assetsFailed: [
+      (message: string) =>
+        `The generated export assets are missing or unreadable: ${message}. Run npm run build before exporting.`,
+      (message: string) =>
+        `生成的导出资源缺失或无法读取：${message}。请先运行 npm run build 再导出。`,
+    ],
+    buildFailed: [
+      (message: string) => `Export failed. ${message}`,
+      (message: string) => `导出失败。${message}`,
+    ],
+    exportHtml: ['Export HTML', '导出 HTML'],
+    exportPdf: ['Download PDF', '下载 PDF'],
+    printPdf: ['Print or save PDF', '打印或保存 PDF'],
+    pdfDownloadHint: [
       'The local dev server renders the PDF and downloads the file directly.',
-    pdfPrintHint:
+      '本地开发服务器渲染 PDF 并直接下载文件。',
+    ],
+    pdfPrintHint: [
       'The browser print dialog opens for saving. The export trace records the print interaction as printed.',
-    exportMarkdown: 'Download Markdown',
-    exportState: 'Save current state',
-    exportStateHint:
+      '浏览器打印窗口负责保存。导出追踪把打印交互记为 printed。',
+    ],
+    exportMarkdown: ['Download Markdown', '下载 Markdown'],
+    exportState: ['Save current state', '保存当前状态'],
+    exportStateHint: [
       'Download the current preview parameters as a reactive-md-state/v1 file for a CLI build.',
-    exportStateUnavailable: 'Open a running preview to save its current parameters.',
-    preparing: 'Preparing export…',
-    cancel: 'Cancel',
+      '把当前预览参数下载为 reactive-md-state/v1 文件，供 CLI 构建使用。',
+    ],
+    exportStateUnavailable: [
+      'Open a running preview to save its current parameters.',
+      '请先打开正在运行的预览，再保存当前参数。',
+    ],
+    preparing: ['Preparing export…', '正在准备导出…'],
+    cancel: ['Cancel', '取消'],
   },
   editor: {
-    region: 'Source editor',
-    editView: 'Edit',
-    splitView: 'Split',
-    previewView: 'Preview',
-    viewSwitch: 'Editor view',
-    characterCount: (count) => `${count.toLocaleString('en')} ${count === 1 ? 'character' : 'characters'}`,
-    sourceLabel: 'Reactive MD source',
-    loadFailure: 'The full editor could not load. You can keep typing here.',
-    retry: 'Retry editor',
-    diagnosticsRegion: 'Compile and runtime diagnostics',
-    diagnosticsHeading: 'Diagnostics',
-    diagnosticsCompiling: 'Compiling',
-    diagnosticsCount: (count) => `${count}`,
-    diagnosticsNone: 'None',
-    diagnosticsEmptyCompiling: 'Compiling the latest source…',
-    locate: 'Locate in editor',
-    warning: 'Warning',
-    error: 'Error',
-    position: (line, column) => `Line ${line} · Column ${column}`,
+    region: ['Source editor', '源码编辑器'],
+    editView: ['Edit', '编辑'],
+    splitView: ['Split', '并排'],
+    previewView: ['Preview', '预览'],
+    viewSwitch: ['Editor view', '编辑视图'],
+    characterCount: [
+      (count: number) => `${count.toLocaleString('en')} ${count === 1 ? 'character' : 'characters'}`,
+      (count: number) => `${count.toLocaleString('zh')} 字`,
+    ],
+    sourceLabel: ['Reactive MD source', 'Reactive MD 源码'],
+    loadFailure: ['The full editor could not load. You can keep typing here.', '完整编辑器加载失败，你可以继续在这里编辑。'],
+    retry: ['Retry editor', '重试加载编辑器'],
+    diagnosticsRegion: ['Compile and runtime diagnostics', '编译与运行诊断'],
+    diagnosticsHeading: ['Diagnostics', '诊断'],
+    diagnosticsCompiling: ['Compiling', '编译中'],
+    diagnosticsCount: [(count: number) => `${count}`, (count: number) => `${count} 条`],
+    diagnosticsNone: ['None', '无'],
+    diagnosticsEmptyCompiling: ['Compiling the latest source…', '正在编译最新源码…'],
+    locate: ['Locate in editor', '在编辑器中定位'],
+    warning: ['Warning', '警告'],
+    error: ['Error', '错误'],
+    position: [
+      (line: number, column: number) => `Line ${line} · Column ${column}`,
+      (line: number, column: number) => `第 ${line} 行 · 第 ${column} 列`,
+    ],
   },
   outline: {
-    heading: 'Outline',
-    empty: 'No headings yet',
-    untitled: 'Untitled heading',
-    close: 'Close outline',
-    expand: (title) => `Expand ${title}`,
-    collapse: (title) => `Collapse ${title}`,
+    heading: ['Outline', '大纲'],
+    empty: ['No headings yet', '暂无标题'],
+    untitled: ['Untitled heading', '未命名标题'],
+    close: ['Close outline', '关闭大纲'],
+    expand: [(title: string) => `Expand ${title}`, (title: string) => `展开 ${title}`],
+    collapse: [(title: string) => `Collapse ${title}`, (title: string) => `折叠 ${title}`],
   },
   sidebar: {
-    region: 'Workbench sidebar',
-    documents: 'Documents',
-    outline: 'Outline',
-    developerTools: 'Developer tools',
-    developerToolsShort: 'Tools',
-    close: 'Close sidebar',
+    region: ['Workbench sidebar', '工作区侧栏'],
+    documents: ['Documents', '文档'],
+    outline: ['Outline', '大纲'],
+    developerTools: ['Developer tools', '开发者工具'],
+    developerToolsShort: ['Tools', '工具'],
+    close: ['Close sidebar', '关闭侧栏'],
   },
   preview: {
-    region: 'Live preview',
-    heading: 'Preview',
-    startErrorTitle: 'Could not start document',
-    viewLoadFailure: 'Could not load this preview. Any visible content is the last available version. Reconnect and retry, or reload the page.',
-    retryView: 'Retry preview',
-    preparing: 'Preparing interactive document…',
-    staleTitle: 'Showing the last valid preview',
-    staleBody: 'Fix the source errors to update the preview and resume author scripts.',
-    disabledTitle: 'Preview disabled',
-    disabledBody:
+    region: ['Live preview', '实时预览'],
+    heading: ['Preview', '预览'],
+    startErrorTitle: ['Could not start document', '无法启动文档'],
+    viewLoadFailure: [
+      'Could not load this preview. Any visible content is the last available version. Reconnect and retry, or reload the page.',
+      '未能加载此预览。如仍有正文，显示的是上次可用的版本。恢复网络后可重试或刷新页面。',
+    ],
+    retryView: ['Retry preview', '重试预览'],
+    preparing: ['Preparing interactive document…', '正在准备交互文档…'],
+    staleTitle: ['Showing the last valid preview', '正在显示上次成功的预览'],
+    staleBody: [
+      'Fix the source errors to update the preview and resume author scripts.',
+      '修正源码错误后，预览会更新，作者脚本也会恢复。',
+    ],
+    disabledTitle: ['Preview disabled', '预览已停用'],
+    disabledBody: [
       'Fix the errors marked on the left; the preview returns automatically once compilation succeeds.',
-    enterFullscreen: 'Fullscreen preview',
-    exitFullscreen: 'Exit fullscreen',
-    showActions: 'Show preview actions',
-    hideActions: 'Hide preview actions',
+      '请修正左侧标记的错误，编译成功后预览会自动恢复。',
+    ],
+    enterFullscreen: ['Fullscreen preview', '全屏预览'],
+    exitFullscreen: ['Exit fullscreen', '退出全屏'],
+    showActions: ['Show preview actions', '显示预览操作'],
+    hideActions: ['Hide preview actions', '隐藏预览操作'],
   },
   streaming: {
-    nav: 'Streaming',
-    title: 'Streaming',
-    region: 'Streaming',
-    controls: 'Streaming run controls',
-    start: 'Start',
-    cancel: 'Cancel',
-    restore: 'Restore',
-    finalize: 'Finalize',
-    speedLabel: 'Speed',
-    speedValue: (tokensPerSecond) => `${tokensPerSecond} tps`,
-    progress: (revealed, total) => `${revealed} / ${total} tokens`,
-    statusLabel: 'Run status',
-    statusIdle: 'Idle',
-    statusDraft: 'Draft',
-    statusStreaming: 'Streaming',
-    statusFinalizing: 'Applying final snapshot',
-    statusDone: 'Complete',
-    statusFailed: 'Final failed',
-    statusCancelled: 'Cancelled',
-    count: (count) => `${count}`,
-    sourceHeading: 'Source',
-    previewHeading: 'Live preview',
-    transientHeading: 'Provisional diagnostics',
-    diagnosticsHeading: 'Snapshot diagnostics',
-    finalHeading: 'Final diagnostics',
-    none: 'None',
+    nav: ['Streaming', '流式'],
+    title: ['Streaming', '流式'],
+    region: ['Streaming', '流式'],
+    controls: ['Streaming run controls', '流式运行控制'],
+    start: ['Start', '开始'],
+    cancel: ['Cancel', '取消'],
+    restore: ['Restore', '恢复'],
+    finalize: ['Finalize', '定稿'],
+    speedLabel: ['Speed', '速度'],
+    speedValue: [(tps: number) => `${tps} tps`, (tps: number) => `${tps} tps`],
+    progress: [(r: number, t: number) => `${r} / ${t} tokens`, (r: number, t: number) => `${r} / ${t} token`],
+    statusLabel: ['Run status', '运行状态'],
+    statusIdle: ['Idle', '空闲'],
+    statusDraft: ['Draft', '草稿'],
+    statusStreaming: ['Streaming', '流式生成中'],
+    statusFinalizing: ['Applying final snapshot', '正在应用最终快照'],
+    statusDone: ['Complete', '已完成'],
+    statusFailed: ['Final failed', '最终快照失败'],
+    statusCancelled: ['Cancelled', '已取消'],
+    count: [(count: number) => `${count}`, (count: number) => `${count}`],
+    sourceHeading: ['Source', '源码'],
+    previewHeading: ['Live preview', '实时预览'],
+    transientHeading: ['Provisional diagnostics', '临时诊断'],
+    diagnosticsHeading: ['Snapshot diagnostics', '快照诊断'],
+    finalHeading: ['Final diagnostics', '最终诊断'],
+    none: ['None', '无'],
   },
   status: {
-    compileFailed: 'Compile failed',
-    compiled: (diagnostics, duration, fallback) => {
-      const status = duration === null ? 'Cached' : 'Compiled';
-      const base = diagnostics
-        ? `${status} · ${diagnostics} diagnostic${diagnostics === 1 ? '' : 's'}`
-        : duration === null ? status : `${status} · ${duration} ms`;
-      return fallback ? `${base} · main thread` : base;
-    },
-    compiling: 'Compiling…',
-    compilingMainThread: 'Compiling… · main thread',
-    waiting: 'Waiting to compile',
-    unexpectedError: (message) => `Unexpected document error: ${message}`,
+    compileFailed: ['Compile failed', '编译失败'],
+    compiled: [compiledStatus(false), compiledStatus(true)],
+    compiling: ['Compiling…', '编译中…'],
+    compilingMainThread: ['Compiling… · main thread', '编译中… · 主线程'],
+    waiting: ['Waiting to compile', '等待编译'],
+    unexpectedError: [
+      (message: string) => `Unexpected document error: ${message}`,
+      (message: string) => `文档出现未预期错误：${message}`,
+    ],
   },
-};
+} as const;
 
-const CHINESE: DemoCopy = {
-  htmlLang: 'zh-CN',
-  documentTitle: 'Reactive MD · 交互文档实验室',
-  languageToggle: {
-    label: 'EN',
-    labelLang: 'en',
-    ariaLabel: '切换到英文',
-  },
-  masthead: {
-    eyebrow: '本地交互文档实验室',
-    viewSwitcher: '页面切换',
-    playground: 'Playground',
-    guide: '使用指南',
-    theme: '主题',
-    repository: 'GitHub 仓库',
-    menu: '菜单',
-    language: '语言',
-  },
-  guide: {
-    title: '使用指南',
-    back: '返回 Playground',
-  },
-  content: {
-    loading: '正在加载内容…',
-    failed: '内容加载失败。',
-    reload: '重新加载页面',
-  },
-  viewLoading: {
-    streaming: '正在加载流式示例…',
-    guide: '正在加载使用指南…',
-  },
-  authorTools: {
-    ariaLabel: '文档工具',
-    lightTheme: '浅色主题',
-    darkTheme: '深色主题',
-    systemTheme: '跟随系统主题',
-    showSource: '显示源码',
-    simpleView: '演示模式',
-    importDocument: '导入',
-    exportDocument: '导出',
-  },
-  exportDialog: {
-    title: '导出文档',
-    close: '关闭导出对话框',
-    formatLegend: '输出格式',
-    interactive: '交互式 HTML',
-    static: '静态 HTML',
-    pdf: 'PDF',
-    stateLegend: '起始值',
-    authorInitial: '作者初值',
-    currentPreview: '当前预览状态',
-    currentUnavailable: '当前没有正在运行且匹配的文档，无法使用预览状态。',
-    staticMacroState: '静态 HTML 中，宏内私有控件使用作者初值，公开参数保留当前预览值。',
-    staticMacroRangeRecovery: '请选择“作者初值”导出静态 HTML，或选择“交互 HTML”保留当前预览状态。',
-    summaryLegend: '导出摘要',
-    summaryParameters: '参数',
-    summaryImages: '图片',
-    changed: (changed, total) => `${total} 个公开参数中有 ${changed} 个与作者初值不同。`,
-    unchanged: (total) => `全部 ${total} 个公开参数都与作者初值相同。`,
-    noParameters: '这份文档没有公开参数。',
-    noCurrent: '当前预览状态暂时无法比较或导出。',
-    imageNone: '没有图片：HTML 文件完全自包含。',
-    compilePending: '正在等待当前源码编译完成…',
-    compileFailed: (message) => `请修复编译错误后再导出。${message}`,
-    compileUnavailable: '源码编译完成后即可导出。',
-    assetsLoading: '正在检查生成的导出资源…',
-    assetsFailed: (message) =>
-      `生成的导出资源缺失或无法读取：${message}。请先运行 npm run build 再导出。`,
-    buildFailed: (message) => `导出失败。${message}`,
-    exportHtml: '导出 HTML',
-    exportPdf: '下载 PDF',
-    printPdf: '打印或保存 PDF',
-    pdfDownloadHint: '本地开发服务器渲染 PDF 并直接下载文件。',
-    pdfPrintHint: '浏览器打印窗口负责保存。导出追踪把打印交互记为 printed。',
-    exportMarkdown: '下载 Markdown',
-    exportState: '保存当前状态',
-    exportStateHint: '把当前预览参数下载为 reactive-md-state/v1 文件，供 CLI 构建使用。',
-    exportStateUnavailable: '请先打开正在运行的预览，再保存当前参数。',
-    preparing: '正在准备导出…',
-    cancel: '取消',
-  },
-  editor: {
-    region: '源码编辑器',
-    editView: '编辑',
-    splitView: '并排',
-    previewView: '预览',
-    viewSwitch: '编辑视图',
-    characterCount: (count) => `${count.toLocaleString('zh')} 字`,
-    sourceLabel: 'Reactive MD 源码',
-    loadFailure: '完整编辑器加载失败，你可以继续在这里编辑。',
-    retry: '重试加载编辑器',
-    diagnosticsRegion: '编译与运行诊断',
-    diagnosticsHeading: '诊断',
-    diagnosticsCompiling: '编译中',
-    diagnosticsCount: (count) => `${count} 条`,
-    diagnosticsNone: '无',
-    diagnosticsEmptyCompiling: '正在编译最新源码…',
-    locate: '在编辑器中定位',
-    warning: '警告',
-    error: '错误',
-    position: (line, column) => `第 ${line} 行 · 第 ${column} 列`,
-  },
-  outline: {
-    heading: '大纲',
-    empty: '暂无标题',
-    untitled: '未命名标题',
-    close: '关闭大纲',
-    expand: (title) => `展开 ${title}`,
-    collapse: (title) => `折叠 ${title}`,
-  },
-  sidebar: {
-    region: '工作区侧栏',
-    documents: '文档',
-    outline: '大纲',
-    developerTools: '开发者工具',
-    developerToolsShort: '工具',
-    close: '关闭侧栏',
-  },
-  preview: {
-    region: '实时预览',
-    heading: '预览',
-    startErrorTitle: '无法启动文档',
-    viewLoadFailure: '未能加载此预览。如仍有正文，显示的是上次可用的版本。恢复网络后可重试或刷新页面。',
-    retryView: '重试预览',
-    preparing: '正在准备交互文档…',
-    staleTitle: '正在显示上次成功的预览',
-    staleBody: '修正源码错误后，预览会更新，作者脚本也会恢复。',
-    disabledTitle: '预览已停用',
-    disabledBody: '请修正左侧标记的错误，编译成功后预览会自动恢复。',
-    enterFullscreen: '全屏预览',
-    exitFullscreen: '退出全屏',
-    showActions: '显示预览操作',
-    hideActions: '隐藏预览操作',
-  },
-  streaming: {
-    nav: '流式',
-    title: '流式',
-    region: '流式',
-    controls: '流式运行控制',
-    start: '开始',
-    cancel: '取消',
-    restore: '恢复',
-    finalize: '定稿',
-    speedLabel: '速度',
-    speedValue: (tokensPerSecond) => `${tokensPerSecond} tps`,
-    progress: (revealed, total) => `${revealed} / ${total} token`,
-    statusLabel: '运行状态',
-    statusIdle: '空闲',
-    statusDraft: '草稿',
-    statusStreaming: '流式生成中',
-    statusFinalizing: '正在应用最终快照',
-    statusDone: '已完成',
-    statusFailed: '最终快照失败',
-    statusCancelled: '已取消',
-    count: (count) => `${count}`,
-    sourceHeading: '源码',
-    previewHeading: '实时预览',
-    transientHeading: '临时诊断',
-    diagnosticsHeading: '快照诊断',
-    finalHeading: '最终诊断',
-    none: '无',
-  },
-  status: {
-    compileFailed: '编译失败',
-    compiled: (diagnostics, duration, fallback) => {
-      const status = duration === null ? '已复用' : '已编译';
-      const base = diagnostics
-        ? `${status} · ${diagnostics} 条诊断`
-        : duration === null ? status : `${status} · ${duration} ms`;
-      return fallback ? `${base} · 主线程` : base;
-    },
-    compiling: '编译中…',
-    compilingMainThread: '编译中… · 主线程',
-    waiting: '等待编译',
-    unexpectedError: (message) => `文档出现未预期错误：${message}`,
-  },
-};
+type Widen<T> = T extends string ? string : T;
+export type Localized<T> =
+  T extends readonly [infer A, infer B]
+    ? A extends (...args: infer P) => infer R ? (...args: P) => Widen<R>
+      : [A | B] extends ['en' | 'zh-CN'] ? 'en' | 'zh-CN' : string
+    : T extends object ? { -readonly [K in keyof T]: Localized<T[K]> } : T;
 
-export const COPY: Record<Language, DemoCopy> = {
-  en: ENGLISH,
-  zh: CHINESE,
-};
+export type DemoCopy = Localized<typeof MESSAGES>;
 
-export function copyFor(language: Language): DemoCopy {
-  return COPY[language];
+function selectLocale<T>(node: T, index: 0 | 1): Localized<T> {
+  if (Array.isArray(node)) return node[index] as Localized<T>;
+  return Object.fromEntries(
+    Object.entries(node as Record<string, unknown>).map(([k, v]) => [k, selectLocale(v, index)]),
+  ) as Localized<T>;
 }
+
+export function localizeMessages<T>(messages: T): Record<Language, Localized<T>> {
+  return { en: selectLocale(messages, 0), zh: selectLocale(messages, 1) };
+}
+
+export const COPY: Record<Language, DemoCopy> = localizeMessages(MESSAGES);
+
+export const copyFor = (language: Language): DemoCopy => COPY[language];
 
 const LanguageContext = createContext<Language>(DEFAULT_LANGUAGE);
 
-export function LanguageProvider({
-  language,
-  children,
-}: {
-  language: Language;
-  children: ReactNode;
-}) {
+export function LanguageProvider({ language, children }: { language: Language; children: ReactNode }) {
   return <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>;
 }
 
-export function useLanguage(): Language {
-  return useContext(LanguageContext);
-}
+export const useLanguage = (): Language => useContext(LanguageContext);
 
 /** Copy for the language currently provided by `LanguageProvider`. */
-export function useCopy(): DemoCopy {
-  return COPY[useLanguage()];
-}
+export const useCopy = (): DemoCopy => COPY[useLanguage()];
 
-export function pick<T>(language: Language, en: T, zh: T): T {
-  return language === 'zh' ? zh : en;
-}
+export const pick = <T,>(language: Language, en: T, zh: T): T => (language === 'zh' ? zh : en);

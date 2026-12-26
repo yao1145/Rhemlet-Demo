@@ -1,16 +1,6 @@
 import { defineLocalComponent } from 'reactive-md/sdk';
 
-/**
- * `<game-2048>`: a self-contained interactive 2048 board.
- *
- * Component names must start with a letter (`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`),
- * so the familiar `<2048>` spelling is not a valid tag. `<game-2048>` keeps
- * the number in the name while satisfying the SDK contract.
- *
- * The manifest is plain JSON data. It declares every authored attribute and
- * the accepted ranges; the React implementation and the pure engine live in
- * `components.tsx` and `game-engine.ts`.
- */
+/** `<game-2048>` authoring manifest (tag starts with a letter to satisfy the SDK). */
 export const game2048 = defineLocalComponent({
   id: 'example/game-2048',
   name: 'game-2048',
@@ -24,55 +14,28 @@ export const game2048 = defineLocalComponent({
       description: { en: 'Save progress in this browser.', zh: '在当前浏览器保存进度。' },
     },
     size: {
-      kind: 'number',
-      dynamic: true,
-      default: 4,
-      integer: true,
-      min: 3,
-      max: 6,
-      description: {
-        en: 'Board size in cells per side.',
-        zh: '棋盘每边格数。',
-      },
+      kind: 'number', dynamic: true, default: 4, integer: true, min: 3, max: 6,
+      description: { en: 'Board size in cells per side.', zh: '棋盘每边格数。' },
     },
     target: {
-      kind: 'number',
-      dynamic: true,
-      default: 2048,
-      integer: true,
-      min: 8,
-      max: 131072,
-      description: {
-        en: 'Tile value that completes the game.',
-        zh: '达成胜利所需的方块数值。',
-      },
+      kind: 'number', dynamic: true, default: 2048, integer: true, min: 8, max: 131072,
+      description: { en: 'Tile value that completes the game.', zh: '达成胜利所需的方块数值。' },
     },
     seed: {
-      kind: 'number',
-      dynamic: true,
-      default: 7,
-      integer: true,
-      min: 0,
-      max: 99999,
+      kind: 'number', dynamic: true, default: 7, integer: true, min: 0, max: 99999,
       description: {
         en: 'Seed for tile placement; the same seed produces the same game.',
         zh: '方块生成种子；同一种子产生相同局面。',
       },
     },
     debug: {
-      kind: 'boolean',
-      dynamic: true,
-      default: false,
+      kind: 'boolean', dynamic: true, default: false,
       description: {
         en: 'Show the error-isolation probe used by compliance tests.',
         zh: '显示供合规测试使用的错误隔离探针。',
       },
     },
-    disabled: {
-      kind: 'boolean',
-      dynamic: true,
-      default: false,
-    },
+    disabled: { kind: 'boolean', dynamic: true, default: false },
   },
   structure: { rule: 'none' },
   capabilities: { interactive: true, static: true, ssr: true, offline: true },

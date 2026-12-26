@@ -1,10 +1,6 @@
-import {
-  defineLocalComponent,
-  type LocalComponentDefinition,
-} from 'reactive-md/sdk';
+import { defineLocalComponent, type LocalComponentDefinition } from 'reactive-md/sdk';
 
-// This entry must stay JSON-serializable after assembly. No React, callbacks,
-// browser APIs, or host services in compiler/Worker messages.
+// Keep JSON-serializable after assembly (no React, callbacks, or browser APIs).
 export const discountProps = {
   label: { kind: 'string', default: 'Discount' },
   'state-key': { kind: 'string', static: true, required: true, pattern: '^[A-Za-z0-9_-]+$' },
@@ -28,10 +24,7 @@ export const definition = defineLocalComponent<typeof discountProps>({
   capabilities: { interactive: true, static: true, ssr: true, offline: true },
   authoring: {
     title: { en: 'Discount selector', zh: '折扣选择器' },
-    description: {
-      en: 'Pick a discount and compare it with the previous quote.',
-      zh: '选择折扣，并与上次报价比较。',
-    },
+    description: { en: 'Pick a discount and compare it with the previous quote.', zh: '选择折扣，并与上次报价比较。' },
     category: 'input',
     insertText: '<discount-selector bind="rate" label="Rate" state-key="quote" initial="15">',
   },

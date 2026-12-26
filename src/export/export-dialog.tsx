@@ -1,21 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  createLocalMacroStateFile,
-  createLocalStateFile,
-  localCompileOptionsKey,
-  resolveLocalState,
-  serializeLocalState,
-  type LocalCompileOptions,
-  type LocalDocument,
-  type LocalStateFile,
-  type LocalValue,
+  createLocalMacroStateFile, createLocalStateFile, localCompileOptionsKey, resolveLocalState, serializeLocalState,
+  type LocalCompileOptions, type LocalDocument, type LocalStateFile, type LocalValue,
 } from 'reactive-md';
 import { createLocalTraceId, emitLocalDiagnostic, emitLocalTrace } from 'reactive-md/observability';
 import {
-  createDiagnosticScope,
-  createScopedObserver,
-  type DiagnosticScope,
-  type ScopedObservation,
+  createDiagnosticScope, createScopedObserver, type DiagnosticScope, type ScopedObservation,
 } from '../compilation/diagnostic-scope';
 import { useCopy, useLanguage } from '../ui/i18n';
 import type { EditorComponentMode } from 'reactive-md-editor';
@@ -25,34 +15,26 @@ import { resolveDocumentImages, type ImageAsset } from '../images/image-assets';
 import { IMAGE_COPY } from '../images/image-copy';
 import { ImageAssetsPanel } from '../images/image-assets-panel';
 import {
-  buildShareableHtml,
-  countParameterDifferences,
-  documentUsesExtensionBundle,
-  formatBuildError,
-  ShareableHtmlBuildError,
-  prepareShareableHtmlAssets,
-  DEMO_GENERATOR_NAME,
-  type ShareableColorScheme,
-  type ShareableHtmlMode,
+  buildShareableHtml, countParameterDifferences, documentUsesExtensionBundle, formatBuildError,
+  ShareableHtmlBuildError, prepareShareableHtmlAssets, DEMO_GENERATOR_NAME, type ShareableHtmlMode,
 } from './export-html';
 
 type BaselineChoice = 'initial' | 'current';
-type AssetsState = 'loading' | 'ready' | 'error';
 type ExportFormat = ShareableHtmlMode | 'pdf';
+type AssetsStatus =
+  | { status: 'loading' }
+  | { status: 'ready'; version: string }
+  | { status: 'error'; error: string };
 
 export interface ExportDialogProps {
   open: boolean;
   componentMode?: EditorComponentMode;
   source: string;
-  /** File name stem for downloaded documents, e.g. the selected example id. */
   baseName: string;
-  /** Exact document for the current source; null while compiling or on errors. */
   document: LocalDocument | null;
-  /** Live preview values for that same document, or null when unavailable. */
   currentState: Readonly<Record<string, LocalValue>> | null;
   pending: boolean;
   compileError: string | null;
-  /** Granted document capabilities; the export carries the same grants. */
   compileOptions?: LocalCompileOptions;
   dark: boolean;
   onClose(): void;
@@ -63,66 +45,55 @@ export interface ExportDialogProps {
   imageStorageError: boolean;
   onImageFiles(files: File[], target?: string): void;
   onRemoveImage(url: string): void;
-  /** Scope of the current document source; every export attempt is filed under it. */
   scope?: DiagnosticScope;
-  /** Receives the structured diagnostics and traces of each export attempt. */
   onObservation?(observation: ScopedObservation): void;
-}
-
-function downloadText(name: string, text: string, type: string): void {
-  downloadFile(name, new Blob([text], { type }));
 }
 
 function downloadFile(name: string, file: Blob): void {
   const url = URL.createObjectURL(file);
-  const link = globalThis.document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
+  Object.assign(globalThis.document.createElement('a'), { href: url, download: name }).click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const downloadText = (name: string, text: string, type: string) => downloadFile(name, new Blob([text], { type }));
+
+function ExportRadio({ name, value, checked, disabled, initialFocus, label, hint, onSelect }: {
+  name: string; value: string; checked: boolean; disabled?: boolean; initialFocus?: boolean;
+  label: string; hint?: string; onSelect(): void;
+}) {
+  return (
+    <label className={`export-option${checked ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}>
+      <input type="radio" name={name} value={value} checked={checked} disabled={disabled}
+        data-export-initial-focus={initialFocus || undefined} onChange={onSelect} />
+      <span className="export-option-copy">
+        <strong>{label}</strong>
+        {hint && <span className="export-option-hint">{hint}</span>}
+      </span>
+    </label>
+  );
 }
 
 export function ExportDialog({
-  open,
-  componentMode = 'default',
-  source,
-  baseName,
-  document: compiledDocument,
-  currentState,
-  pending,
-  compileError,
-  compileOptions,
-  dark,
-  onClose,
-  onDownloadMarkdown,
-  imageAssets, imageBusy, imageError, imageStorageError, onImageFiles, onRemoveImage,
-  scope, onObservation,
+  open, componentMode = 'default', source, baseName, document: compiledDocument, currentState,
+  pending, compileError, compileOptions, dark, onClose, onDownloadMarkdown,
+  imageAssets, imageBusy, imageError, imageStorageError, onImageFiles, onRemoveImage, scope, onObservation,
 }: ExportDialogProps) {
   const copy = useCopy().exportDialog;
   const language = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const taskRef = useRef(0);
-  // The attempt that owns the running export. It is cleared once the attempt
-  // reaches a terminal event, so closing the dialog cannot cancel it twice.
   const activeAttemptRef = useRef<ExportAttempt | null>(null);
   const titleId = useId();
   const summaryId = useId();
   const [format, setFormat] = useState<ExportFormat>('interactive');
   const mode: ShareableHtmlMode = format === 'pdf' ? 'static' : format;
   const [baseline, setBaseline] = useState<BaselineChoice>('initial');
-  const [assetsState, setAssetsState] = useState<AssetsState>('loading');
-  const [assetsError, setAssetsError] = useState<string | null>(null);
-  const [packageVersion, setPackageVersion] = useState<string | null>(null);
+  const [assets, setAssets] = useState<AssetsStatus>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
-  // Routing is a stable boolean, so recompiling the same kind of document does
-  // not restart preparation or refetch anything.
+
   const extensionRoute = open && documentUsesExtensionBundle(compiledDocument, componentMode);
   const documentReady = compiledDocument !== null && !pending;
-  // Each dialog operation is filed under the source and compile configuration
-  // it exports. Without an explicit scope (tests, embedded hosts), derive one
-  // from the current props with the same stable option key as the app scope.
   const dialogScope = useMemo(
     () => scope ?? createDiagnosticScope('export', baseName, source, localCompileOptionsKey(compileOptions)),
     [scope, baseName, source, compileOptions],
@@ -135,25 +106,25 @@ export function ExportDialog({
     attempt.cancel();
   }, []);
 
+  const restoreFocus = useCallback(() => {
+    const target = previousFocus.current;
+    previousFocus.current = null;
+    if (target?.isConnected) target.focus();
+  }, []);
+
   const requestClose = useCallback(() => {
-    // Cancel the running attempt while its observer is still current, then
-    // invalidate it so nothing from the closed dialog can write back later.
     cancelActiveExport();
     taskRef.current += 1;
     onClose();
   }, [cancelActiveExport, onClose]);
 
-  // Reset the dialog choices after each close so reopening starts from the
-  // documented defaults (interactive HTML, author initial values).
   useEffect(() => {
     if (open) return;
     cancelActiveExport();
     taskRef.current += 1;
     setFormat('interactive');
     setBaseline('initial');
-    setAssetsState('loading');
-    setAssetsError(null);
-    setPackageVersion(null);
+    setAssets({ status: 'loading' });
     setBusy(false);
     setBuildError(null);
   }, [open, cancelActiveExport]);
@@ -161,167 +132,98 @@ export function ExportDialog({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (!open) {
-      if (dialog.open) dialog.close();
-      const target = previousFocus.current;
-      previousFocus.current = null;
-      if (target?.isConnected) target.focus();
-      return;
-    }
-    previousFocus.current = globalThis.document.activeElement instanceof HTMLElement
-      ? globalThis.document.activeElement
-      : null;
+    if (!open) { if (dialog.open) dialog.close(); restoreFocus(); return; }
+    previousFocus.current = globalThis.document.activeElement instanceof HTMLElement ? globalThis.document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-export-initial-focus]')?.focus();
-  }, [open]);
+  }, [open, restoreFocus]);
 
   useEffect(() => () => {
     cancelActiveExport();
-    const dialog = dialogRef.current;
-    if (dialog?.open) dialog.close();
-    const target = previousFocus.current;
-    previousFocus.current = null;
-    if (target?.isConnected) target.focus();
-  }, [cancelActiveExport]);
+    if (dialogRef.current?.open) dialogRef.current.close();
+    restoreFocus();
+  }, [cancelActiveExport, restoreFocus]);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     const operationId = createLocalTraceId();
-    // Preparation belongs to the dialog's own operation: its failures are kept
-    // with their structured reason instead of the preview's diagnostics.
-    const observer = createScopedObserver({
-      scope: dialogScope,
-      operationId,
-      isCurrent: () => !cancelled,
-      onObservation,
-    });
-    setAssetsState('loading');
-    setAssetsError(null);
+    const observer = createScopedObserver({ scope: dialogScope, operationId, isCurrent: () => !cancelled, onObservation });
+    setAssets({ status: 'loading' });
     prepareShareableHtmlAssets(mode, componentMode, { documentReady, usesExtensionBundle: extensionRoute })
-      .then((prepared) => {
-        if (cancelled) return;
-        setPackageVersion(prepared.version);
-        setAssetsState('ready');
-      })
+      .then(prepared => { if (!cancelled) setAssets({ status: 'ready', version: prepared.version }); })
       .catch((error: unknown) => {
         if (cancelled) return;
-        // Resource preparation ends this dialog operation, so its wrapper is
-        // not a recoverable diagnostic even though the engine default is.
         const diagnostic = exportFailureDiagnostic({ stage: 'assets' });
         emitLocalDiagnostic(observer, diagnostic);
         emitLocalTrace(observer, { type: 'export-error', traceId: operationId, timestamp: Date.now(), stage: 'assets', code: diagnostic.code });
-        setAssetsError(formatBuildError(error));
-        setAssetsState('error');
+        setAssets({ status: 'error', error: formatBuildError(error) });
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [open, mode, componentMode, documentReady, extensionRoute, dialogScope, onObservation]);
 
-  useEffect(() => {
-    if (!currentState && baseline === 'current') setBaseline('initial');
-  }, [currentState, baseline]);
+  useEffect(() => { if (!currentState && baseline === 'current') setBaseline('initial'); }, [currentState, baseline]);
 
   const resolvedImages = useMemo(
     () => compiledDocument ? resolveDocumentImages(compiledDocument, imageAssets) : { references: [], missing: [], images: {} },
     [compiledDocument, imageAssets],
   );
   const publicNames = useMemo(
-    () => (compiledDocument
-      ? Object.keys(compiledDocument.bindings).filter((name) => !name.startsWith('@')).sort()
-      : []),
+    () => compiledDocument ? Object.keys(compiledDocument.bindings).filter(name => !name.startsWith('@')).sort() : [],
     [compiledDocument],
   );
   const differences = useMemo(
-    () => (compiledDocument && currentState
-      ? countParameterDifferences(compiledDocument.initialState, currentState, publicNames)
-      : null),
+    () => compiledDocument && currentState ? countParameterDifferences(compiledDocument.initialState, currentState, publicNames) : null,
     [compiledDocument, currentState, publicNames],
   );
-  const effectiveBaseline: BaselineChoice = currentState && compiledDocument
-    ? baseline
-    : 'initial';
+  const effectiveBaseline: BaselineChoice = currentState && compiledDocument ? baseline : 'initial';
   const staticMacroState = format === 'static' && compiledDocument?.macroConfigKey
     && Object.keys(compiledDocument.bindings).some(name => name.startsWith('@'));
-  const compileProblem = compiledDocument
-    ? null
-    : pending
-      ? copy.compilePending
-      : compileError
-        ? copy.compileFailed(compileError)
-        : copy.compileUnavailable;
-
-  let parameterSummary = copy.noParameters;
-  if (compiledDocument && publicNames.length > 0) {
-    parameterSummary = currentState
-      ? differences === 0
-        ? copy.unchanged(publicNames.length)
-        : copy.changed(differences ?? 0, publicNames.length)
-      : copy.noCurrent;
-  }
+  const compileProblem = compiledDocument ? null
+    : pending ? copy.compilePending : compileError ? copy.compileFailed(compileError) : copy.compileUnavailable;
+  const parameterSummary = compiledDocument && publicNames.length > 0
+    ? currentState
+      ? differences === 0 ? copy.unchanged(publicNames.length) : copy.changed(differences ?? 0, publicNames.length)
+      : copy.noCurrent
+    : copy.noParameters;
   const imageSummary = resolvedImages.references.length === 0
     ? copy.imageNone
     : IMAGE_COPY[language].summary(resolvedImages.references.length - resolvedImages.missing.length, resolvedImages.references.length);
-  const htmlDisabled = !compiledDocument
-    || resolvedImages.missing.length > 0
-    || imageBusy
-    || assetsState !== 'ready'
-    || packageVersion === null
-    || busy;
+  const packageVersion = assets.status === 'ready' ? assets.version : null;
+  const htmlDisabled = !compiledDocument || resolvedImages.missing.length > 0 || imageBusy || packageVersion === null || busy;
 
   const handleExport = async () => {
     if (!compiledDocument || !packageVersion || htmlDisabled) return;
-    const task = taskRef.current + 1;
-    taskRef.current = task;
+    const task = ++taskRef.current;
+    const isCurrent = () => task === taskRef.current;
     setBusy(true);
     setBuildError(null);
-    // One attempt owns the start event, the scoped observer and the eventual
-    // terminal event. Everything the build reports stays in this operation's
-    // scope, and a closed dialog cancels it before the task is invalidated.
-    const attempt = new ExportAttempt({
-      scope: dialogScope,
-      isCurrent: () => task === taskRef.current,
-      onObservation,
-    });
+    const attempt = new ExportAttempt({ scope: dialogScope, isCurrent, onObservation });
     activeAttemptRef.current = attempt;
     let state: LocalStateFile | undefined;
     try {
-      const generator = { name: DEMO_GENERATOR_NAME, version: packageVersion };
-      const values = effectiveBaseline === 'current' && currentState
-        ? currentState
-        : compiledDocument.initialState;
-      state = createLocalStateFile(compiledDocument, values, generator);
+      const values = effectiveBaseline === 'current' && currentState ? currentState : compiledDocument.initialState;
+      state = createLocalStateFile(compiledDocument, values, { name: DEMO_GENERATOR_NAME, version: packageVersion });
       const macroState = mode === 'interactive' && effectiveBaseline === 'current' && compiledDocument.macroConfigKey
         ? createLocalMacroStateFile(compiledDocument, values)
         : undefined;
-      const colorScheme: ShareableColorScheme = dark ? 'dark' : 'light';
       const result = await buildShareableHtml({
-        source,
-        state,
-        macroState,
-        mode,
-        locale: language,
-        colorScheme,
+        source, state, macroState, mode, locale: language, colorScheme: dark ? 'dark' : 'light',
         compileOptions: { ...compileOptions, observer: attempt.observer },
-        componentMode,
-        imageAssets,
-        onStage: next => { attempt.setStage(next); },
+        componentMode, imageAssets, onStage: next => { attempt.setStage(next); },
       });
-      if (task !== taskRef.current) return;
+      if (!isCurrent()) return;
       if (format === 'pdf') {
         attempt.setStage('pdf');
         if (import.meta.env.DEV) {
           const pdf = await createDemoPdf(result.html);
-          if (task !== taskRef.current) return;
+          if (!isCurrent()) return;
           attempt.setStage('download');
           downloadFile(`${baseName}.pdf`, pdf);
           attempt.succeed('ok');
         } else {
-          await printStaticHtml(result.html, () => task === taskRef.current);
-          if (task !== taskRef.current) return;
-          // The browser dialog controls saving, so a completed print
-          // interaction is all this path can confirm.
+          await printStaticHtml(result.html, isCurrent);
+          if (!isCurrent()) return;
           attempt.succeed('printed');
         }
       } else {
@@ -331,28 +233,23 @@ export function ExportDialog({
       }
       onClose();
     } catch (error) {
-      if (task !== taskRef.current) return;
+      if (!isCurrent()) return;
       const diagnostic = exportFailureDiagnostic({ stage: attempt.stage, format: format === 'pdf' ? 'pdf' : 'html', mode });
-      const diagnostics = error instanceof ShareableHtmlBuildError
-        // Keep each compiler, bundle or SSR diagnostic with its own phase and
-        // details; the report and panel show the reason, not just the wrapper.
-        ? [diagnostic, ...error.diagnostics]
-        : [diagnostic];
+      const diagnostics = error instanceof ShareableHtmlBuildError ? [diagnostic, ...error.diagnostics] : [diagnostic];
       attempt.fail(diagnostic.code, diagnostics);
       let message = formatBuildError(error);
       if (staticMacroState && effectiveBaseline === 'current' && currentState && state
         && diagnostics.some(item => item.messageKey === 'local.runtime.value.range-order')) {
         try {
-          const macroState = createLocalMacroStateFile(compiledDocument, currentState);
-          if (resolveLocalState(compiledDocument, state, { macroState }).ok) {
+          if (resolveLocalState(compiledDocument, state, { macroState: createLocalMacroStateFile(compiledDocument, currentState) }).ok) {
             message += ` ${copy.staticMacroRangeRecovery}`;
           }
-        } catch { /* Show the original error if the full snapshot cannot be captured. */ }
+        } catch { /* Keep the original error if snapshot capture fails. */ }
       }
       setBuildError(message);
     } finally {
       if (activeAttemptRef.current === attempt) activeAttemptRef.current = null;
-      if (task === taskRef.current) setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
 
@@ -368,45 +265,26 @@ export function ExportDialog({
     if (!compiledDocument || !currentState || !packageVersion || busy) return;
     setBuildError(null);
     try {
-      const file = createLocalStateFile(
-        compiledDocument,
-        currentState,
-        { name: DEMO_GENERATOR_NAME, version: packageVersion },
-      );
-      downloadText(
-        `${baseName}.state.json`,
-        `${serializeLocalState(file)}\n`,
-        'application/json;charset=utf-8',
-      );
+      const file = createLocalStateFile(compiledDocument, currentState, { name: DEMO_GENERATOR_NAME, version: packageVersion });
+      downloadText(`${baseName}.state.json`, `${serializeLocalState(file)}\n`, 'application/json;charset=utf-8');
     } catch (error) {
       setBuildError(formatBuildError(error));
     }
   };
 
+  const formatOptions: { value: ExportFormat; label: string; initialFocus?: boolean }[] = [
+    { value: 'interactive', label: copy.interactive, initialFocus: true },
+    { value: 'static', label: copy.static },
+    { value: 'pdf', label: copy.pdf },
+  ];
+
   return (
-    <dialog
-      ref={dialogRef}
-      className="export-dialog"
-      aria-labelledby={titleId}
-      aria-busy={busy}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) requestClose();
-      }}
-    >
+    <dialog ref={dialogRef} className="export-dialog" aria-labelledby={titleId} aria-busy={busy}
+      onCancel={e => { e.preventDefault(); requestClose(); }}
+      onClick={e => { if (e.target === dialogRef.current) requestClose(); }}>
       <header className="export-dialog-head">
-        <div>
-          <h2 id={titleId}>{copy.title}</h2>
-        </div>
-        <button
-          type="button"
-          className="export-dialog-close"
-          aria-label={copy.close}
-          onClick={requestClose}
-        >
+        <div><h2 id={titleId}>{copy.title}</h2></div>
+        <button type="button" className="export-dialog-close" aria-label={copy.close} onClick={requestClose}>
           <span aria-hidden="true">×</span>
         </button>
       </header>
@@ -414,154 +292,59 @@ export function ExportDialog({
       <div className="export-dialog-body">
         <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.formatLegend}</legend>
-          <label className={`export-option${format === 'interactive' ? ' is-selected' : ''}`}>
-            <input
-              type="radio"
-              name={`${titleId}-format`}
-              value="interactive"
-              checked={format === 'interactive'}
-              data-export-initial-focus
-              onChange={() => setFormat('interactive')}
-            />
-            <span className="export-option-copy">
-              <strong>{copy.interactive}</strong>
-            </span>
-          </label>
-          <label className={`export-option${format === 'static' ? ' is-selected' : ''}`}>
-            <input
-              type="radio"
-              name={`${titleId}-format`}
-              value="static"
-              checked={format === 'static'}
-              onChange={() => setFormat('static')}
-            />
-            <span className="export-option-copy">
-              <strong>{copy.static}</strong>
-            </span>
-          </label>
-          <label className={`export-option${format === 'pdf' ? ' is-selected' : ''}`}>
-            <input type="radio" name={`${titleId}-format`} value="pdf"
-              checked={format === 'pdf'} onChange={() => setFormat('pdf')} />
-            <span className="export-option-copy">
-              <strong>{copy.pdf}</strong>
-            </span>
-          </label>
+          {formatOptions.map(opt => (
+            <ExportRadio key={opt.value} name={`${titleId}-format`} value={opt.value}
+              checked={format === opt.value} initialFocus={opt.initialFocus}
+              label={opt.label} onSelect={() => setFormat(opt.value)} />
+          ))}
         </fieldset>
 
-        {format === 'pdf' ? (
-          <p className="export-status export-pdf-hint">
-            {import.meta.env.DEV ? copy.pdfDownloadHint : copy.pdfPrintHint}
-          </p>
-        ) : null}
+        {format === 'pdf' && <p className="export-status export-pdf-hint">{import.meta.env.DEV ? copy.pdfDownloadHint : copy.pdfPrintHint}</p>}
 
-        <fieldset
-          className="export-fieldset"
-          disabled={busy}
-        >
+        <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.stateLegend}</legend>
-          <label className={`export-option${effectiveBaseline === 'initial' ? ' is-selected' : ''}`}>
-            <input
-              type="radio"
-              name={`${titleId}-baseline`}
-              value="initial"
-              checked={effectiveBaseline === 'initial'}
-              onChange={() => setBaseline('initial')}
-            />
-            <span className="export-option-copy">
-              <strong>{copy.authorInitial}</strong>
-            </span>
-          </label>
-          <label
-            className={
-              `export-option${effectiveBaseline === 'current' ? ' is-selected' : ''}` +
-              (currentState ? '' : ' is-disabled')
-            }
-          >
-            <input
-              type="radio"
-              name={`${titleId}-baseline`}
-              value="current"
-              checked={effectiveBaseline === 'current'}
-              disabled={!currentState}
-              onChange={() => setBaseline('current')}
-            />
-            <span className="export-option-copy">
-              <strong>{copy.currentPreview}</strong>
-              {!currentState
-                ? <span className="export-option-hint">{copy.currentUnavailable}</span>
-                : staticMacroState && <span className="export-option-hint">{copy.staticMacroState}</span>}
-            </span>
-          </label>
+          <ExportRadio name={`${titleId}-baseline`} value="initial" checked={effectiveBaseline === 'initial'}
+            label={copy.authorInitial} onSelect={() => setBaseline('initial')} />
+          <ExportRadio name={`${titleId}-baseline`} value="current" checked={effectiveBaseline === 'current'}
+            disabled={!currentState} label={copy.currentPreview}
+            hint={!currentState ? copy.currentUnavailable : staticMacroState ? copy.staticMacroState : undefined}
+            onSelect={() => setBaseline('current')} />
         </fieldset>
 
         <section className="export-summary" aria-labelledby={summaryId}>
           <h3 id={summaryId}>{copy.summaryLegend}</h3>
           <dl className="export-summary-list">
-            <div className="export-summary-row">
-              <dt>{copy.summaryParameters}</dt>
-              <dd>{parameterSummary}</dd>
-            </div>
-            <div className="export-summary-row">
-              <dt>{copy.summaryImages}</dt>
-              <dd>{imageSummary}</dd>
-            </div>
+            <div className="export-summary-row"><dt>{copy.summaryParameters}</dt><dd>{parameterSummary}</dd></div>
+            <div className="export-summary-row"><dt>{copy.summaryImages}</dt><dd>{imageSummary}</dd></div>
           </dl>
         </section>
 
-        {resolvedImages.references.length > 0 || imageAssets.length > 0 ? (
+        {(resolvedImages.references.length > 0 || imageAssets.length > 0) && (
           <ImageAssetsPanel assets={imageAssets} references={resolvedImages.references}
             busy={busy || imageBusy} error={imageError} storageError={imageStorageError}
             onFiles={onImageFiles} onRemove={onRemoveImage} allowInsert={false} />
-        ) : null}
+        )}
 
-        {compileProblem ? (
-          <p className="export-status is-error" role="alert">{compileProblem}</p>
-        ) : null}
-        {assetsState === 'loading' ? (
-          <p className="export-status" role="status">{copy.assetsLoading}</p>
-        ) : null}
-        {assetsState === 'error' ? (
-          <p className="export-status is-error" role="alert">
-            {copy.assetsFailed(assetsError ?? '')}
-          </p>
-        ) : null}
-        {buildError ? (
-          <p className="export-status is-error" role="alert">
-            {copy.buildFailed(buildError)}
-          </p>
-        ) : null}
+        {compileProblem && <p className="export-status is-error" role="alert">{compileProblem}</p>}
+        {assets.status === 'loading' && <p className="export-status" role="status">{copy.assetsLoading}</p>}
+        {assets.status === 'error' && <p className="export-status is-error" role="alert">{copy.assetsFailed(assets.error)}</p>}
+        {buildError && <p className="export-status is-error" role="alert">{copy.buildFailed(buildError)}</p>}
       </div>
 
       <footer className="export-dialog-actions">
         <div className="export-secondary-actions">
-          <button
-            type="button"
-            className="button button-quiet export-markdown"
-            onClick={handleMarkdown}
-            disabled={busy}
-          >
+          <button type="button" className="button button-quiet export-markdown" onClick={handleMarkdown} disabled={busy}>
             {copy.exportMarkdown}
           </button>
-          <button
-            type="button"
-            className="button button-quiet export-state"
-            onClick={handleState}
+          <button type="button" className="button button-quiet export-state" onClick={handleState}
             disabled={busy || !compiledDocument || !currentState || !packageVersion}
-            title={currentState ? copy.exportStateHint : copy.exportStateUnavailable}
-          >
+            title={currentState ? copy.exportStateHint : copy.exportStateUnavailable}>
             {copy.exportState}
           </button>
         </div>
         <div className="export-action-group">
-          <button type="button" className="button button-secondary" onClick={requestClose}>
-            {copy.cancel}
-          </button>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={handleExport}
-            disabled={htmlDisabled}
-          >
+          <button type="button" className="button button-secondary" onClick={requestClose}>{copy.cancel}</button>
+          <button type="button" className="button button-primary" onClick={handleExport} disabled={htmlDisabled}>
             {busy ? copy.preparing : format === 'pdf' ? (import.meta.env.DEV ? copy.exportPdf : copy.printPdf) : copy.exportHtml}
           </button>
         </div>

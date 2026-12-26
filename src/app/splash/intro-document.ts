@@ -1,7 +1,6 @@
 /**
  * The document the intro types and renders. Each block is one beat of the
- * reveal, and each drive is one control the intro moves once the document is
- * complete, so the preview reacts while the source stays still.
+ * reveal, and each drive moves one control once the document is complete.
  */
 
 export interface IntroDrive {
@@ -30,8 +29,7 @@ const BLOCKS = [
   '# Reactive MD',
   '<slider bind="pages" label="Pages" initial="0" max="10">',
   '<toggle bind="zh" label="中文">',
-  '<progress label="Progress" value="{{ pages * 10 }}">\n'
-    + '{{ zh ? "已读" : "Pages read" }} {{ pages }} / 10',
+  '<progress label="Progress" value="{{ pages * 10 }}">\n{{ zh ? "已读" : "Pages read" }} {{ pages }} / 10',
 ];
 
 const DRIVES: readonly IntroDrive[] = [
@@ -39,25 +37,25 @@ const DRIVES: readonly IntroDrive[] = [
   { parameter: 'zh', from: false, to: true, start: 0.66, end: 0.82, block: 2 },
 ];
 
-function build(): IntroDocument {
-  const source = BLOCKS.join('\n\n');
-  const blockEnds: number[] = [];
-  const blockLines: { from: number; to: number }[] = [];
-  let offset = 0;
-  let line = 0;
-  BLOCKS.forEach((block, index) => {
-    if (index > 0) {
-      offset += 2;
-      line += 2;
-    }
-    const from = line;
-    const height = block.split('\n').length;
-    offset += block.length;
-    line += height - 1;
-    blockEnds.push(offset);
-    blockLines.push({ from, to: line });
-  });
-  return { source, blockEnds, blockLines, drives: DRIVES };
-}
+const blockEnds: number[] = [];
+const blockLines: { from: number; to: number }[] = [];
+let offset = 0;
+let line = 0;
+BLOCKS.forEach((block, index) => {
+  if (index > 0) {
+    offset += 2;
+    line += 2;
+  }
+  const from = line;
+  offset += block.length;
+  line += block.split('\n').length - 1;
+  blockEnds.push(offset);
+  blockLines.push({ from, to: line });
+});
 
-export const INTRO_DOCUMENT: IntroDocument = build();
+export const INTRO_DOCUMENT: IntroDocument = {
+  source: BLOCKS.join('\n\n'),
+  blockEnds,
+  blockLines,
+  drives: DRIVES,
+};

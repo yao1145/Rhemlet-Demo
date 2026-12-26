@@ -34,23 +34,23 @@ function readCheckpoint(text: string | null): { clock: number; applied: Set<stri
 function readJournal(storage: LibraryStorage): Map<string, JournalEntry> {
   const entries = new Map<string, JournalEntry>();
   if (!storage.key) return entries;
-  for (let index = 0; index < (storage.length ?? 0); index += 1) {
-    const key = storage.key(index);
+  for (let i = 0; i < (storage.length ?? 0); i += 1) {
+    const key = storage.key(i);
     if (!key?.startsWith(JOURNAL_PREFIX)) continue;
     try {
       const text = storage.getItem(key);
       const entry = text ? JSON.parse(text) as JournalEntry : null;
       if (entry && Number.isSafeInteger(entry.clock) && Array.isArray(entry.change?.documents)
-        && Array.isArray(entry.change?.folders)) entries.set(key.slice(JOURNAL_PREFIX.length), entry);
-    } catch {
-      // One interrupted or corrupt journal record must not hide existing drafts.
-    }
+        && Array.isArray(entry.change?.folders)) {
+        entries.set(key.slice(JOURNAL_PREFIX.length), entry);
+      }
+    } catch { /* Ignore corrupt journal records so existing drafts stay readable. */ }
   }
   return entries;
 }
 
 function read(storage: LibraryStorage, now: number) {
-  // Read before and after enumeration so a simultaneous checkpoint cannot hide writes.
+  // Verify the checkpoint stayed unchanged across enumeration.
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const text = storage.getItem(LIBRARY_STORAGE_KEY);
     const entries = readJournal(storage);
@@ -59,7 +59,8 @@ function read(storage: LibraryStorage, now: number) {
     const loaded = parseLibraryText(text, now);
     let state: LibraryState = loaded;
     let clock = checkpoint.clock;
-    const pending = [...entries].filter(([id]) => !checkpoint.applied.has(id))
+    const pending = [...entries]
+      .filter(([id]) => !checkpoint.applied.has(id))
       .sort(([idA, a], [idB, b]) => a.clock - b.clock || idA.localeCompare(idB));
     for (const [id, entry] of pending) {
       state = applyLibraryChange(state, entry.change, id).state;
@@ -70,16 +71,13 @@ function read(storage: LibraryStorage, now: number) {
   throw new Error('The library was modified while reading its checkpoint');
 }
 
-export function loadLibrary(storage: LibraryStorage, now: number): LibraryLoadResult {
-  return read(storage, now).state;
-}
+export const loadLibrary = (storage: LibraryStorage, now: number): LibraryLoadResult => read(storage, now).state;
 
 function compact(storage: LibraryStorage, now: number) {
   const { state, clock, entries, pending } = read(storage, now);
   if (pending.length > 0) {
     const snapshot = JSON.parse(serializeLibrary(state));
-    const checkpoint = { clock, applied: [...entries.keys()] };
-    storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ ...snapshot, checkpoint }));
+    storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify({ ...snapshot, checkpoint: { clock, applied: [...entries.keys()] } }));
   }
   for (const id of entries.keys()) storage.removeItem?.(`${JOURNAL_PREFIX}${id}`);
 }
@@ -94,14 +92,12 @@ export function persistLibraryChange(
   const latest = read(storage, now);
   const merged = applyLibraryChange(latest.state, change, changeId);
   if (storage.key && storage.removeItem) {
-    // Each write has its own key. This also saves synchronously during pagehide.
-    const entry: JournalEntry = { clock: latest.clock + 1, change };
-    storage.setItem(`${JOURNAL_PREFIX}${changeId}`, JSON.stringify(entry));
+    storage.setItem(`${JOURNAL_PREFIX}${changeId}`, JSON.stringify({ clock: latest.clock + 1, change } satisfies JournalEntry));
     try {
       scheduleCompaction?.(() => {
-        try { compact(storage, now); } catch { /* The journal still holds the draft. */ }
+        try { compact(storage, now); } catch { /* Journal still holds the draft. */ }
       });
-    } catch { /* The write is durable even if a checkpoint cannot be scheduled. */ }
+    } catch { /* Write is already durable without compaction. */ }
   } else {
     storage.setItem(LIBRARY_STORAGE_KEY, serializeLibrary(merged.state));
   }
@@ -109,12 +105,8 @@ export function persistLibraryChange(
 }
 
 export function scheduleBrowserLibraryCompaction(compactLibrary: () => void): void {
-  // Only checkpoint writers need the lock. Editors append independent records.
   const locks = globalThis.navigator?.locks;
-  if (locks) {
-    void locks.request(LIBRARY_STORAGE_KEY, compactLibrary).catch(() => {});
-    return;
-  }
+  if (locks) { void locks.request(LIBRARY_STORAGE_KEY, compactLibrary).catch(() => {}); return; }
   void scheduleIndexedDbCompaction(compactLibrary).catch(() => {});
 }
 
@@ -131,7 +123,5 @@ async function scheduleIndexedDbCompaction(compactLibrary: () => void): Promise<
     throw error;
   });
   const database = await checkpointDatabase;
-  // Read/write transactions on one store serialize across tabs as well.
-  const transaction = database.transaction('checkpoint', 'readwrite');
-  transaction.objectStore('checkpoint').get(LIBRARY_STORAGE_KEY).onsuccess = compactLibrary;
+  database.transaction('checkpoint', 'readwrite').objectStore('checkpoint').get(LIBRARY_STORAGE_KEY).onsuccess = compactLibrary;
 }

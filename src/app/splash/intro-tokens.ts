@@ -10,15 +10,9 @@ export interface IntroToken {
 }
 
 const PATTERN = /\{\{[^}]*\}\}|<\/?[a-zA-Z][\w-]*|(?<=\s)[\w-]+=|"[^"]*"|\*\*|^#{1,6}\s/g;
-
-function kindOf(text: string): IntroTokenKind {
-  if (text.startsWith('{{')) return 'expr';
-  if (text.startsWith('<')) return 'tag';
-  if (text.startsWith('"')) return 'string';
-  if (text.startsWith('**')) return 'strong';
-  if (text.startsWith('#')) return 'marker';
-  return 'attr';
-}
+const PREFIX_KINDS: readonly [string, IntroTokenKind][] = [
+  ['{{', 'expr'], ['<', 'tag'], ['"', 'string'], ['**', 'strong'], ['#', 'marker'],
+];
 
 /**
  * Split one source line into coloured tokens. Unfinished syntax stays plain,
@@ -28,19 +22,18 @@ export function tokenizeIntroLine(line: string): IntroToken[] {
   const tokens: IntroToken[] = [];
   let index = 0;
   let strong = false;
-  PATTERN.lastIndex = 0;
-  let match = PATTERN.exec(line);
-  while (match) {
-    if (match.index > index) tokens.push({ kind: 'text', text: line.slice(index, match.index), strong });
+  for (const match of line.matchAll(PATTERN)) {
+    const start = match.index!;
+    if (start > index) tokens.push({ kind: 'text', text: line.slice(index, start), strong });
     const text = match[0];
     if (text === '**') {
       tokens.push({ kind: 'strong', text });
       strong = !strong;
     } else {
-      tokens.push({ kind: kindOf(text), text, strong });
+      const kind = PREFIX_KINDS.find(([prefix]) => text.startsWith(prefix))?.[1] ?? 'attr';
+      tokens.push({ kind, text, strong });
     }
-    index = match.index + text.length;
-    match = PATTERN.exec(line);
+    index = start + text.length;
   }
   if (index < line.length) tokens.push({ kind: 'text', text: line.slice(index), strong });
   return tokens;

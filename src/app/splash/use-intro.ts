@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  INTRO_DURATIONS,
-  INTRO_READY_TIMEOUT_MS,
-  nextPhase,
-  type IntroPhase,
-} from './intro-timeline';
+import { INTRO_DURATIONS, INTRO_READY_TIMEOUT_MS, nextPhase, type IntroPhase } from './intro-timeline';
 
-/** The playground underneath has rendered its first complete document, or cannot render it. */
 const APP_READY_SELECTOR = [
   '.workbench .local-document:not([data-rmd-progressive="pending"])',
   '.workbench .preview-error',
@@ -28,16 +22,14 @@ export function useIntroTimeline(): IntroTimeline {
   const [phase, setPhase] = useState<IntroPhase>('boot');
   const [progress, setProgress] = useState(0);
   const [ready, setReady] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   // Credit time already spent on the static wordmark.
   const [bootDuration] = useState(() => Math.max(0, INTRO_DURATIONS.boot - performance.now()));
   const readyRef = useRef(false);
-
-  const [skipping, setSkipping] = useState(false);
   const skip = useCallback(() => setSkipping(true), []);
 
   useEffect(() => {
-    // The intro covers the page, so the page stays locked while it plays: a
-    // scrollbar appearing underneath would shift the fixed overlay.
+    // Lock page scroll state while the overlay covers the viewport.
     document.documentElement.dataset.intro = phase === 'done' ? 'off' : 'on';
   }, [phase]);
 
@@ -64,10 +56,8 @@ export function useIntroTimeline(): IntroTimeline {
     const start = performance.now();
     const step = (now: number) => {
       const elapsed = now - start;
-      // The document stays on screen until the playground can take over.
       const waiting = phase === 'react' && !readyRef.current && elapsed < duration + INTRO_READY_TIMEOUT_MS;
       if (elapsed >= duration && !waiting) {
-        // The next phase starts from its own beginning.
         setProgress(0);
         setPhase(nextPhase(phase));
         return;

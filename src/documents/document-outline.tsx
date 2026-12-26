@@ -12,6 +12,41 @@ export type SidebarTab = 'documents' | 'outline' | 'devtools';
 /** Matches --motion-base, the length of the drawer's closing animation. */
 const DRAWER_LEAVE_MS = 220;
 
+export function OutlineTree({ items, active, collapsed, disabled, onToggle, onNavigate }: {
+  items: readonly OutlineHeading[];
+  active: string | null;
+  collapsed: ReadonlySet<string>;
+  disabled?: boolean;
+  onToggle(key: string): void;
+  onNavigate(heading: OutlineHeading): void;
+}) {
+  const { outline } = useCopy();
+  const branch = (nodes: readonly OutlineHeading[]): ReactNode => (
+    <ul className="outline-list">{nodes.map(heading => {
+      const expanded = !collapsed.has(heading.key);
+      const title = heading.title || outline.untitled;
+      const hasChildren = heading.children.length > 0;
+      const hasActiveChild = flattenOutline(heading.children).some(item => item.key === active);
+      return <li key={heading.key}>
+        <div className={`outline-row${active === heading.key ? ' is-active' : ''}${hasActiveChild ? ' has-active-child' : ''}`}>
+          {hasChildren ? <button type="button" className="outline-disclosure" aria-expanded={expanded}
+            aria-label={expanded ? outline.collapse(title) : outline.expand(title)}
+            onClick={() => onToggle(heading.key)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d={expanded ? 'm3 6 5 5 5-5' : 'm6 3 5 5-5 5'} />
+            </svg>
+          </button> : <span className="outline-leaf" aria-hidden="true" />}
+          <button type="button" className="outline-link" title={title} disabled={disabled}
+            aria-current={active === heading.key ? 'location' : undefined}
+            onClick={() => onNavigate(heading)}>{title}</button>
+        </div>
+        {hasChildren && <div hidden={!expanded}>{branch(heading.children)}</div>}
+      </li>;
+    })}</ul>
+  );
+  return items.length ? branch(items) : <p className="outline-empty">{outline.empty}</p>;
+}
+
 export interface OutlineWorkspaceProps {
   document: LocalDocument | null;
   source: string;
@@ -23,7 +58,6 @@ export interface OutlineWorkspaceProps {
   editorMounted: boolean;
   sidebarOpen: boolean;
   onSidebarOpenChange(open: boolean): void;
-  /** Sidebar title, status and toggle shown above the tabs while open. */
   sidebarHeader?: ReactNode;
   sidebarTab: SidebarTab;
   onSidebarTabChange(tab: SidebarTab): void;
@@ -33,30 +67,13 @@ export interface OutlineWorkspaceProps {
 }
 
 export function OutlineWorkspace({
-  document,
-  source,
-  documentKey,
-  mode,
-  selectionStart,
-  onRevealSource,
-  editor,
-  editorMounted,
-  sidebarOpen,
-  onSidebarOpenChange,
-  sidebarHeader,
-  sidebarTab,
-  onSidebarTabChange,
-  documentsPanel,
-  devtoolsPanel,
-  children,
+  document, source, documentKey, mode, selectionStart, onRevealSource, editor, editorMounted,
+  sidebarOpen, onSidebarOpenChange, sidebarHeader, sidebarTab, onSidebarTabChange,
+  documentsPanel, devtoolsPanel, children,
 }: OutlineWorkspaceProps) {
-  const copy = useCopy();
-  const outlineCopy = copy.outline;
-  const sidebarCopy = copy.sidebar;
+  const { outline: outlineCopy, sidebar: sidebarCopy } = useCopy();
   const root = useRef<HTMLDivElement>(null);
   const outlineScroll = useScrollContainer<HTMLElement>();
-  // Do not build or reconcile a hidden tree on every preview revision.
-  // Keep collapsed/active state in this workspace when changing tabs.
   const outlineDocument = sidebarTab === 'outline' ? document : null;
   const headings = useMemo(() => documentOutline(outlineDocument), [outlineDocument]);
   const flat = useMemo(() => flattenOutline(headings), [headings]);
@@ -65,8 +82,6 @@ export function OutlineWorkspace({
   const current = document?.source === source;
   const outlineVisible = sidebarOpen && sidebarTab === 'outline';
 
-  // The sidebar animates out before it leaves the DOM, so closing is not a hard
-  // cut. Reduced motion keeps the original instant close.
   const [leaving, setLeaving] = useState(false);
   const [wasOpen, setWasOpen] = useState(sidebarOpen);
   if (wasOpen !== sidebarOpen) {
@@ -83,34 +98,37 @@ export function OutlineWorkspace({
 
   useEffect(() => { setCollapsed(new Set()); setActive(null); }, [documentKey]);
 
-  function previewHeadings(): Map<string, HTMLElement> {
+  const editorHasFocus = () => Boolean(editor.current?.getEditorElement()?.contains(window.document.activeElement));
+
+  const previewHeadings = () => {
     const article = root.current?.querySelector('.preview-stage > .local-document');
-    const elements = Array.from(article?.querySelectorAll<HTMLElement>('[data-rmd-source-type="heading"][data-rmd-source-node]') ?? [])
-      .filter(element => element.closest('.local-document') === article);
-    return new Map(elements.map(element => [element.dataset.rmdSourceNode!, element]));
-  }
+    return new Map(
+      Array.from(article?.querySelectorAll<HTMLElement>('[data-rmd-source-type="heading"][data-rmd-source-node]') ?? [])
+        .filter(el => el.closest('.local-document') === article)
+        .map(el => [el.dataset.rmdSourceNode!, el]),
+    );
+  };
 
   useEffect(() => {
-    if (!outlineVisible || !current || mode === 'preview') return;
-    if (mode === 'split' && !editor.current?.getEditorElement()?.contains(window.document.activeElement)) return;
+    if (!outlineVisible || !current || mode === 'preview' || (mode === 'split' && !editorHasFocus())) return;
     setActive(outlineHeadingAt(flat, selectionStart ?? editor.current?.getSelection().start ?? 0)?.key ?? null);
   }, [selectionStart, outlineVisible, current, mode, flat, editor]);
 
   useEffect(() => {
-    if (!outlineVisible || !current || sidebarTab !== 'outline' || mode === 'edit') return;
+    if (!outlineVisible || !current || mode === 'edit') return;
     const preview = root.current?.querySelector('.editor-preview');
     if (!preview) return;
     let frame = 0;
     const update = () => {
       frame = 0;
-      if (mode === 'split' && editor.current?.getEditorElement()?.contains(window.document.activeElement)) return;
+      if (mode === 'split' && editorHasFocus()) return;
       const top = Math.max(0, preview.getBoundingClientRect().top) + 32;
       let next: string | null = flat[0]?.key ?? null;
       const elements = previewHeadings();
       for (const heading of flat) {
-        const element = elements.get(heading.nodeId);
-        if (!element || !element.getClientRects().length) continue;
-        if (element.getBoundingClientRect().top > top) break;
+        const el = elements.get(heading.nodeId);
+        if (!el?.getClientRects().length) continue;
+        if (el.getBoundingClientRect().top > top) break;
         next = heading.key;
       }
       setActive(next);
@@ -129,12 +147,9 @@ export function OutlineWorkspace({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [flat, mode, current, editor, editorMounted, outlineVisible, sidebarTab]);
+  }, [flat, mode, current, editor, editorMounted, outlineVisible]);
 
-  function close() {
-    onSidebarOpenChange(false);
-    window.document.getElementById('sidebar-toggle')?.focus();
-  }
+  const close = () => { onSidebarOpenChange(false); window.document.getElementById('sidebar-toggle')?.focus(); };
 
   function navigate(heading: OutlineHeading) {
     if (!current) return;
@@ -142,23 +157,18 @@ export function OutlineWorkspace({
     if (mode === 'edit') {
       onRevealSource(heading.range);
     } else {
-      // Flush deferred blocks before reading their final offsets or opening details.
       root.current?.querySelector('.preview-stage > [data-rmd-progressive]')?.dispatchEvent(new Event('rmd:reveal'));
-      const element = previewHeadings().get(heading.nodeId);
-      if (element && !element.closest('[hidden]')) {
+      const el = previewHeadings().get(heading.nodeId);
+      if (el && !el.closest('[hidden]')) {
         if (mode === 'split') onRevealSource(heading.range);
-        for (let parent = element.parentElement; parent && parent !== root.current; parent = parent.parentElement) {
-          if (parent instanceof HTMLDetailsElement) parent.open = true;
+        for (let p = el.parentElement; p && p !== root.current; p = p.parentElement) {
+          if (p instanceof HTMLDetailsElement) p.open = true;
         }
-        if (mode === 'preview') {
-          element.tabIndex = -1;
-          element.focus({ preventScroll: true });
-        }
-        const preview = element.closest<HTMLElement>('.editor-preview');
+        if (mode === 'preview') { el.tabIndex = -1; el.focus({ preventScroll: true }); }
+        const preview = el.closest<HTMLElement>('.editor-preview');
         if (preview) {
-          const margin = Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
-          preview.scrollTop += element.getBoundingClientRect().top
-            - preview.getBoundingClientRect().top - preview.clientTop - margin;
+          const margin = Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+          preview.scrollTop += el.getBoundingClientRect().top - preview.getBoundingClientRect().top - preview.clientTop - margin;
         }
       } else {
         onRevealSource(heading.range, 'edit');
@@ -167,77 +177,44 @@ export function OutlineWorkspace({
     if (window.matchMedia('(max-width: 1099px)').matches) onSidebarOpenChange(false);
   }
 
-  function branch(items: readonly OutlineHeading[]): ReactNode {
-    return <ul className="outline-list">{items.map(heading => {
-      const expanded = !collapsed.has(heading.key);
-      const title = heading.title || outlineCopy.untitled;
-      const hasActiveChild = flattenOutline(heading.children).some(item => item.key === active);
-      return <li key={heading.key}>
-        <div className={`outline-row${active === heading.key ? ' is-active' : ''}${hasActiveChild ? ' has-active-child' : ''}`}>
-          {heading.children.length ? <button type="button" className="outline-disclosure" aria-expanded={expanded}
-            aria-label={expanded ? outlineCopy.collapse(title) : outlineCopy.expand(title)}
-            onClick={() => setCollapsed(previous => {
-              const next = new Set(previous);
-              if (expanded) next.add(heading.key); else next.delete(heading.key);
-              return next;
-            })}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d={expanded ? 'm3 6 5 5 5-5' : 'm6 3 5 5-5 5'} /></svg>
-          </button> : <span className="outline-leaf" aria-hidden="true" />}
-          <button type="button" className="outline-link" title={title} disabled={!current}
-            aria-current={active === heading.key ? 'location' : undefined} onClick={() => navigate(heading)}>{title}</button>
-        </div>
-        {heading.children.length ? <div hidden={!expanded}>{branch(heading.children)}</div> : null}
-      </li>;
-    })}</ul>;
-  }
+  const toggleCollapsed = (key: string) => setCollapsed(prev => {
+    const next = new Set(prev);
+    if (!next.delete(key)) next.add(key);
+    return next;
+  });
+
+  const tabs: { id: SidebarTab; title: string; label: string; icon: ReactNode; domId?: string }[] = [
+    { id: 'documents', title: sidebarCopy.documents, label: sidebarCopy.documents, icon: <FilesIcon /> },
+    { id: 'outline', title: sidebarCopy.outline, label: sidebarCopy.outline, icon: <OutlineIcon />, domId: 'outline-toggle' },
+    { id: 'devtools', title: sidebarCopy.developerTools, label: sidebarCopy.developerToolsShort, icon: <SlidersIcon /> },
+  ];
 
   return <div ref={root} className={`workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}>
-    {open ? <button type="button" className={`sidebar-backdrop${leaving ? ' is-leaving' : ''}`} aria-label={sidebarCopy.close} onClick={close} /> : null}
+    {open && <button type="button" className={`sidebar-backdrop${leaving ? ' is-leaving' : ''}`} aria-label={sidebarCopy.close} onClick={close} />}
     <aside id="document-sidebar" className={`workspace-sidebar${leaving ? ' is-leaving' : ''}`} hidden={!open} aria-label={sidebarCopy.region}
-      onKeyDown={event => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          close();
-        }
-      }}>
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); } }}>
       {open ? sidebarHeader : null}
       <div className="sidebar-tabs-bar">
         <div className="sidebar-tabs" role="tablist" aria-label={sidebarCopy.region}>
-          <button type="button" role="tab" aria-selected={sidebarTab === 'documents'} title={sidebarCopy.documents}
-            aria-label={sidebarCopy.documents} className="sidebar-tab"
-            onClick={() => onSidebarTabChange('documents')}>
-            <FilesIcon />
-            <span className="sidebar-tab-label">{sidebarCopy.documents}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={sidebarTab === 'outline'} title={sidebarCopy.outline}
-            aria-label={sidebarCopy.outline} className="sidebar-tab" id="outline-toggle"
-            onClick={() => onSidebarTabChange('outline')}>
-            <OutlineIcon />
-            <span className="sidebar-tab-label">{sidebarCopy.outline}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={sidebarTab === 'devtools'} title={sidebarCopy.developerTools}
-            aria-label={sidebarCopy.developerTools} className="sidebar-tab"
-            onClick={() => onSidebarTabChange('devtools')}>
-            <SlidersIcon />
-            <span className="sidebar-tab-label">{sidebarCopy.developerToolsShort}</span>
-          </button>
+          {tabs.map(tab => (
+            <button key={tab.id} id={tab.domId} type="button" role="tab" aria-selected={sidebarTab === tab.id}
+              title={tab.title} aria-label={tab.title} className="sidebar-tab" onClick={() => onSidebarTabChange(tab.id)}>
+              {tab.icon}
+              <span className="sidebar-tab-label">{tab.label}</span>
+            </button>
+          ))}
         </div>
-        <button type="button" className="icon-button sidebar-close" title={sidebarCopy.close}
-          aria-label={sidebarCopy.close} onClick={close}>
+        <button type="button" className="icon-button sidebar-close" title={sidebarCopy.close} aria-label={sidebarCopy.close} onClick={close}>
           <CloseIcon />
         </button>
       </div>
-      <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'documents'}>
-        {documentsPanel}
-      </div>
+      <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'documents'}>{documentsPanel}</div>
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'outline'}>
         <nav id="document-outline" aria-label={outlineCopy.heading} className="outline-scroll" ref={outlineScroll}>
-          {headings.length ? branch(headings) : <p className="outline-empty">{outlineCopy.empty}</p>}
+          <OutlineTree items={headings} active={active} collapsed={collapsed} disabled={!current} onToggle={toggleCollapsed} onNavigate={navigate} />
         </nav>
       </div>
-      <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'devtools'}>
-        {devtoolsPanel}
-      </div>
+      <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'devtools'}>{devtoolsPanel}</div>
     </aside>
     {children}
   </div>;

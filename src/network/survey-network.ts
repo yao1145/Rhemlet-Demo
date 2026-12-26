@@ -4,7 +4,7 @@ import { isSurveyAnswer, isSurveyCounts, SURVEY_ANSWERS_PATH, SURVEY_PARTICIPANT
 
 let network: NetworkConfig | undefined;
 
-/** The local service is scoped to the Playground survey example. */
+/** Dev-only local service scoped to the Playground survey example. */
 export function getSurveyNetwork(): NetworkConfig | undefined {
   if (!import.meta.env.DEV) return undefined;
   return network ??= {

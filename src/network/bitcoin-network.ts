@@ -3,13 +3,6 @@ import { binanceTickerChannel } from '../../plugin/bitcoin/host/binance';
 
 let network: NetworkConfig | undefined;
 
-/** The Demo host grants the public Binance spot mirror to the Bitcoin
- * questionnaire example in every build; the document only names the `binance`
- * channel. */
-export function getBitcoinNetwork(): NetworkConfig {
-  return network ??= {
-    channels: {
-      binance: { subscribe: binanceTickerChannel() },
-    },
-  };
-}
+/** Grant Binance's public spot mirror channel to the Bitcoin questionnaire example. */
+export const getBitcoinNetwork = (): NetworkConfig =>
+  (network ??= { channels: { binance: { subscribe: binanceTickerChannel() } } });

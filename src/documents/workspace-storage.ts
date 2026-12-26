@@ -5,6 +5,10 @@ import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
 const SOURCE_PREFIX = 'reactive-md:local:source:';
 export const SELECTION_KEY = 'reactive-md:selection';
 export const THEME_STORAGE_KEY = 'reactive-md:theme';
+
+/** An explicit light/dark choice wins; otherwise follow the browser preference. */
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export function browserStorage(): Storage | undefined {
   try { return window.localStorage; } catch { return undefined; }
 }
@@ -13,12 +17,7 @@ export function savedItem(key: string) {
   try { return browserStorage()?.getItem(key); } catch { return undefined; }
 }
 
-export function initialLanguage(): Language {
-  return savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
-}
-
-/** An explicit light/dark choice wins; otherwise follow the browser preference. */
-export type ThemeMode = 'light' | 'dark' | 'system';
+export const initialLanguage = (): Language => savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
 
 export function initialThemeMode(): ThemeMode {
   const saved = savedItem(THEME_STORAGE_KEY);
@@ -30,19 +29,11 @@ export function initialExampleId() {
   return resolveExampleId(requested) ?? resolveExampleId(savedItem(SELECTION_KEY)) ?? DEFAULT_EXAMPLE_ID;
 }
 
-// Language-specific drafts live beside the original English draft key so
-// existing saved English sources keep loading.
-function draftKey(language: Language, id: string) {
-  return `${SOURCE_PREFIX}${language}:${id}`;
-}
-
-function legacyDraftKey(id: string) {
-  return `${SOURCE_PREFIX}${id}`;
-}
+const draftKey = (language: Language, id: string) => `${SOURCE_PREFIX}${language}:${id}`;
+const legacyDraftKey = (id: string) => `${SOURCE_PREFIX}${id}`;
 
 export function savedDraft(id: string, language: Language): string | null {
-  const current = savedItem(draftKey(language, id));
-  return current ?? (language === 'en' ? savedItem(legacyDraftKey(id)) ?? null : null);
+  return savedItem(draftKey(language, id)) ?? (language === 'en' ? savedItem(legacyDraftKey(id)) ?? null : null);
 }
 
 export function clearSavedDraft(id: string, language: Language) {
@@ -55,13 +46,10 @@ export function clearSavedDraft(id: string, language: Language) {
 
 export function writeDraft(storage: Storage, language: Language, id: string, text: string) {
   storage.setItem(draftKey(language, id), text);
-  // Mirror English drafts to the pre-localization key for older builds and
-  // for users who already have a saved source.
   if (language === 'en') storage.setItem(legacyDraftKey(id), text);
   storage.setItem(SELECTION_KEY, id);
 }
 
-// Remember which destination was open so a reload returns to the same work.
 export function writeLibraryMode(mode: LibraryMode) {
   try { browserStorage()?.setItem(LIBRARY_MODE_STORAGE_KEY, mode); } catch { /* optional storage */ }
 }

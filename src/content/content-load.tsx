@@ -2,8 +2,7 @@ import { Component, Suspense, type PropsWithChildren, type ReactNode } from 'rea
 import { useCopy } from '../ui/i18n';
 
 export function ContentLoading() {
-  const { content } = useCopy();
-  return <div className="preview-loading" role="status"><p>{content.loading}</p></div>;
+  return <div className="preview-loading" role="status"><p>{useCopy().content.loading}</p></div>;
 }
 
 export function ContentLoadError() {
@@ -16,15 +15,9 @@ export function ContentLoadError() {
 
 export class ContentLoadBoundary extends Component<PropsWithChildren<{ fallback?: ReactNode; errorFallback?: ReactNode }>> {
   state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
+  static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    const { fallback = <ContentLoading />, errorFallback = <ContentLoadError /> } = this.props;
-    return this.state.failed ? errorFallback : (
-      <Suspense fallback={fallback}>{this.props.children}</Suspense>
-    );
+    const { fallback = <ContentLoading />, errorFallback = <ContentLoadError />, children } = this.props;
+    return this.state.failed ? errorFallback : <Suspense fallback={fallback}>{children}</Suspense>;
   }
 }

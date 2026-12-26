@@ -1,17 +1,6 @@
-/* The sidebar toggle and fullscreen toggle share one floating group. It is
-   sticky inside the preview scroller so opening the sidebar never resets the
-   document scroll. The pane stays mounted in both fullscreen paths: native
-   fullscreen promotes it to the browser top layer, while the fallback class
-   pins that same pane to the viewport. */
+/* Floating preview controls and native/fallback fullscreen surfaces. */
 
-.preview-overlay-controls {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
-  width: 100%;
-  margin-bottom: -44px;
-  pointer-events: none;
-}
+.preview-overlay-controls { position: sticky; top: 8px; z-index: 5; width: 100%; margin-bottom: -44px; pointer-events: none; }
 
 .preview-overlay-actions {
   position: relative;
@@ -25,17 +14,11 @@
 }
 
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .pane-preview:hover .preview-overlay-actions,
-  .pane-preview:focus-within .preview-overlay-actions,
-  .preview-overlay-actions:focus-within {
-    opacity: 1;
-    visibility: visible;
-  }
+  .pane-preview:is(:hover, :focus-within) .preview-overlay-actions,
+  .preview-overlay-actions:focus-within { opacity: 1; visibility: visible; }
 }
 
-.preview-controls-reveal {
-  display: none;
-}
+.preview-controls-reveal { display: none; }
 
 .preview-overlay-actions > button {
   display: inline-flex;
@@ -51,48 +34,13 @@
   box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 10%, transparent);
   cursor: pointer;
   opacity: 1;
-  /* Keep the full-width action strip transparent to document interaction. */
   pointer-events: auto;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard);
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
+.preview-overlay-actions > button:hover { background: var(--surface-hover); border-color: var(--line-strong); color: var(--ink); }
+.preview-overlay-actions > button:focus-visible, .preview-controls-reveal:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-.preview-overlay-actions > button:hover {
-  background: var(--surface-hover);
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-
-.preview-overlay-actions > button:focus-visible,
-.preview-controls-reveal:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: 2px;
-}
-
-/* Fallback overlay: the pane behaves like a fullscreen surface without the
-   Fullscreen API. */
-.has-editor .editor-preview .pane-preview.is-preview-fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--paper);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  animation: preview-fullscreen-enter 240ms var(--ease-standard);
-}
-
-/* Native fullscreen: the browser provides the top layer and the dark
-   backdrop; keep the pane itself plain. */
-.has-editor .editor-preview .pane-preview:fullscreen {
+.has-editor .editor-preview .pane-preview:is(:fullscreen, .is-preview-fullscreen) {
   position: fixed;
   inset: 0;
   z-index: 90;
@@ -107,14 +55,10 @@
   border-radius: 0;
   box-shadow: none;
 }
+.has-editor .editor-preview .pane-preview.is-preview-fullscreen { animation: preview-fullscreen-enter 240ms var(--ease-standard); }
+.pane-preview::backdrop { background: rgb(10 20 40 / 62%); }
 
-.pane-preview::backdrop {
-  background: rgb(10 20 40 / 62%);
-}
-
-/* The document gets the full stage with comfortable page margins. */
-.has-editor .editor-preview .pane-preview:fullscreen .preview-stage,
-.has-editor .editor-preview .pane-preview.is-preview-fullscreen .preview-stage {
+.has-editor .editor-preview .pane-preview:is(:fullscreen, .is-preview-fullscreen) .preview-stage {
   min-height: 100%;
   max-width: none;
   margin: 0;
@@ -123,16 +67,8 @@
   border-radius: 0;
   box-shadow: none;
 }
-
-.has-editor .editor-preview .pane-preview:fullscreen .preview-stage > .local-document,
-.has-editor .editor-preview .pane-preview.is-preview-fullscreen .preview-stage > .local-document {
-  max-width: 1200px;
-  margin-inline: auto;
-}
-
-/* In fullscreen the controls stay visible and do not scroll away. */
-.has-editor .editor-preview .pane-preview:fullscreen .preview-overlay-controls,
-.has-editor .editor-preview .pane-preview.is-preview-fullscreen .preview-overlay-controls {
+.has-editor .editor-preview .pane-preview:is(:fullscreen, .is-preview-fullscreen) .preview-stage > .local-document { max-width: 1200px; margin-inline: auto; }
+.has-editor .editor-preview .pane-preview:is(:fullscreen, .is-preview-fullscreen) .preview-overlay-controls {
   position: fixed;
   top: clamp(12px, 2vw, 20px);
   right: clamp(12px, 2vw, 20px);
@@ -141,16 +77,8 @@
   margin: 0;
   padding: 0;
 }
-
-.pane-preview:fullscreen .preview-overlay-actions,
-.pane-preview.is-preview-fullscreen .preview-overlay-actions {
-  padding: 0;
-  opacity: 1;
-  visibility: visible;
-}
-
-.has-editor .editor-preview .pane-preview:fullscreen .preview-overlay-actions > button,
-.has-editor .editor-preview .pane-preview.is-preview-fullscreen .preview-overlay-actions > button {
+.pane-preview:is(:fullscreen, .is-preview-fullscreen) .preview-overlay-actions { padding: 0; opacity: 1; visibility: visible; }
+.has-editor .editor-preview .pane-preview:is(:fullscreen, .is-preview-fullscreen) .preview-overlay-actions > button {
   width: 40px;
   height: 40px;
   background: var(--surface);
@@ -158,13 +86,10 @@
   box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
-/* On phones, only the blank corner target changes visibility. Hover and
-   focus inside the document must not leave the actions stuck open. */
 @media (max-width: 760px), (hover: none), (pointer: coarse) {
   .preview-controls-reveal {
     position: absolute;
-    top: 0;
-    right: 0;
+    inset: 0 0 auto auto;
     display: block;
     width: 104px;
     height: 60px;
@@ -177,41 +102,16 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-
-  .pane-preview .preview-overlay-controls .preview-overlay-actions {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .pane-preview .preview-overlay-controls[data-open="true"] .preview-overlay-actions {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: none;
-  }
-
-  /* Empty space around the two buttons still reaches the corner target. */
-  .pane-preview .preview-overlay-controls[data-open="true"] .preview-overlay-actions > button {
-    pointer-events: auto;
-  }
-
-  .pane-preview .preview-overlay-controls[data-open="false"] .preview-overlay-actions > button {
-    pointer-events: none;
-  }
+  .pane-preview .preview-overlay-controls .preview-overlay-actions,
+  .pane-preview .preview-overlay-controls[data-open="false"] .preview-overlay-actions > button { pointer-events: none; }
+  .pane-preview .preview-overlay-controls .preview-overlay-actions { opacity: 0; visibility: hidden; }
+  .pane-preview .preview-overlay-controls[data-open="true"] .preview-overlay-actions { opacity: 1; visibility: visible; pointer-events: none; }
+  .pane-preview .preview-overlay-controls[data-open="true"] .preview-overlay-actions > button { pointer-events: auto; }
 }
 
-@keyframes preview-fullscreen-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+@keyframes preview-fullscreen-enter { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .preview-overlay-actions,
-  .preview-overlay-actions > button {
-    transition: none;
-  }
-
-  .has-editor .editor-preview .pane-preview.is-preview-fullscreen {
-    animation: none;
-  }
+  .preview-overlay-actions, .preview-overlay-actions > button { transition: none; }
+  .has-editor .editor-preview .pane-preview.is-preview-fullscreen { animation: none; }
 }

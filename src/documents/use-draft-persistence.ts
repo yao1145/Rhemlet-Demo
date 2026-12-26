@@ -37,22 +37,12 @@ export function useDraftPersistence(
     if (libraryMode !== 'example' || source === null) return;
     pendingSourceWrite.current = { exampleId: selectedExample, source, language };
     if (sourceWriteTimer.current !== null) clearTimeout(sourceWriteTimer.current);
-    sourceWriteTimer.current = setTimeout(() => {
-      sourceWriteTimer.current = null;
-      flushSourceWrite();
-    }, SOURCE_WRITE_DELAY);
+    sourceWriteTimer.current = setTimeout(() => { sourceWriteTimer.current = null; flushSourceWrite(); }, SOURCE_WRITE_DELAY);
   }, [libraryMode, language, selectedExample, source, flushSourceWrite]);
 
   useEffect(() => {
-    // Leaving the page must keep both the example draft and the personal
-    // library up to date, whichever destination is open.
-    const flush = () => {
-      flushSourceWrite();
-      library.flush();
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
+    const flush = () => { flushSourceWrite(); library.flush(); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {

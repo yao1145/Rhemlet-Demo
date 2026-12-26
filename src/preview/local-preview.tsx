@@ -20,10 +20,7 @@ interface LocalPreviewProps {
   session: PreviewStateSession;
   /** Stable document identity used to scope saved component progress. */
   stateId: string;
-  /**
-   * Trusted mount grants for a precompiled document. They can only narrow the
-   * permissions recorded at compile time; omitting them keeps the CSS default.
-   */
+  /** Trusted mount grants; can only narrow compile-time permissions. */
   capabilityGrants?: LocalHtmlOptions;
   authorScriptPaused?: boolean;
   recoverRenderErrors?: boolean;
@@ -45,20 +42,19 @@ export function PreviewSourceFallback({ source }: { source: string }) {
 
 const ReadyDocument = memo(PreparedDocumentView);
 const DEFAULT_IMAGE_POLICY = imagePolicy({});
+const PROGRESSIVE_COMPONENTS = new Set(['chart', 'plot', 'diagram', 'data-table']);
 
-// Start decoding bundled fonts in parallel with the first React commit.
-// Waiting for offscreen formula layout can force a second style/layout pass.
-// Never block the preview or fetch a font by a document-supplied URL.
+// Decode bundled KaTeX fonts in parallel with the first commit for large math documents.
 function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
   let logicalBlocks = 0;
   for (const node of doc.nodes) {
     logicalBlocks += node.type === 'htmlIsland' ? (node.islandMeta?.blockCount ?? 1) : 1;
     if (logicalBlocks >= 200) break;
   }
-  if (logicalBlocks < 200) return;
   const fonts = window.document.fonts;
-  if (!fonts || typeof fonts.forEach !== 'function') return;
-  let display = false, delimiters = false;
+  if (logicalBlocks < 200 || !fonts || typeof fonts.forEach !== 'function') return;
+  let display = false;
+  let delimiters = false;
   for (const node of doc.nodes) {
     if (node.type !== 'math') continue;
     display = true;
@@ -72,38 +68,43 @@ function prepareDisplayMathFonts(doc: LocalCompiledDocument) {
     if (face.status !== 'unloaded' || face.weight !== '400') return;
     if (face.family === 'KaTeX_Main' || face.family === 'KaTeX_Math'
       || (delimiters && /^KaTeX_Size[1-4]$/.test(face.family))) {
-      void face.load().catch(() => { /* Use the normal browser fallback. */ });
+      void face.load().catch(() => {});
     }
   });
 }
 
-export const LocalPreview = memo(function LocalPreview({ startupFallback, workerFallback = false, onPreviewCommit, document, session, stateId, capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images, network, colorScheme, readerHost = preparedHost, classicView:ClassicView, onSourceNavigate, includeSourceLocations }: LocalPreviewProps) {
-  // With no Worker the first render already runs in the main-thread compile
-  // turn. For prose and simple leaf controls a second pass costs more than it
-  // saves. Keep expensive nested projections interruptible on either route.
-  const progressive = useMemo(() => !workerFallback || document.nodes.some(root =>
-    root.type === 'component' && ((root.children?.length ?? 0) > 1
-      || root.name === 'chart' || root.name === 'plot' || root.name === 'diagram' || root.name === 'data-table')),
-  [workerFallback, document]);
+interface PreviewInstance {
+  document: LocalCompiledDocument;
+  runtime: LocalRuntime;
+  started: number;
+  prepared: PreparedWorkerDocument | null;
+  session: PreviewStateSession;
+}
+
+export const LocalPreview = memo(function LocalPreview({
+  startupFallback, workerFallback = false, onPreviewCommit, document, session, stateId,
+  capabilityGrants, authorScriptPaused, recoverRenderErrors, onDiagnostics, images,
+  network, colorScheme, readerHost = preparedHost, classicView: ClassicView,
+  onSourceNavigate, includeSourceLocations,
+}: LocalPreviewProps) {
+  const progressive = useMemo(
+    () => !workerFallback || document.nodes.some(root =>
+      root.type === 'component' && ((root.children?.length ?? 0) > 1 || PROGRESSIVE_COMPONENTS.has(root.name ?? ''))),
+    [workerFallback, document],
+  );
   const language = useLanguage();
   const copy = useCopy();
   const imageProps = useMemo(
-    () => (images.length === 0 ? DEFAULT_IMAGE_POLICY : imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl])))),
+    () => images.length === 0 ? DEFAULT_IMAGE_POLICY : imagePolicy(Object.fromEntries(images.map(a => [a.url, a.dataUrl]))),
     [images],
   );
-  const [instance, setInstance] = useState<{
-    document: LocalCompiledDocument;
-    runtime: LocalRuntime;
-    started: number;
-    prepared: PreparedWorkerDocument | null;
-    session: PreviewStateSession;
-  } | null>(null);
+  const [instance, setInstance] = useState<PreviewInstance | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [retryGeneration, setRetryGeneration] = useState(0);
   const [viewLoadFailed, setViewLoadFailed] = useState(false);
   const reportRef = useRef(onDiagnostics);
   reportRef.current = onDiagnostics;
-  const activeRef = useRef<{session:PreviewStateSession; lease:ReturnType<PreviewStateSession['open']>} | null>(null);
+  const activeRef = useRef<{ session: PreviewStateSession; lease: ReturnType<PreviewStateSession['open']> } | null>(null);
 
   useLayoutEffect(() => () => {
     const active = activeRef.current;
@@ -116,94 +117,83 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
   useLayoutEffect(() => {
     let live = true;
     const started = performance.now();
-    const failed = (error:unknown) => {
+    const reportFailure = (load: boolean) => (error: unknown) => {
       if (!live) return;
-      setViewLoadFailed(false);
-      setInitError(error instanceof Error ? error.message : String(error));
+      setViewLoadFailed(load);
+      setInitError(load ? null : error instanceof Error ? error.message : String(error));
       reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
     };
-    const loadFailed = (error:unknown) => {
-      if (!live) return;
-      setInitError(null);
-      setViewLoadFailed(true);
-      reportRef.current([unexpectedDiagnostic(error, copy.status.unexpectedError)]);
-    };
-    const publish = (prepared:PreparedWorkerDocument | null) => {
+    const publish = (prepared: PreparedWorkerDocument | null) => {
       if (!live) return;
       try {
-      let active = activeRef.current;
-      if (!active || active.session !== session || !active.lease.update(document)) {
-        // The replacement runtime reads stored progress while it is created;
-        // write any coalesced save first so it does not restore stale state.
-        active?.lease.runtime.services?.state.flush();
-        // Component progress is restored only while creating a runtime; later
-        // document updates keep the existing registry.
-        const lease = session.open(
-          document,
-          hasSavableComponents(document)
-            ? {
-                documentId: stateId,
-                componentStateStorage: createSavedComponentStateStorage(stateId),
-                componentStateWriteDelayMs: COMPONENT_STATE_WRITE_DELAY,
-              }
-            : {},
-        );
-        const previous = active;
-        active = {session,lease};
-        activeRef.current = active;
-        previous?.lease.release();
-        prepareDisplayMathFonts(document);
+        let active = activeRef.current;
+        if (!active || active.session !== session || !active.lease.update(document)) {
+          // Flush coalesced saves before the replacement runtime reads stored progress.
+          active?.lease.runtime.services?.state.flush();
+          const lease = session.open(
+            document,
+            hasSavableComponents(document) ? {
+              documentId: stateId,
+              componentStateStorage: createSavedComponentStateStorage(stateId),
+              componentStateWriteDelayMs: COMPONENT_STATE_WRITE_DELAY,
+            } : {},
+          );
+          const previous = active;
+          active = { session, lease };
+          activeRef.current = active;
+          previous?.lease.release();
+          prepareDisplayMathFonts(document);
+        }
+        setInstance({ document, runtime: active.lease.runtime, session, started, prepared });
+        setInitError(null);
+        setViewLoadFailed(false);
+      } catch (error) {
+        reportFailure(false)(error);
       }
-      setInstance({ document, runtime: active.lease.runtime, session, started, prepared });
-      setInitError(null); setViewLoadFailed(false);
-      } catch (error) { failed(error); }
     };
     try {
       const result = ClassicView ? null : prepareWorkerDocument(document, readerHost);
-      if (result instanceof Promise) void result.then(publish, loadFailed);
+      if (result instanceof Promise) void result.then(publish, reportFailure(true));
       else publish(result);
-    } catch (error) { loadFailed(error); }
+    } catch (error) {
+      reportFailure(true)(error);
+    }
     return () => { live = false; };
   }, [document, session, stateId, copy.status.unexpectedError, readerHost, ClassicView, retryGeneration]);
 
   useLayoutEffect(() => {
     if (instance?.document !== document || instance.session !== session) return;
     notifyLocalRuntime(instance.runtime);
-    // Runtime setup through the first React commit, excluding deferred roots and paint.
     if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
       window.__rmdPreviewProbe?.('committed', document.source, performance.now() - instance.started);
     }
     onPreviewCommit?.(document, Math.round(performance.now() - instance.started));
   }, [instance, document, session, onPreviewCommit]);
 
-  // Coalesced game saves stop with the page; flush the newest snapshot before
-  // the browser discards it.
   useEffect(() => flushComponentStateOnPageHide({
     flush: () => activeRef.current?.lease.runtime.services?.state.flush(),
   }), []);
 
-  // In split view the old preview remains visible while the Worker compiles.
-  // Keep the element tree and its range markers intact, but never select a
-  // location unless both the host and this committed view have caught up.
+  // Only select a source range once both host and committed preview match `document`.
   const navigation = useRef({ instance, onSourceNavigate });
   useLayoutEffect(() => {
     navigation.current = { instance, onSourceNavigate: instance?.document === document ? onSourceNavigate : undefined };
   }, [instance, document, onSourceNavigate]);
   const navigateToSource = useCallback((target: LocalSourceTarget) => {
-    const { instance, onSourceNavigate } = navigation.current;
-    if (!onSourceNavigate) return;
-    if (target.nodeType === 'heading' && instance?.document.macroConfigKey) {
-      const pending = [...instance.document.nodes];
+    const nav = navigation.current;
+    if (!nav.onSourceNavigate) return;
+    if (target.nodeType === 'heading' && nav.instance?.document.macroConfigKey) {
+      const pending = [...nav.instance.document.nodes];
       while (pending.length) {
         const node = pending.pop()!;
         if (node.id === target.nodeId) {
-          onSourceNavigate({ ...target, range: node.macroUseRange ?? target.range });
+          nav.onSourceNavigate({ ...target, range: node.macroUseRange ?? target.range });
           return;
         }
         if (node.children) pending.push(...node.children);
       }
     }
-    onSourceNavigate(target);
+    nav.onSourceNavigate(target);
   }, []);
 
   if (initError) {
@@ -214,18 +204,22 @@ export const LocalPreview = memo(function LocalPreview({ startupFallback, worker
     </div>;
   }
   const retry = viewLoadFailed ? <div className="preview-error" role="alert">
-    <p>{copy.preview.viewLoadFailure}</p><button type="button" onClick={() => {
-      setViewLoadFailed(false); setRetryGeneration(n => n + 1);
-    }}>{copy.preview.retryView}</button>
+    <p>{copy.preview.viewLoadFailure}</p>
+    <button type="button" onClick={() => { setViewLoadFailed(false); setRetryGeneration(n => n + 1); }}>
+      {copy.preview.retryView}
+    </button>
   </div> : null;
   if (!instance || instance.session !== session) {
     if (retry) return <>{retry}{startupFallback}</>;
     return startupFallback ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
   }
-  const common = { progressive, network, ...imageProps, inlineImageBlobs: true, runtime:instance.runtime, colorScheme,
-    capabilityGrants, authorScriptPaused:Boolean(instance.document.capabilities?.scripts.length && (authorScriptPaused || instance.document !== document)),
-    recoverRenderErrors, onDiagnostics, locale:language,
-    onSourceNavigate:onSourceNavigate || includeSourceLocations ? navigateToSource : undefined };
+  const common = {
+    progressive, network, ...imageProps, inlineImageBlobs: true, runtime: instance.runtime, colorScheme,
+    capabilityGrants,
+    authorScriptPaused: Boolean(instance.document.capabilities?.scripts.length && (authorScriptPaused || instance.document !== document)),
+    recoverRenderErrors, onDiagnostics, locale: language,
+    onSourceNavigate: onSourceNavigate || includeSourceLocations ? navigateToSource : undefined,
+  };
   const article = ClassicView
     ? <ClassicView {...common} document={instance.document} reactConfig={readerHost.reactConfig} />
     : instance.prepared ? <ReadyDocument {...common} prepared={instance.prepared} /> : startupFallback ?? null;

@@ -1,9 +1,4 @@
-import type {
-  ChannelValidator,
-  Json,
-  SubscribeAdapter,
-  SubscribeAdapterContext,
-} from 'reactive-md/runtime';
+import type { ChannelValidator, Json, SubscribeAdapter, SubscribeAdapterContext } from 'reactive-md/runtime';
 import { isBitcoinQuote, type BitcoinQuote } from '../src/quote';
 
 const TICKER_EVENT = '24hrTicker';
@@ -21,17 +16,13 @@ export interface BinanceTickerOptions {
 
 function normalizeSymbol(value: string): string {
   const symbol = value.trim().toLowerCase();
-  if (!/^[a-z0-9]{5,32}$/.test(symbol)) {
-    throw new TypeError('A Binance symbol must be 5–32 lowercase letters or digits.');
-  }
+  if (!/^[a-z0-9]{5,32}$/.test(symbol)) throw new TypeError('A Binance symbol must be 5–32 lowercase letters or digits.');
   return symbol;
 }
 
 function normalizeEndpoint(value: string): string {
   const url = new URL(value);
-  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') {
-    throw new TypeError('The Binance endpoint must use ws: or wss:.');
-  }
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new TypeError('The Binance endpoint must use ws: or wss:.');
   return url.toString().replace(/\/$/, '');
 }
 
@@ -47,186 +38,94 @@ function numberField(record: { readonly [key: string]: unknown }, key: string): 
 export function parseBinanceTicker(raw: unknown, symbol: string): BitcoinQuote | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const record = raw as { readonly [key: string]: unknown };
-  if (record.e !== TICKER_EVENT) return null;
-  if (typeof record.s !== 'string' || record.s.toUpperCase() !== symbol.toUpperCase()) return null;
+  if (record.e !== TICKER_EVENT || typeof record.s !== 'string' || record.s.toUpperCase() !== symbol.toUpperCase()) return null;
 
-  const price = numberField(record, 'c');
-  const high = numberField(record, 'h');
-  const low = numberField(record, 'l');
-  const quoteVolume = numberField(record, 'q');
-  const eventTime = numberField(record, 'E');
-  const reportedPercent = numberField(record, 'P');
-  const open = numberField(record, 'o');
-  const changePercent = reportedPercent ?? (
-    open !== null && open > 0 && price !== null ? ((price - open) / open) * 100 : null
-  );
-  if (price === null || high === null || low === null
-    || quoteVolume === null || eventTime === null || changePercent === null) {
-    return null;
-  }
+  const [price, high, low, quoteVolume, eventTime, reportedPercent, open] =
+    ['c', 'h', 'l', 'q', 'E', 'P', 'o'].map(key => numberField(record, key));
+  const changePercent = reportedPercent ?? (open !== null && open > 0 && price !== null ? ((price - open) / open) * 100 : null);
+  if (price === null || high === null || low === null || quoteVolume === null || eventTime === null || changePercent === null) return null;
 
-  const quote: BitcoinQuote = {
-    symbol: record.s,
-    price,
-    changePercent,
-    high,
-    low,
-    quoteVolume,
-    eventTime,
-  };
+  const quote: BitcoinQuote = { symbol: record.s, price, changePercent, high, low, quoteVolume, eventTime };
   return isBitcoinQuote(quote) ? quote : null;
 }
 
-const validate: ChannelValidator<Json> = value => isBitcoinQuote(value)
-  ? true
-  : 'Binance 行情消息格式无效。';
+const validate: ChannelValidator<Json> = value => isBitcoinQuote(value) ? true : 'Binance 行情消息格式无效。';
+const retryDelay = (attempt: number) => Math.min(INITIAL_RETRY_MS * 2 ** Math.max(0, attempt - 1), MAX_RETRY_MS);
 
-function retryDelay(attempt: number): number {
-  return Math.min(INITIAL_RETRY_MS * 2 ** Math.max(0, attempt - 1), MAX_RETRY_MS);
-}
-
-function openTickerStream(
-  url: string,
-  symbol: string,
-  context: SubscribeAdapterContext,
-): () => void {
+function openTickerStream(url: string, symbol: string, context: SubscribeAdapterContext): () => void {
   let socket: WebSocket | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let connectTimer: ReturnType<typeof setTimeout> | null = null;
-  let attempts = 0;
-  let disposed = false;
-  let failureReported = false;
+  let attempts = 0, disposed = false, failureReported = false;
 
-  context.status('connecting');
-
-  const clearRetry = (): void => {
-    if (retry === null) return;
-    clearTimeout(retry);
-    retry = null;
-  };
-
-  const clearConnectTimer = (): void => {
-    if (connectTimer === null) return;
-    clearTimeout(connectTimer);
-    connectTimer = null;
-  };
-
-  const reportFailure = (): void => {
+  const clear = (timer: ReturnType<typeof setTimeout> | null): null => { if (timer !== null) clearTimeout(timer); return null; };
+  const reportFailure = () => {
     if (failureReported) return;
     failureReported = true;
-    context.error({
-      code: 'transport',
-      message: '与 Binance 的行情连接中断，正在重试。',
-    });
+    context.error({ code: 'transport', message: '与 Binance 的行情连接中断，正在重试。' });
   };
-
-  const schedule = (): void => {
+  const detach = (current: WebSocket) => {
+    current.onopen = current.onmessage = current.onerror = current.onclose = null;
+    try { current.close(); } catch { /* Socket may already be closed. */ }
+  };
+  const schedule = () => {
     if (disposed || context.signal.aborted) return;
     attempts += 1;
     context.status('connecting');
-    clearRetry();
+    retry = clear(retry);
     retry = setTimeout(connect, retryDelay(attempts));
   };
-
-  const detach = (current: WebSocket): void => {
-    current.onopen = null;
-    current.onmessage = null;
-    current.onerror = null;
-    current.onclose = null;
-    try {
-      current.close();
-    } catch {
-      // The socket may already be closed.
-    }
-  };
-
-  const lost = (current: WebSocket): void => {
+  const lost = (current: WebSocket) => {
     if (disposed || current !== socket) return;
     socket = null;
-    clearConnectTimer();
+    connectTimer = clear(connectTimer);
     detach(current);
-    if (context.signal.aborted) return;
-    reportFailure();
-    schedule();
+    if (!context.signal.aborted) { reportFailure(); schedule(); }
   };
-
-  const connect = (): void => {
+  const connect = () => {
     retry = null;
     if (disposed || context.signal.aborted) return;
     context.status('connecting');
-
     let next: WebSocket;
-    try {
-      next = new WebSocket(url);
-    } catch {
-      reportFailure();
-      schedule();
-      return;
-    }
+    try { next = new WebSocket(url); } catch { reportFailure(); schedule(); return; }
     socket = next;
-    clearConnectTimer();
-    connectTimer = setTimeout(() => {
-      if (disposed || next !== socket) return;
-      lost(next);
-    }, CONNECT_TIMEOUT_MS);
+    connectTimer = clear(connectTimer);
+    connectTimer = setTimeout(() => { if (!disposed && next === socket) lost(next); }, CONNECT_TIMEOUT_MS);
 
     next.onopen = () => {
       if (disposed || next !== socket) return;
-      clearConnectTimer();
+      connectTimer = clear(connectTimer);
       attempts = 0;
       failureReported = false;
       context.status('open');
     };
-    next.onmessage = (event) => {
-      if (disposed || next !== socket) return;
-      if (typeof event.data !== 'string') return;
-      let parsed: unknown;
+    next.onmessage = event => {
+      if (disposed || next !== socket || typeof event.data !== 'string') return;
       try {
-        parsed = JSON.parse(event.data);
-      } catch {
-        return;
-      }
-      const quote = parseBinanceTicker(parsed, symbol);
-      if (quote !== null) context.data(quote);
+        const quote = parseBinanceTicker(JSON.parse(event.data), symbol);
+        if (quote !== null) context.data(quote);
+      } catch { /* Ignore malformed frames. */ }
     };
-    next.onerror = () => {
-      lost(next);
-    };
-    next.onclose = () => {
-      lost(next);
-    };
+    next.onerror = next.onclose = () => lost(next);
   };
-
-  const release = (): void => {
+  const release = () => {
     if (disposed) return;
     disposed = true;
-    context.signal.removeEventListener('abort', onAbort);
-    clearRetry();
-    clearConnectTimer();
-    const current = socket;
-    socket = null;
-    if (current !== null) detach(current);
+    context.signal.removeEventListener('abort', release);
+    retry = clear(retry);
+    connectTimer = clear(connectTimer);
+    if (socket !== null) { const current = socket; socket = null; detach(current); }
   };
 
-  const onAbort = (): void => {
-    release();
-  };
-
-  context.signal.addEventListener('abort', onAbort, { once: true });
+  context.status('connecting');
+  context.signal.addEventListener('abort', release, { once: true });
   connect();
   return release;
 }
 
-/**
- * Host channel for the `<bitcoin>` component. The document supplies only the
- * channel name; the endpoint, pair and reconnect policy stay in host code.
- */
+/** Host channel for `<bitcoin>`: endpoint, pair and reconnect policy stay in host code. */
 export function binanceTickerChannel(options: BinanceTickerOptions = {}): SubscribeAdapter {
   const symbol = normalizeSymbol(options.symbol ?? 'btcusdt');
-  const base = normalizeEndpoint(options.endpoint ?? DEFAULT_ENDPOINT);
-  const url = `${base}/${symbol}@ticker`;
-  return {
-    validate,
-    open: (context) => openTickerStream(url, symbol, context),
-  };
+  const url = `${normalizeEndpoint(options.endpoint ?? DEFAULT_ENDPOINT)}/${symbol}@ticker`;
+  return { validate, open: context => openTickerStream(url, symbol, context) };
 }

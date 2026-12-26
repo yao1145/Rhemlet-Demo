@@ -1,6 +1,16 @@
 import type { LocalDocument, LocalNode } from 'reactive-md';
 import type { LocalUrlPolicy } from 'reactive-md/react';
-import { EXAMPLE_IMAGES } from './example-images';
+import field from './gallery/field.svg?raw';
+import spectrum from './gallery/spectrum.svg?raw';
+import structure from './gallery/structure.svg?raw';
+import wave from './gallery/wave.svg?raw';
+
+const EXAMPLE_IMAGES: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(Object.entries({ spectrum, structure, field, wave }).map(([name, svg]) => [
+    `/images/gallery/${name}.svg`,
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+  ])),
+);
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGE_TOTAL_BYTES = 24 * 1024 * 1024;
@@ -23,17 +33,18 @@ export class ImageAssetError extends Error {
   }
 }
 
-function ascii(bytes: Uint8Array, offset: number, text: string): boolean {
-  return [...text].every((c, i) => bytes[offset + i] === c.charCodeAt(0));
-}
+const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+const DATA_URL_RE = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+const MAX_BASE64_LEN = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
+const ascii = (bytes: Uint8Array, offset: number, text: string) =>
+  [...text].every((ch, i) => bytes[offset + i] === ch.charCodeAt(0));
 
-function imageMime(bytes: Uint8Array): string | null {
-  if ([137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)) return 'image/png';
-  if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
-  if (ascii(bytes, 0, 'GIF87a') || ascii(bytes, 0, 'GIF89a')) return 'image/gif';
-  if (ascii(bytes, 0, 'RIFF') && ascii(bytes, 8, 'WEBP')) return 'image/webp';
-  return null;
-}
+const imageMime = (b: Uint8Array): string | null =>
+  PNG_SIG.every((v, i) => b[i] === v) ? 'image/png'
+    : b[0] === 255 && b[1] === 216 && b[2] === 255 ? 'image/jpeg'
+      : ascii(b, 0, 'GIF87a') || ascii(b, 0, 'GIF89a') ? 'image/gif'
+        : ascii(b, 0, 'RIFF') && ascii(b, 8, 'WEBP') ? 'image/webp'
+          : null;
 
 function checkUrl(url: string): void {
   if (!url || url.length > 4096 || /[\u0000-\u001f\u007f-\u009f]/.test(url) || url === '__proto__') {
@@ -56,8 +67,10 @@ export async function createImageAsset(file: File, url: string): Promise<ImageAs
   for (let i = 0; i < bytes.length; i += 8192) {
     chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
   }
-  return { url, name: file.name.slice(0, 255), mime, size: bytes.length,
-    dataUrl: `data:${mime};base64,${btoa(chunks.join(''))}` };
+  return {
+    url, name: file.name.slice(0, 255), mime, size: bytes.length,
+    dataUrl: `data:${mime};base64,${btoa(chunks.join(''))}`,
+  };
 }
 
 /** Recheck persisted entries and exported input, including the decoded-byte budget. */
@@ -68,34 +81,31 @@ export function validateImageManifest(value: unknown): ImageAsset[] {
   const urls = new Set<string>();
   return value.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object') throw new ImageAssetError('invalid');
-    const a = entry as ImageAsset;
-    if (typeof a.url !== 'string' || typeof a.name !== 'string' || a.name.length > 255
-      || typeof a.dataUrl !== 'string' || !Number.isSafeInteger(a.size) || a.size <= 0) {
+    const { url, name, mime, size, dataUrl } = entry as ImageAsset;
+    if (typeof url !== 'string' || typeof name !== 'string' || name.length > 255
+      || typeof dataUrl !== 'string' || !Number.isSafeInteger(size) || size <= 0) {
       throw new ImageAssetError('invalid');
     }
-    checkUrl(a.url);
-    if (urls.has(a.url)) throw new ImageAssetError('invalid');
-    urls.add(a.url);
-    if (a.size > MAX_IMAGE_BYTES) throw new ImageAssetError('size');
-    total += a.size;
-    if (total > MAX_IMAGE_TOTAL_BYTES) throw new ImageAssetError('total');
-    const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(a.dataUrl);
-    if (!match || match[1] !== a.mime || match[2].length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4) {
-      throw new ImageAssetError('type');
-    }
+    checkUrl(url);
+    if (urls.has(url)) throw new ImageAssetError('invalid');
+    urls.add(url);
+    if (size > MAX_IMAGE_BYTES) throw new ImageAssetError('size');
+    if ((total += size) > MAX_IMAGE_TOTAL_BYTES) throw new ImageAssetError('total');
+    const match = DATA_URL_RE.exec(dataUrl);
+    if (!match || match[1] !== mime || match[2].length > MAX_BASE64_LEN) throw new ImageAssetError('type');
     let binary: string;
     try { binary = atob(match[2]); } catch { throw new ImageAssetError('invalid'); }
-    if (binary.length !== a.size || btoa(binary) !== match[2]
-      || imageMime(Uint8Array.from(binary.slice(0, 12), c => c.charCodeAt(0))) !== a.mime) {
+    if (binary.length !== size || btoa(binary) !== match[2]
+      || imageMime(Uint8Array.from(binary.slice(0, 12), c => c.charCodeAt(0))) !== mime) {
       throw new ImageAssetError('invalid');
     }
-    return { url: a.url, name: a.name, mime: a.mime, size: a.size, dataUrl: a.dataUrl };
+    return { url, name, mime, size, dataUrl };
   });
 }
 
 export function documentImageUrls(document: LocalDocument): string[] {
   const urls = new Set<string>();
-  const walk = (nodes: LocalNode[]) => {
+  const walk = (nodes: readonly LocalNode[]) => {
     for (const node of nodes) {
       if (node.type === 'image' && typeof node.url === 'string') urls.add(node.url);
       if (node.children) walk(node.children);
@@ -106,8 +116,6 @@ export function documentImageUrls(document: LocalDocument): string[] {
 }
 
 export function resolveDocumentImages(document: LocalDocument, manifest: readonly ImageAsset[]) {
-  // Import, storage and export boundaries validate bytes once. Rebuilding the
-  // reference summary while typing must not decode every stored image again.
   const byUrl = new Map([...Object.entries(EXAMPLE_IMAGES), ...manifest.map(a => [a.url, a.dataUrl] as const)]);
   const references = documentImageUrls(document);
   const missing = references.filter(url => !byUrl.has(url));
@@ -116,17 +124,42 @@ export function resolveDocumentImages(document: LocalDocument, manifest: readonl
   return { references, missing, images };
 }
 
-/** Isolate IndexedDB image buckets per personal document while keeping example keys stable. */
-export function documentImageKey(
+/** Isolate IndexedDB buckets per personal document while keeping example keys stable. */
+export const documentImageKey = (
   libraryMode: 'example' | 'documents',
   language: string,
   selectedExample: string,
   activeDocumentId?: string | null,
-): string {
-  if (libraryMode === 'documents') {
-    return activeDocumentId ? `document:${activeDocumentId}` : 'document:none';
+): string => libraryMode === 'documents' ? `document:${activeDocumentId || 'none'}` : `${language}:${selectedExample}`;
+
+/** Validate, decode, and assign content-addressed URLs for newly uploaded image files. */
+export async function prepareImageUploads(
+  files: readonly File[],
+  existing: readonly ImageAsset[],
+  target?: string,
+): Promise<ImageAsset[]> {
+  if (files.length > MAX_IMAGES) throw new ImageAssetError('count');
+  const selected = target ? files.slice(0, 1) : files;
+  let total = existing.filter(a => a.url !== target).reduce((sum, a) => sum + a.size, 0);
+  for (const file of selected) {
+    if (file.size > MAX_IMAGE_BYTES) throw new ImageAssetError('size');
+    if ((total += file.size) > MAX_IMAGE_TOTAL_BYTES) throw new ImageAssetError('total');
   }
-  return `${language}:${selectedExample}`;
+  const added: ImageAsset[] = [];
+  for (const file of selected) {
+    const asset = await createImageAsset(file, target ?? 'pending');
+    let decoded: ImageBitmap;
+    try { decoded = await createImageBitmap(file); } catch { throw new Error('decode'); }
+    decoded.close();
+    if (!target) {
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+      const suffix = [...hash.subarray(0, 6)].map(b => b.toString(16).padStart(2, '0')).join('');
+      const name = file.name.replace(/\.[^.]+$/, '').slice(0, 60).replace(/[^a-zA-Z0-9_-]/g, '-') || 'image';
+      asset.url = `assets/${name}-${suffix}.${asset.mime === 'image/jpeg' ? 'jpg' : asset.mime.slice(6)}`;
+    }
+    added.push(asset);
+  }
+  return added;
 }
 
 export function imagePolicy(images: Readonly<Record<string, string>>): {

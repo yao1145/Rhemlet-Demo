@@ -9,40 +9,31 @@ export interface EditorAnalysisEnvelope {
   revision: number;
 }
 
-interface Scope {
-  source: string;
-  documentKey: string;
-  revision: number;
-  optionsKey: string;
-}
+type Scope = Omit<EditorAnalysisEnvelope, 'analysis'>;
 
 export function createEditorAnalysisChannel() {
   let current: EditorAnalysisEnvelope | null = null;
   const listeners = new Set<() => void>();
   return {
     read: () => current,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    publish(next: EditorAnalysisEnvelope | null) {
+    publish: (next: EditorAnalysisEnvelope | null) => {
       if (current === next) return;
       current = next;
       for (const listener of [...listeners]) listener();
     },
   };
 }
-type EditorAnalysisChannel = ReturnType<typeof createEditorAnalysisChannel>;
 
-export function editorAnalysisInScope(value: EditorAnalysisEnvelope | null, scope: Scope | null) {
-  return scope && value?.documentKey === scope.documentKey && value.revision === scope.revision
-    && value.source === scope.source && value.optionsKey === scope.optionsKey ? value : null;
-}
+export const editorAnalysisInScope = (value: EditorAnalysisEnvelope | null, scope: Scope | null) =>
+  scope && value?.documentKey === scope.documentKey && value.revision === scope.revision
+  && value.source === scope.source && value.optionsKey === scope.optionsKey ? value : null;
 
-// An enriched response whose compiled result is already committed only updates
-// the editor. Do not reconcile the app, status panes and preview again.
 export function EditorAnalysisBridge({ channel, cached, scope, children }: {
-  channel: EditorAnalysisChannel;
+  channel: ReturnType<typeof createEditorAnalysisChannel>;
   cached: EditorAnalysisEnvelope | null;
   scope: Scope | null;
   children(analysis: EditorAnalysisEnvelope | null): ReactNode;

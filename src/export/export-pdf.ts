@@ -28,19 +28,11 @@ export async function createDemoPdf(html: string): Promise<Blob> {
   return response.blob();
 }
 
-/**
- * Print the same static output on a browser-only deployment. The iframe gets no
- * script capability, and a failed image decode stops the print instead of
- * producing a document that silently lacks images. Resolving means the print
- * interaction finished; saving the PDF happens in the browser print dialog, so
- * the export trace reports `printed` rather than a completed download.
- */
+/** Print static HTML via a scriptless same-origin iframe, aborting if any image fails to decode. */
 export async function printStaticHtml(html: string, isCurrent: () => boolean): Promise<void> {
   if (!isCurrent()) return;
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
-  // Same-origin lets this page inspect decode results; without `allow-scripts`
-  // the document still cannot execute anything.
   frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
   frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:100vh;border:0';
   frame.srcdoc = prepareLocalPrintHtml(html);
@@ -48,23 +40,14 @@ export async function printStaticHtml(html: string, isCurrent: () => boolean): P
   document.body.append(frame);
   try {
     await loaded;
-    const view = frame.contentWindow;
-    const printed = frame.contentDocument;
+    const { contentWindow: view, contentDocument: printed } = frame;
     if (!view || !printed) throw new Error('The browser could not open the print preview.');
     const broken = await waitForLocalPrintImages(printed);
-    if (!isCurrent()) {
-      frame.remove();
-      return;
-    }
-    // A missing image must fail loudly: printing a page with blank slots looks
-    // successful while the saved PDF is wrong.
+    if (!isCurrent()) { frame.remove(); return; }
     if (broken.length > 0) throw new PrintImageError(broken);
-    // Clear title and engine metadata so browsers without @page margin-box
-    // support never print fallback text or RMD markers in headers/footers.
+    // Strip title and engine metadata so browser print fallbacks never emit RMD markers.
     printed.title = '';
-    for (const meta of printed.querySelectorAll('meta[name^="reactive-md-"], meta[name="generator"]')) {
-      meta.remove();
-    }
+    for (const meta of printed.querySelectorAll('meta[name^="reactive-md-"], meta[name="generator"]')) meta.remove();
     view.addEventListener('afterprint', () => frame.remove(), { once: true });
     view.focus();
     view.print();

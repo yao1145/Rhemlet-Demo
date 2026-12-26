@@ -7,16 +7,12 @@ declare const __RMD_PRECOMPILED__: Record<string, Asset>;
 const manifest = typeof __RMD_PRECOMPILED__ === 'undefined' ? undefined : __RMD_PRECOMPILED__;
 
 async function fetchAsset(asset: Asset, signal: AbortSignal) {
-  // No URLs from documents. Verify the complete artifact against the trusted
-  // build before the engine checks the exact source, options and contracts.
   const response = await fetch(import.meta.env.BASE_URL + asset.url, {
     integrity: asset.integrity, signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
   });
   if (response.ok) return response.text();
 }
 
-// Accept one build-owned example ID before the first ordinary request. This
-// only overlaps I/O. It cannot compile, set a revision, or publish a result.
 let early: { asset: Asset; control: AbortController; text: Promise<string | undefined> } | undefined;
 if (manifest) self.addEventListener('message', (event: MessageEvent) => {
   const id = event.data?.prefetchExample;

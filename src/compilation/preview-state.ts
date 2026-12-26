@@ -6,44 +6,24 @@ import {
 } from 'reactive-md/react/prepared';
 import type { LocalDocument, LocalRuntimeOptions, LocalValue } from 'reactive-md';
 
-interface SavedPreview {
-  document: LocalDocument;
-  state: Readonly<Record<string, LocalValue>>;
-  /** Source of the document this snapshot was captured from. */
-  source: string;
-}
-
-interface ActivePreview {
-  token: object;
-  source: string;
-}
-
-/** A single Playground trial session. It never writes to browser storage. */
+/** Single Playground trial session; never writes to browser storage. */
 export class PreviewStateSession {
-  private saved: SavedPreview | null = null;
-  private active: ActivePreview | null = null;
+  private saved: { document: LocalDocument; state: Readonly<Record<string, LocalValue>>; source: string } | null = null;
+  private active: { token: object; source: string } | null = null;
 
   constructor(private retention = true) {}
 
-  setRetention(enabled: boolean) {
-    this.retention = enabled;
-  }
+  setRetention(enabled: boolean) { this.retention = enabled; }
 
   canPreview(document: LocalDocument, source: string): boolean {
-    // A worker may still expose the previous example/import while compiling a
-    // new one. A fresh session starts only from the current editor source.
     return this.saved !== null || document.source === source;
   }
 
-  /**
-   * Snapshot for export. It is only exposed while a runtime is active for the
-   * exact same source, so an older retained session can never leak values from
-   * a different document into a new export.
-   */
+  /** Expose state only when the active runtime matches the exact document source. */
   currentState(document: LocalDocument): Readonly<Record<string, LocalValue>> | null {
-    if (!this.active || !this.saved) return null;
-    if (this.active.source !== document.source || this.saved.source !== document.source) return null;
-    return this.saved.state;
+    return this.active?.source === document.source && this.saved?.source === document.source
+      ? this.saved.state
+      : null;
   }
 
   open(
@@ -53,9 +33,6 @@ export class PreviewStateSession {
     let currentDocument = document;
     const runtime = createLocalRuntime(document, runtimeOptions);
     if (this.retention && this.saved) {
-      // plan/apply validate every value against the new document and write
-      // atomically, leaving the new initial values in place when a candidate
-      // is stale or no longer valid.
       applyLocalStateRetention(runtime, planLocalStateRetention({
         previous: this.saved.document,
         state: this.saved.state,
@@ -74,11 +51,11 @@ export class PreviewStateSession {
     let released = false;
     return {
       runtime,
-      /** Called after React commits the next document, before its view updates. */
       update: (next: LocalDocument): boolean => {
-        if (released || this.active?.token !== token || (!this.retention && next.source !== currentDocument.source)) return false;
-        const result = updateLocalRuntime(runtime, next, { notify: false });
-        if (!result.ok) return false;
+        if (released || this.active?.token !== token || (!this.retention && next.source !== currentDocument.source)) {
+          return false;
+        }
+        if (!updateLocalRuntime(runtime, next, { notify: false }).ok) return false;
         currentDocument = next;
         this.active.source = next.source;
         capture();

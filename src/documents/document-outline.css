@@ -7,28 +7,13 @@
   background: var(--surface-subtle);
 }
 
-/* Resize the document once. Interpolating the tracks reflows every wrapped
-   line and resizes responsive components on each animation frame. */
 @media (min-width: 1100px) {
-  /* :not() outranks .app-shell.is-simple .workspace, which also sets one track. */
-  .app-shell .workspace.has-editor:not(.has-sidebar) {
-    grid-template-columns: 0px minmax(0, 1fr);
-    align-items: start;
-  }
-
-  /* The exiting panel slides over the expanded editor at its original width. */
-  .workspace-sidebar.is-leaving {
-    width: calc(var(--sidebar-width) - var(--space-3));
-    z-index: 2;
-  }
-
-  .app-shell .workspace.has-editor > .pane-editor {
-    grid-column: 2;
-  }
-
-  .app-shell .workspace.has-editor.has-sidebar.is-sidebar-leaving {
-    grid-template-columns: 0px minmax(0, 1fr);
-  }
+  /* :not() outranks .app-shell.is-simple .workspace. */
+  .app-shell .workspace.has-editor:not(.has-sidebar),
+  .app-shell .workspace.has-editor.has-sidebar.is-sidebar-leaving { grid-template-columns: 0px minmax(0, 1fr); }
+  .app-shell .workspace.has-editor:not(.has-sidebar) { align-items: start; }
+  .workspace-sidebar.is-leaving { width: calc(var(--sidebar-width) - var(--space-3)); z-index: 2; }
+  .app-shell .workspace.has-editor > .pane-editor { grid-column: 2; }
 }
 
 .workspace-sidebar {
@@ -47,24 +32,12 @@
   animation: rmd-ui-sidebar-in var(--motion-base) var(--ease-standard) both;
 }
 
-.workspace-sidebar[hidden] {
-  display: none;
-}
+.workspace-sidebar[hidden], .sidebar-body[hidden], .sidebar-tab-label,
+.workspace-sidebar .sidebar-close, .sidebar-backdrop { display: none; }
 
-.workspace-sidebar.is-leaving {
-  pointer-events: none;
-  animation: rmd-ui-sidebar-out var(--motion-base) var(--ease-standard) both;
-}
+.workspace-sidebar.is-leaving { pointer-events: none; animation: rmd-ui-sidebar-out var(--motion-base) var(--ease-standard) both; }
 
-/* The sidebar keeps only the document identity here. Its toggle, compile
-   status and export live in the editor toolbar. */
-.sidebar-head {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px 8px;
-  border-bottom: 1px solid var(--line);
-}
-
+.sidebar-head { display: grid; gap: 6px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
 .sidebar-head-name {
   display: block;
   min-width: 0;
@@ -77,28 +50,13 @@
   white-space: nowrap;
 }
 
-.sidebar-head-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.sidebar-head-actions .status-chip {
-  margin-left: 0;
-}
-
-.sidebar-head-actions .icon-button {
-  width: 26px;
-  height: 26px;
-  margin-left: auto;
-}
+.sidebar-head-actions { display: flex; align-items: center; gap: var(--space-2); }
+.sidebar-head-actions .status-chip, .editor-toolbar-host-status .status-chip, .masthead-actions .status-chip { margin-left: 0; }
+.sidebar-head-actions .icon-button { width: 26px; height: 26px; margin-left: auto; }
+.masthead-actions .icon-button { flex: 0 0 auto; }
 
 @media (min-width: 761px) {
-  .sidebar-head.has-preview-meta {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-2);
-  }
+  .sidebar-head.has-preview-meta { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
 }
 
 .sidebar-head-actions .status-chip.is-compact {
@@ -112,66 +70,16 @@
   border: 0;
   box-shadow: none;
 }
+.sidebar-head-actions .status-chip.is-waiting { color: var(--ink-muted); }
 
-.sidebar-head-actions .status-chip.is-waiting {
-  color: var(--ink-muted);
-}
-
+.editor-toolbar-host-leading .toolbar-sidebar-toggle { width: 30px; height: 30px; border-radius: 8px; }
 @media (max-width: 760px) {
-  .sidebar-head .status-chip {
-    display: none;
-  }
+  .sidebar-head .status-chip { display: none; }
+  .editor-toolbar-host-leading .toolbar-sidebar-toggle { width: 28px; height: 28px; }
 }
 
-/* Host slots inside the editor toolbar. */
-.editor-toolbar-host-leading .toolbar-sidebar-toggle {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-}
-
-@media (max-width: 760px) {
-  .editor-toolbar-host-leading .toolbar-sidebar-toggle {
-    width: 28px;
-    height: 28px;
-  }
-}
-
-.editor-toolbar-host-status .status-chip {
-  margin-left: 0;
-}
-
-.masthead-actions .status-chip {
-  margin-left: 0;
-}
-
-.masthead-actions .icon-button {
-  flex: 0 0 auto;
-}
-
-/* The bar only exists to carry the drawer's close button, which the docked
-   sidebar does not need. */
-.sidebar-tabs-bar {
-  display: contents;
-}
-
-.sidebar-tab-label {
-  display: none;
-}
-
-/* Outranks .icon-button, which would otherwise show the drawer-only control. */
-.workspace-sidebar .sidebar-close {
-  display: none;
-}
-
-.sidebar-tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-1);
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-}
+.sidebar-tabs-bar { display: contents; }
+.sidebar-tabs { display: flex; align-items: center; gap: 2px; padding: var(--space-1); border-bottom: 1px solid var(--line); background: transparent; }
 
 .sidebar-tab {
   display: grid;
@@ -185,72 +93,21 @@
   color: var(--ink-muted);
   box-shadow: 0 1px 3px transparent;
   cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
+.sidebar-tab:hover, .outline-row:hover { background: var(--surface-hover); color: var(--ink); }
+.sidebar-tab:active { transform: scale(0.94); }
+.sidebar-tab[aria-selected="true"] { background: var(--blue-soft); color: var(--accent-text, var(--blue-deep)); }
+.sidebar-tab[aria-selected="true"]:active { transform: scale(0.98); }
+.sidebar-tab:focus-visible { outline: var(--focus-outline); outline-offset: 1px; }
 
-.sidebar-tab:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
-}
+.sidebar-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sidebar-body:not([hidden]) { animation: rmd-ui-sidebar-panel-in var(--motion-fast) var(--ease-standard) both; }
 
-.sidebar-tab:active {
-  transform: scale(0.94);
-}
-
-.sidebar-tab[aria-selected="true"] {
-  background: var(--blue-soft);
-  color: var(--accent-text, var(--blue-deep));
-}
-
-.sidebar-tab[aria-selected="true"]:active {
-  transform: scale(0.98);
-}
-
-.sidebar-tab:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: 1px;
-}
-
-.sidebar-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.sidebar-body[hidden] {
-  display: none;
-}
-
-.sidebar-body:not([hidden]) {
-  animation: rmd-ui-sidebar-panel-in var(--motion-fast) var(--ease-standard) both;
-}
-
-.sidebar-backdrop {
-  display: none;
-}
-
-.outline-scroll {
-  height: 100%;
-  max-height: calc(100dvh - 140px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-2) var(--space-1);
-}
-
-.outline-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.outline-list .outline-list {
-  padding-left: 14px;
-}
+.outline-scroll { height: 100%; max-height: calc(100dvh - 140px); overflow: hidden auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-1); }
+.outline-list { list-style: none; margin: 0; padding: 0; }
+.outline-list .outline-list { padding-left: 14px; }
 
 .outline-row {
   display: flex;
@@ -259,109 +116,41 @@
   border-radius: var(--radius-control);
   box-shadow: inset 2px 0 transparent;
   color: var(--ink-muted);
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard);
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
-.outline-disclosure,
-.outline-leaf {
-  flex: 0 0 28px;
-}
-
-.outline-disclosure {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: inherit;
-  border: 0;
-  background: transparent;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
+.outline-disclosure, .outline-leaf { flex: 0 0 28px; }
+.outline-disclosure, .outline-link { border: 0; background: transparent; border-radius: var(--radius-control); color: inherit; cursor: pointer; }
+.outline-disclosure { display: grid; place-items: center; padding: 0; }
 
 .outline-link {
   flex: 1;
   min-width: 0;
   padding: var(--space-2) var(--space-1);
-  border: 0;
-  background: transparent;
-  border-radius: var(--radius-control);
-  color: inherit;
   font-size: var(--text-sm);
   text-align: left;
   overflow-wrap: anywhere;
   line-height: var(--leading-snug);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
-.outline-disclosure svg {
-  transform-origin: center;
-}
+.outline-disclosure svg { transform-origin: center; }
+.outline-disclosure[aria-expanded="true"] svg { animation: rmd-ui-outline-chevron-expand var(--motion-fast) var(--ease-standard) both; }
+.outline-disclosure[aria-expanded="false"] svg { animation: rmd-ui-outline-chevron-collapse var(--motion-fast) var(--ease-standard) both; }
 
-.outline-disclosure[aria-expanded="true"] svg {
-  animation: rmd-ui-outline-chevron-expand var(--motion-fast) var(--ease-standard) both;
-}
-
-.outline-disclosure[aria-expanded="false"] svg {
-  animation: rmd-ui-outline-chevron-collapse var(--motion-fast) var(--ease-standard) both;
-}
-
-.outline-row:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
-}
-
-.outline-row.is-active {
-  background: var(--neutral-soft);
-  color: var(--ink);
-  box-shadow: inset 2px 0 var(--ink-muted);
-}
-
-.outline-row.has-active-child {
-  color: var(--ink-soft);
-}
-
-.outline-link:disabled {
-  cursor: default;
-}
-
-.outline-panel button:focus-visible,
-.workspace-sidebar button:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: -2px;
-}
-
-.outline-empty {
-  margin: 0;
-  padding: var(--space-3);
-  color: var(--ink-muted);
-  font-size: var(--text-sm);
-}
-
-.preview-stage :is(h1, h2, h3, h4, h5, h6) {
-  scroll-margin-top: var(--space-4);
-}
+.outline-row.is-active { background: var(--neutral-soft); color: var(--ink); box-shadow: inset 2px 0 var(--ink-muted); }
+.outline-row.has-active-child { color: var(--ink-soft); }
+.outline-link:disabled { cursor: default; }
+:is(.outline-panel, .workspace-sidebar) button:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.outline-empty { margin: 0; padding: var(--space-3); color: var(--ink-muted); font-size: var(--text-sm); }
+.preview-stage :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: var(--space-4); }
 
 @media (max-width: 1099px) {
-  .app-shell .workspace.has-editor.has-sidebar {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .app-shell .workspace.has-editor.has-sidebar { grid-template-columns: minmax(0, 1fr); }
 
-  /* A floating sheet rather than a full-height slab, so the drawer keeps the
-     rounded card shape the rest of the site uses. */
   .workspace-sidebar {
     position: fixed;
-    inset:
-      max(var(--space-2), env(safe-area-inset-top))
-      auto
-      max(var(--space-2), env(safe-area-inset-bottom))
-      max(var(--space-2), env(safe-area-inset-left));
+    inset: max(var(--space-2), env(safe-area-inset-top)) auto max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
     z-index: 60;
     width: min(310px, calc(88vw - var(--space-2)));
     height: auto;
@@ -372,10 +161,7 @@
     box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 14%, transparent);
     animation: rmd-ui-sidebar-drawer-in var(--motion-base) var(--ease-standard) both;
   }
-
-  .workspace-sidebar.is-leaving {
-    animation: rmd-ui-sidebar-drawer-out var(--motion-base) var(--ease-standard) both;
-  }
+  .workspace-sidebar.is-leaving { animation: rmd-ui-sidebar-drawer-out var(--motion-base) var(--ease-standard) both; }
 
   .sidebar-backdrop {
     display: block;
@@ -389,139 +175,28 @@
     cursor: default;
     animation: rmd-ui-sidebar-backdrop-in var(--motion-base) var(--ease-standard) both;
   }
+  .sidebar-backdrop.is-leaving { animation: rmd-ui-sidebar-backdrop-out var(--motion-base) var(--ease-standard) both; }
+  :is(.workspace-sidebar, .sidebar-backdrop).is-leaving { pointer-events: none; }
 
-  .sidebar-backdrop.is-leaving {
-    animation: rmd-ui-sidebar-backdrop-out var(--motion-base) var(--ease-standard) both;
-  }
-
-  /* A closing drawer must not swallow taps meant for the page underneath. */
-  .workspace-sidebar.is-leaving,
-  .sidebar-backdrop.is-leaving {
-    pointer-events: none;
-  }
-
-  /* The tab strip becomes a labelled segmented control, and the drawer gains
-     its own way out. */
-  .sidebar-tabs-bar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-2) var(--space-2) var(--space-1);
-  }
-
-  .sidebar-tabs {
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 0;
-    padding: 2px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--neutral-soft);
-  }
-
-  .sidebar-tab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    height: 40px;
-    padding: 0 6px;
-    border-radius: var(--radius-pill);
-  }
-
-  /* Three labelled segments fill a phone drawer on their own, so the icons go. */
-  .sidebar-tab svg {
-    display: none;
-  }
-
-  .sidebar-tab-label {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sidebar-tab[aria-selected="true"] {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
-    transform: none;
-  }
-
-  .workspace-sidebar .sidebar-close {
-    display: inline-flex;
-    flex: 0 0 auto;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-pill);
-  }
-
-  .sidebar-head {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  .outline-scroll {
-    max-height: none;
-  }
-
-  .outline-row {
-    min-height: 44px;
-  }
-
-  .outline-disclosure,
-  .outline-leaf {
-    flex-basis: 44px;
-  }
+  .sidebar-tabs-bar { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-2) var(--space-1); }
+  .sidebar-tabs { flex: 1 1 auto; min-width: 0; gap: 0; padding: 2px; border: 0; border-radius: var(--radius-pill); background: var(--neutral-soft); }
+  .sidebar-tab { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; width: auto; min-width: 0; height: 40px; padding: 0 6px; border-radius: var(--radius-pill); }
+  .sidebar-tab svg { display: none; }
+  .sidebar-tab-label { display: block; min-width: 0; overflow: hidden; font-size: var(--text-sm); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar-tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); transform: none; }
+  .workspace-sidebar .sidebar-close { display: inline-flex; flex: 0 0 auto; width: 38px; height: 38px; border-radius: var(--radius-pill); }
+  .sidebar-head { border-bottom: 0; padding-bottom: 0; }
+  .outline-scroll { max-height: none; }
+  .outline-row { min-height: 44px; }
+  .outline-disclosure, .outline-leaf { flex-basis: 44px; }
 }
 
-@keyframes rmd-ui-sidebar-in {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes rmd-ui-sidebar-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateX(-12px); }
-}
-
-@keyframes rmd-ui-sidebar-drawer-in {
-  from { opacity: 0; transform: translateX(-20px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes rmd-ui-sidebar-drawer-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateX(-20px); }
-}
-
-@keyframes rmd-ui-sidebar-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes rmd-ui-sidebar-backdrop-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes rmd-ui-sidebar-panel-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes rmd-ui-outline-chevron-expand {
-  from { transform: rotate(-90deg); }
-  to { transform: rotate(0deg); }
-}
-
-@keyframes rmd-ui-outline-chevron-collapse {
-  from { transform: rotate(90deg); }
-  to { transform: rotate(0deg); }
-}
+@keyframes rmd-ui-sidebar-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes rmd-ui-sidebar-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-12px); } }
+@keyframes rmd-ui-sidebar-drawer-in { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
+@keyframes rmd-ui-sidebar-drawer-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-20px); } }
+@keyframes rmd-ui-sidebar-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rmd-ui-sidebar-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rmd-ui-sidebar-panel-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes rmd-ui-outline-chevron-expand { from { transform: rotate(-90deg); } to { transform: rotate(0deg); } }
+@keyframes rmd-ui-outline-chevron-collapse { from { transform: rotate(90deg); } to { transform: rotate(0deg); } }

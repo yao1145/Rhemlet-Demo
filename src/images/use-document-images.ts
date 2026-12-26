@@ -27,9 +27,7 @@ const EMPTY_ASSETS: ImageAsset[] = [];
 
 export function useDocumentImages(key: string) {
   const [state, setState] = useState<{ key: string; assets: ImageAsset[]; ready: boolean }>({
-    key,
-    assets: EMPTY_ASSETS,
-    ready: false,
+    key, assets: EMPTY_ASSETS, ready: false,
   });
   const [storageError, setStorageError] = useState(false);
   const currentKey = useRef(key);
@@ -37,64 +35,46 @@ export function useDocumentImages(key: string) {
   const cache = useRef(new Map<string, ImageAsset[]>());
   const writes = useRef(Promise.resolve());
 
+  const commit = useCallback((targetKey: string, assets: ImageAsset[]) => {
+    setState(prev => prev.key === targetKey && prev.ready && prev.assets === assets
+      ? prev
+      : { key: targetKey, assets, ready: true });
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     setStorageError(false);
-    if (cache.current.has(key)) {
-      const cached = cache.current.get(key)!;
-      setState(previous => (
-        previous.key === key && previous.ready && previous.assets === cached
-          ? previous
-          : { key, assets: cached, ready: true }
-      ));
-      return;
-    }
-    storage(key).then(rawAssets => {
+    const cached = cache.current.get(key);
+    if (cached) { commit(key, cached); return; }
+    storage(key).then(raw => {
       if (cancelled) return;
-      const assets = rawAssets.length === 0 ? EMPTY_ASSETS : rawAssets;
+      const assets = raw.length === 0 ? EMPTY_ASSETS : raw;
       cache.current.set(key, assets);
-      setState(previous => (
-        previous.key === key && previous.ready && previous.assets === assets
-          ? previous
-          : { key, assets, ready: true }
-      ));
+      commit(key, assets);
     }).catch(() => {
       if (cancelled) return;
-      setState(previous => (
-        previous.key === key && previous.ready && previous.assets === EMPTY_ASSETS
-          ? previous
-          : { key, assets: EMPTY_ASSETS, ready: true }
-      ));
+      commit(key, EMPTY_ASSETS);
       setStorageError(true);
     });
     return () => { cancelled = true; };
-  }, [key]);
+  }, [key, commit]);
 
-  // Newly created or imported documents start with no stored images. Seeding
-  // the cache inside the same commit avoids an empty IndexedDB lookup and a
-  // late root re-render while progressive preview rendering is finishing.
+  // Seed newly created/imported docs synchronously to avoid an extra empty lookup.
   const seedEmpty = useCallback((targetKey: string) => {
-    if (!cache.current.has(targetKey)) {
-      cache.current.set(targetKey, EMPTY_ASSETS);
-    }
-    const assets = cache.current.get(targetKey)!;
-    setState(previous => (
-      previous.key === targetKey && previous.ready && previous.assets === assets
-        ? previous
-        : { key: targetKey, assets, ready: true }
-    ));
-  }, []);
+    const assets = cache.current.get(targetKey) ?? EMPTY_ASSETS;
+    if (!cache.current.has(targetKey)) cache.current.set(targetKey, assets);
+    commit(targetKey, assets);
+  }, [commit]);
 
-  const replace = useCallback((rawAssets: ImageAsset[]) => {
+  const replace = useCallback((raw: ImageAsset[]) => {
     if (currentKey.current !== key) return;
-    const assets = rawAssets.length === 0 ? EMPTY_ASSETS : rawAssets;
+    const assets = raw.length === 0 ? EMPTY_ASSETS : raw;
     cache.current.set(key, assets);
     setState({ key, assets, ready: true });
-    writes.current = writes.current.then(() => storage(key, assets)).then(() => {
-      if (currentKey.current === key) setStorageError(false);
-    }).catch(() => {
-      if (currentKey.current === key) setStorageError(true);
-    });
+    writes.current = writes.current
+      .then(() => storage(key, assets))
+      .then(() => { if (currentKey.current === key) setStorageError(false); })
+      .catch(() => { if (currentKey.current === key) setStorageError(true); });
   }, [key]);
 
   return {

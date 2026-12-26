@@ -1,17 +1,12 @@
 import type { Diagnostic } from 'reactive-md';
 
-export function hasSourceVersionError(items: readonly Diagnostic[]): boolean {
-  return items.some(item => item.severity === 'error' && item.code.startsWith('local.version.'));
-}
+export const hasSourceVersionError = (items: readonly Diagnostic[]): boolean =>
+  items.some(item => item.severity === 'error' && item.code.startsWith('local.version.'));
 
-export function unexpectedDiagnostic(
-  error: unknown,
-  formatMessage: (detail: string) => string,
-): Diagnostic {
-  const detail = error instanceof Error ? error.message : String(error);
+export function unexpectedDiagnostic(error: unknown, formatMessage: (detail: string) => string): Diagnostic {
   return {
     code: 'demo.unexpected',
-    message: formatMessage(detail),
+    message: formatMessage(error instanceof Error ? error.message : String(error)),
     severity: 'error',
     range: { start: 0, end: 0 },
     line: 1,
@@ -21,12 +16,10 @@ export function unexpectedDiagnostic(
 
 export function dedupeDiagnostics(items: Diagnostic[]): Diagnostic[] {
   const seen = new Set<string>();
-  const result: Diagnostic[] = [];
-  for (const item of items) {
+  return items.filter(item => {
     const key = `${item.code}|${item.range?.start ?? -1}|${item.range?.end ?? -1}|${item.message}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return false;
     seen.add(key);
-    result.push(item);
-  }
-  return result;
+    return true;
+  });
 }
