@@ -1,5 +1,5 @@
-declare module 'reactive-md/react/code-highlights' {
-  import type { LocalNode } from 'reactive-md';
+declare module '@rhemlet/engine/react/code-highlights' {
+  import type { LocalNode } from '@rhemlet/engine';
   interface LocalCodeHighlights {
     readonly tape: Uint32Array<ArrayBuffer>;
   }

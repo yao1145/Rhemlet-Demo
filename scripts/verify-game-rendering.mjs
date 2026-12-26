@@ -43,13 +43,13 @@ try {
   await move();
   const savedMoves = await game.getAttribute('data-moves');
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage)
-    .filter(key => key.startsWith('reactive-md:component-state:'))
+    .filter(key => key.startsWith('rhemlet:component-state:'))
     .some(key => Object.values(JSON.parse(localStorage.getItem(key)).records)
       .some(record => record.component === 'example/game-2048' && record.data.moves > 0)))).toBe(true);
   await page.reload();
   await expect(game).toHaveAttribute('data-moves', savedMoves);
   await game.screenshot({ path: path.join(artifacts, `${production ? 'production' : 'development'}-2048.png`) });
-  await page.evaluate(() => localStorage.setItem('reactive-md:theme', 'dark'));
+  await page.evaluate(() => localStorage.setItem('rhemlet:theme', 'dark'));
   await page.reload();
   await expect(game).toHaveAttribute('data-moves', savedMoves);
   await game.screenshot({ path: path.join(artifacts, `${production ? 'production' : 'development'}-dark-2048.png`) });

@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import { LocalReactiveDocument } from 'reactive-md/react';
-import 'reactive-md/styles.css';
+import { LocalReactiveDocument } from '@rhemlet/engine/react';
+import '@rhemlet/engine/styles.css';
 import '../../src/app/styles.css';
 
 const scheme = new URLSearchParams(location.search).get('scheme') === 'dark' ? 'dark' : 'light';

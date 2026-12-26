@@ -7,7 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { openWorkbench, viewModeButton } from './workbench-ui.mjs';
 import { readEditorSource, selectEditorRange } from './editor-probe.mjs';
 
-const output = process.env.RMD_LANGUAGE_OUTPUT ?? 'artifacts/p4-language';
+const output = process.env.RHM_LANGUAGE_OUTPUT ?? 'artifacts/p4-language';
 await mkdir(output, { recursive: true });
 const server = await preview({
   configFile: false, preview: { host: '127.0.0.1', port: 0, open: false }, build: { outDir: 'dist' },
@@ -63,18 +63,18 @@ async function check(browser, browserName, width, compiler) {
     const first = source.indexOf('discount(price, rate)');
     const call = source.indexOf('discount(price, rate)', first + 1);
     const arg = call + 'discount(price, '.length;
-    const selection = () => editor.evaluate(el=>window.rmdEditorProbe.selection(el));
+    const selection = () => editor.evaluate(el=>window.rhmEditorProbe.selection(el));
     await locations.nth(1).click();
     await expect.poll(selection).toEqual({start:call,end:call+8});
     const caretVisible = () => editor.evaluate(el=>{
-      const view=window.rmdEditorProbe.view(el);
+      const view=window.rhmEditorProbe.view(el);
       const caret=view.coordsAtPos(view.state.selection.main.head);
       const viewport=view.scrollDOM.getBoundingClientRect();
       return !!caret && caret.top>=Math.max(0,viewport.top)-1 && caret.bottom<=Math.min(innerHeight,viewport.bottom)+1;
     });
     await expect.poll(caretVisible).toBe(true);
     await selectEditorRange(page,arg+1);
-    const hint = page.locator('.rmd-function-signature');
+    const hint = page.locator('.rhm-function-signature');
     await expect(hint.locator('strong')).toHaveText('rate: number');
     await expect(hint).toContainText('Host function');
     await expect(hint).toBeInViewport({ratio:0.99});
@@ -125,7 +125,7 @@ async function check(browser, browserName, width, compiler) {
       await page.evaluate(() => {
         const gate = window.languageGate;
         const content = document.querySelector('#source-editor');
-        const selection = () => window.rmdEditorProbe.selection(content);
+        const selection = () => window.rhmEditorProbe.selection(content);
         const anchor = selection().start;
         const observer = new MutationObserver(entries => {
           for (const entry of entries) for (const node of entry.addedNodes) {
@@ -174,7 +174,7 @@ async function check(browser, browserName, width, compiler) {
       await choose('Scenarios','welcome');
       await expect(locations).toHaveCount(0);
       await expect.poll(()=>readEditorSource(page)).not.toBe(source);
-      await expect(page.locator('.rmd-function-signature')).toHaveCount(0);
+      await expect(page.locator('.rhm-function-signature')).toHaveCount(0);
       await expect(page.locator('.local-document').first()).toBeVisible();
       await choose('Integrations','discount-functions');
       await expect(locations).toHaveCount(2);
@@ -195,7 +195,7 @@ async function check(browser, browserName, width, compiler) {
 }
 
 try {
-  for (const name of (process.env.RMD_BROWSERS || 'chromium,firefox,webkit').split(',')) {
+  for (const name of (process.env.RHM_BROWSERS || 'chromium,firefox,webkit').split(',')) {
     const browser = await ({ chromium, firefox, webkit })[name].launch({headless:true,
       ...(name==='chromium' && process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {})});
     try {

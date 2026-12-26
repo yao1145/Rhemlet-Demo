@@ -1,11 +1,11 @@
-import { defineLocalComponent } from 'reactive-md/sdk';
+import { defineLocalComponent } from '@rhemlet/engine/sdk';
 
 /** `<tetris>` authoring manifest (pure JSON data). */
 export const tetris = defineLocalComponent({
   id: 'example/tetris',
   name: 'tetris',
   version: '1.0.0',
-  protocol: 'reactive-md-component/v1',
+  protocol: 'rhemlet-component/v1',
   form: 'leaf',
   props: {
     label: { kind: 'string', default: 'Tetris' },

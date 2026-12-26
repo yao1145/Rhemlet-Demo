@@ -1,7 +1,7 @@
 import React, { createRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ReactiveMarkdownEditor } from 'reactive-md-editor';
-import 'reactive-md-editor/styles.css';
+import { ReactiveMarkdownEditor } from '@rhemlet/editor';
+import '@rhemlet/editor/styles.css';
 
 const control = createRef();
 const root = createRoot(document.getElementById('root'));

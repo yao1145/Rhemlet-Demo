@@ -10,7 +10,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   overflow: hidden;
-  animation: rmd-chrome-rise var(--motion-base) var(--ease-standard) backwards;
+  animation: rhm-chrome-rise var(--motion-base) var(--ease-standard) backwards;
 }
 .view-loading::before, .view-loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .view-loading::before {

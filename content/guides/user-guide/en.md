@@ -1,4 +1,4 @@
-# Reactive MD beginner guide
+# Rhemlet beginner guide
 
 Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
 
@@ -524,7 +524,7 @@ A missing row or column gives `null` from `lookup` and an empty list from `row` 
 ### Reuse a group of controls with a macro
 
 ```markdown
-<!-- reactive-md: local-draft-4 + macros -->
+<!-- rhemlet: local-draft-4 + macros -->
 
 <use macro="seat-card" title="West room" start="{{ 2 }}" bind-count="west">
 <use macro="seat-card" title="East room" start="{{ 1 }}">
@@ -538,7 +538,7 @@ A missing row or column gives `null` from `lookup` and an empty list from `row` 
 West room has **{{ west }}** seats.
 ```
 
-The prologue `<!-- reactive-md: local-draft-4 + macros -->` enables macro syntax. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
+The prologue `<!-- rhemlet: local-draft-4 + macros -->` enables macro syntax. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
 
 Each instance owns its bindings. An output listed in `outputs` is shared with the caller through `bind-<output>`. Panel Reset restores the bindings inside that panel and updates other controls that share them. Open the Workshop macros example for independent calls and for nested macros where one macro calls another and maps both outputs to document parameters.
 
@@ -550,7 +550,7 @@ Documents stay declarative: they name what the page may use, and the host suppli
 
 A document on its own makes no network requests. A host can open named channels for a document and decide which direction each channel allows: submission, subscription, or both. The document contains only the channel name. Endpoints, request headers, tokens and validation stay in host code.
 
-Network submission needs the optional `reactive-md/plugins/network` package. It adds one tag, `submit-button`:
+Network submission needs the optional `@rhemlet/engine/plugins/network` package. It adds one tag, `submit-button`:
 
 - `channel` is required and static. It names a channel the host enabled for submission.
 - `fields` is required and static. It lists public writable bindings separated by spaces; one click sends their current values as one snapshot. Duplicates, computed values, read-only externals and unknown names fail the whole submission.

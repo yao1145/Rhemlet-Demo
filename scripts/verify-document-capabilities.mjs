@@ -99,7 +99,7 @@ try {
   await set(js, false);
   await expect(slider).toHaveAttribute('aria-valuenow', '12');
 
-  const scratch = await mkdtemp(join(tmpdir(), 'rmd-demo-capabilities-'));
+  const scratch = await mkdtemp(join(tmpdir(), 'rhm-demo-capabilities-'));
   const file = join(scratch, 'mixed.html');
   const reopenExport = async (initialValue, hasCss, hasIframe) => {
     const exportCard = await openDeveloperCard(page, /^Export/);
@@ -119,7 +119,7 @@ try {
     try {
       await reopened.goto(pathToFileURL(file).href);
       await expect(reopened.getByText('People: ' + initialValue, { exact: true })).toBeVisible();
-      await expect(reopened.locator('[data-rmd-author-css]')).toHaveCount(Number(hasCss));
+      await expect(reopened.locator('[data-rhm-author-css]')).toHaveCount(Number(hasCss));
       await expect(reopened.locator('iframe')).toHaveCount(Number(hasIframe));
       await reopened.getByRole('slider').press('ArrowRight');
       await expect(reopened.getByText('People: ' + (initialValue + 1), { exact: true })).toBeVisible();
@@ -199,10 +199,10 @@ try {
   await expect(fallback.last()).toContainText('$$ y = 1 / 0 $$');
   await expect(diagnostics.locator('li')).toHaveCount(2);
 
-  await streamSource.fill('<!-- reactive-md: local-draft-4');
-  await expect(fallback).toHaveText('<!-- reactive-md: local-draft-4');
+  await streamSource.fill('<!-- rhemlet: local-draft-4');
+  await expect(fallback).toHaveText('<!-- rhemlet: local-draft-4');
   await expect(stream.getByRole('alert')).toHaveCount(0);
-  await streamSource.fill('<!-- reactive-md: local-draft-99 -->');
+  await streamSource.fill('<!-- rhemlet: local-draft-99 -->');
   await expect(stream.locator('.local-inactive')).toBeVisible();
   await expect(page.getByTestId('streaming-status')).toHaveClass(/is-error/);
   console.log('PASS loose finalization keeps the source fallback and diagnostics in the Streaming page');

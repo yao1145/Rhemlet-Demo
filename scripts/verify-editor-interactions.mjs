@@ -50,7 +50,7 @@ try {
     await replaceWorkbenchSource(page, '11\n12\n13\n\n21');
     for (const theme of ['light', 'dark']) {
       await check(`${width}px ${theme} selection stays visible on the active line`, async () => {
-        if (await page.locator('.reactive-md-editor').getAttribute('data-editor-theme') !== theme) {
+        if (await page.locator('.rhemlet-editor').getAttribute('data-editor-theme') !== theme) {
           await page.getByRole('button', { name: theme === 'dark' ? 'Dark theme' : 'Light theme', exact: true }).click();
         }
         for (const [start, end] of [[6, 7], [0, 7]]) {
@@ -85,22 +85,22 @@ try {
       const target = await preview.evaluate(element => {
         const bounds = element.getBoundingClientRect(), x = bounds.left + 60;
         for (let y = Math.max(40, bounds.top + 30); y < Math.min(innerHeight - 30, bounds.bottom - 30); y += 15) {
-          const node = document.elementFromPoint(x, y)?.closest('p[data-rmd-source-start]');
-          if (node && element.contains(node)) return { x, y, start: Number(node.dataset.rmdSourceStart), end: Number(node.dataset.rmdSourceEnd) };
+          const node = document.elementFromPoint(x, y)?.closest('p[data-rhm-source-start]');
+          if (node && element.contains(node)) return { x, y, start: Number(node.dataset.rhmSourceStart), end: Number(node.dataset.rhmSourceEnd) };
         }
         throw new Error('No visible preview paragraph');
       });
       const before = await page.evaluate(() => ({ page: scrollY, preview: document.querySelector('.editor-preview').scrollTop }));
       await page.mouse.click(target.x, target.y);
       await expect(editor).toBeFocused();
-      await expect.poll(() => editor.evaluate(element => window.rmdEditorProbe.selection(element))).toEqual({ start: target.start, end: target.end });
+      await expect.poll(() => editor.evaluate(element => window.rhmEditorProbe.selection(element))).toEqual({ start: target.start, end: target.end });
       for (let frame = 0; frame < 6; frame++) {
         await page.waitForTimeout(50);
         const after = await page.evaluate(() => ({ page: scrollY, preview: document.querySelector('.editor-preview').scrollTop }));
         expect(Math.abs(after.page - before.page), 'host page scroll').toBeLessThan(2);
         expect(Math.abs(after.preview - before.preview), 'preview scroll').toBeLessThan(2);
       }
-      expect(await editor.evaluate(element => window.rmdEditorProbe.scrollElement(element).scrollTop)).toBeGreaterThan(0);
+      expect(await editor.evaluate(element => window.rhmEditorProbe.scrollElement(element).scrollTop)).toBeGreaterThan(0);
     });
     await check(`${width}px no page errors`, async () => expect(errors).toEqual([]));
     await page.close();

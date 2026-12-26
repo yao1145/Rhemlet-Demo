@@ -1,7 +1,7 @@
-import type { LocalDocument, LocalNode } from 'reactive-md';
-import { createLocalBrowserStateStorage } from 'reactive-md/runtime/browser';
+import type { LocalDocument, LocalNode } from '@rhemlet/engine';
+import { createLocalBrowserStateStorage } from '@rhemlet/engine/runtime/browser';
 
-const STORAGE_PREFIX = 'reactive-md:component-state:';
+const STORAGE_PREFIX = 'rhemlet:component-state:';
 const SAVABLE_COMPONENTS = new Set(['game-2048', 'tetris']);
 export const COMPONENT_STATE_WRITE_DELAY = 200;
 

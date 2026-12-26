@@ -16,6 +16,6 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
-          name: reactive-md-demo-site
+          name: rhemlet-demo-site
           path: dist
           retention-days: 14

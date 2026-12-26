@@ -1,10 +1,10 @@
-import type { LocalCompileWorkerOptions } from 'reactive-md';
-import { localSourceDigest } from 'reactive-md/runtime';
+import type { LocalCompileWorkerOptions } from '@rhemlet/engine';
+import { localSourceDigest } from '@rhemlet/engine/runtime';
 import { RECENT_DOCUMENTS } from './recent-documents';
 
 type Asset = { url: string; source: string; integrity: string };
-declare const __RMD_PRECOMPILED__: Record<string, Asset>;
-const manifest = typeof __RMD_PRECOMPILED__ === 'undefined' ? undefined : __RMD_PRECOMPILED__;
+declare const __RHM_PRECOMPILED__: Record<string, Asset>;
+const manifest = typeof __RHM_PRECOMPILED__ === 'undefined' ? undefined : __RHM_PRECOMPILED__;
 
 async function fetchAsset(asset: Asset, signal: AbortSignal) {
   const response = await fetch(import.meta.env.BASE_URL + asset.url, {

@@ -1,7 +1,7 @@
 import { codeHighlightAliases } from './vite.code-highlights.ts';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { reactiveMd } from 'reactive-md/vite';
+import { rhemlet } from '@rhemlet/engine/vite';
 import { precompiledExamples } from './vite.precompiled.ts';
 import { exportAssets } from './vite.export-assets.ts';
 import { playgroundFonts } from './vite.fonts.ts';
@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => ({
   // Keep optional highlight grammars out of the compiler's initial bundle.
   worker: { format: 'es' },
   resolve: { alias: codeHighlightAliases },
-  plugins: [react(), websiteFonts(), earlyWorker(), precompiledExamples(), reactiveMd({
+  plugins: [react(), websiteFonts(), earlyWorker(), precompiledExamples(), rhemlet({
     includeMinimal: true, fonts: playgroundFonts,
     // Keep acceptance-only SDK examples out of the production registry.
     ...(mode === 'v3-plugins' ? { pluginDir: 'scripts/fixtures/v3-plugins' } : {}),

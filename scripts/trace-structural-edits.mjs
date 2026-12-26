@@ -33,7 +33,7 @@ function union(events, start, end) {
 
 function measure(row, timeline, receipts) {
   const { key, dom, paint } = row.trace;
-  const mark = timeline.find(e => e.name === 'rmd-key:' + row.index && e.ts === key);
+  const mark = timeline.find(e => e.name === 'rhm-key:' + row.index && e.ts === key);
   assert.ok(mark);
   const isMain = e => e.pid === mark.pid && e.tid === mark.tid;
   const posts = timeline.filter(e => e.name === 'SchedulePostMessage' && e.args?.data?.traceId

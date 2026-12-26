@@ -142,7 +142,7 @@ export interface DocumentTreeProps {
   onRetry(): void;
 }
 
-const TREE_MIME = 'application/x-reactive-md-tree';
+const TREE_MIME = 'application/x-rhemlet-tree';
 
 export function DocumentTree(props: DocumentTreeProps) {
   const { snapshot, examples, activeMode, activeExampleId } = props;

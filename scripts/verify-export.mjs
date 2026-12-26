@@ -55,7 +55,7 @@ try {
 
   await check('downloaded state file stores only the selected public values', async () => {
     const state = JSON.parse(await readFile(statePath, 'utf8'));
-    expect(state.format).toBe('reactive-md-state/v1');
+    expect(state.format).toBe('rhemlet-state/v1');
     expect(state.parameters).toEqual({ annual: false, people: 6 });
     expect(Object.keys(state.parameters).some((name) => name.startsWith('@'))).toBe(false);
   });
@@ -69,8 +69,8 @@ try {
 
   await check('downloaded HTML is a self-contained current-state document', async () => {
     const html = await readFile(htmlPath, 'utf8');
-    expect(html).toContain('application/reactive-md+json');
-    expect(html).toContain('data-reactive-md-auto');
+    expect(html).toContain('application/rhemlet+json');
+    expect(html).toContain('data-rhemlet-auto');
     expect(html).not.toContain('<link rel="stylesheet"');
     const exported = await browser.newPage({ offline: true });
     const exportedErrors = [];
@@ -80,10 +80,10 @@ try {
       if (/^https?:/i.test(request.url())) network.push(request.url());
     });
     await exported.goto(pathToFileURL(htmlPath).href);
-    await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+    await expect(exported.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
     const exportedSlider = exported.getByRole('slider', { name: 'People', exact: true });
     await expect(exportedSlider).toBeVisible();
-    await expect(exportedSlider).toHaveCSS('--rmd-slider-thumb-width', '14px');
+    await expect(exportedSlider).toHaveCSS('--rhm-slider-thumb-width', '14px');
     await expect.poll(() => exportedSlider.evaluate(node => parseFloat(getComputedStyle(node).width))).toBeCloseTo(14, 1);
     await expect(exportedSlider).toHaveCSS('border-radius', '0px');
     await expect(exported.locator('.local-slider .md-slider-value')).toHaveText('6');
@@ -109,7 +109,7 @@ try {
     await download.saveAs(staticPath);
     const html = await readFile(staticPath, 'utf8');
     expect(html).not.toMatch(/<script\b/);
-    expect(html).not.toContain('application/reactive-md+json');
+    expect(html).not.toContain('application/rhemlet+json');
     const staticPage = await browser.newPage({ offline: true, javaScriptEnabled: false });
     await staticPage.goto(pathToFileURL(staticPath).href);
     await expect(staticPage.locator('.local-static')).toHaveCount(1);
@@ -156,7 +156,7 @@ try {
       if (/^https?:/i.test(request.url())) network.push(request.url());
     });
     await restored.goto(url);
-    await expect(restored.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+    await expect(restored.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
     const restoredEast = restored.getByRole('region', { name: 'East room', exact: true });
     await expect(restoredEast.getByLabel('Reserved seats')).toHaveValue('7');
     await restored.getByRole('button', { name: 'Reset East room', exact: true }).click();
@@ -185,14 +185,14 @@ try {
   await check('static HTML offers recovery when mixed range values are invalid', async () => {
     const rangePage = await context.newPage();
     const rangeSource = [
-      '<!-- reactive-md: local-draft-4 + macros -->',
+      '<!-- rhemlet: local-draft-4 + macros -->',
       '# Mixed range', '',
       '<use macro="band" bind-low="lowerBound">', '',
       '<macro name="band" outputs="low">',
       '<range-slider label="Band" bind-start="low" bind-end="upperBound" min="0" max="10" initial-start="1" initial-end="3">',
       '</macro>',
     ].join('\n');
-    await rangePage.addInitScript(source => localStorage.setItem('reactive-md:local:source:en:classroom', source), rangeSource);
+    await rangePage.addInitScript(source => localStorage.setItem('rhemlet:local:source:en:classroom', source), rangeSource);
     await rangePage.goto(exampleURL('classroom'));
     const start = rangePage.getByRole('slider', { name: 'Band Start', exact: true });
     const end = rangePage.getByRole('slider', { name: 'Band End', exact: true });
@@ -220,7 +220,7 @@ try {
     const interactivePath = path.join(artifacts, 'demo-export-range.html');
     await (await interactive).saveAs(interactivePath);
     await rangePage.goto(pathToFileURL(interactivePath).href);
-    await expect(rangePage.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+    await expect(rangePage.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
     await expect(start).toHaveAttribute('aria-valuenow', '7');
     await expect(end).toHaveAttribute('aria-valuenow', '9');
     await rangePage.close();

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { compileLocal, type LocalCompileOptions } from 'reactive-md';
-import { LocalReactiveDocument, type LocalHostRenderer } from 'reactive-md/react';
+import { compileLocal, type LocalCompileOptions } from '@rhemlet/engine';
+import { LocalReactiveDocument, type LocalHostRenderer } from '@rhemlet/engine/react';
 import { documentOutline, type OutlineHeading } from '../documents/document-outline-model';
 import type { Language } from '../ui/i18n';
 

@@ -26,7 +26,7 @@ export interface IntroDocument {
 
 // Each control has its own block so the source follows the active control.
 const BLOCKS = [
-  '# Reactive MD',
+  '# Rhemlet',
   '<slider bind="pages" label="Pages" initial="0" max="10">',
   '<toggle bind="zh" label="中文">',
   '<progress label="Progress" value="{{ pages * 10 }}">\n{{ zh ? "已读" : "Pages read" }} {{ pages }} / 10',

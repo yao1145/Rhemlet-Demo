@@ -16,7 +16,7 @@ export function productionBuild(dist, diagnostic) {
   const probes = [];
   const contents = files.map(file => {
     const bytes = readFileSync(resolve(dist, file));
-    if (file.endsWith('.js') && (bytes.includes('__rmdPreviewProbe') || bytes.includes('__rmdP4Trace'))) probes.push(file);
+    if (file.endsWith('.js') && (bytes.includes('__rhmPreviewProbe') || bytes.includes('__rhmP4Trace'))) probes.push(file);
     return [file, sha(bytes)];
   });
   if (!diagnostic) assert.deepEqual(probes, [], 'A probe-enabled build cannot be scored.');
@@ -32,7 +32,7 @@ export function productionBuild(dist, diagnostic) {
     packages: {}, diagnostic, lock: existsSync(lockFile) ? sha(readFileSync(lockFile)) : null };
   if (!result.lock) return result; // Archived dist without an installation: not eligible for a paired proof.
   const lock = readJson(lockFile);
-  for (const name of ['reactive-md', 'reactive-md-editor']) {
+  for (const name of ['@rhemlet/engine', '@rhemlet/editor']) {
     const { version, resolved, integrity } = lock.packages['node_modules/' + name];
     const entry = { version, integrity, resolved };
     if (resolved.startsWith('file:')) {

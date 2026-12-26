@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { reportBrowserEntry, assertWithinBudgets } from './report-browser-entry.mjs';
 test('follows static imports without preloads and keeps dynamic/Worker assets out of page totals',async()=>{
-  const root=await mkdtemp(join(tmpdir(),'rmd-web-static-gate-'));
+  const root=await mkdtemp(join(tmpdir(),'rhm-web-static-gate-'));
   try{
     await mkdir(join(root,'assets'));
     const rows={
@@ -31,8 +31,8 @@ test('follows static imports without preloads and keeps dynamic/Worker assets ou
     // shared chunk; re-exporting it with another name must not evade the gate.
     const hash=createHash('sha256').update(rows['index.html']).digest('hex');
     const chunks={
-      'assets/shared.js':{compiled:['rmd-math-hidden.js'],stylesheets:[]},
-      'assets/late.js':{compiled:['rmd-html-test.js','rmd-highlight-test.js'],stylesheets:[]},
+      'assets/shared.js':{compiled:['rhm-math-hidden.js'],stylesheets:[]},
+      'assets/late.js':{compiled:['rhm-html-test.js','rhm-highlight-test.js'],stylesheets:[]},
     };
     const ownershipDir=join(root,'ownership');await mkdir(ownershipDir);
     const sidecar=async()=>writeFile(join(ownershipDir,hash+'.json'),JSON.stringify({indexHash:hash,base:'/',chunks}));

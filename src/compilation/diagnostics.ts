@@ -1,4 +1,4 @@
-import type { Diagnostic } from 'reactive-md';
+import type { Diagnostic } from '@rhemlet/engine';
 
 export const hasSourceVersionError = (items: readonly Diagnostic[]): boolean =>
   items.some(item => item.severity === 'error' && item.code.startsWith('local.version.'));

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import { defineReactComponentPackage, type LocalComponentContext } from 'reactive-md/react';
-import { useSwipe, useComponentState } from 'reactive-md/react/runtime';
+import { defineReactComponentPackage, type LocalComponentContext } from '@rhemlet/engine/react';
+import { useSwipe, useComponentState } from '@rhemlet/engine/react/runtime';
 import { game2048 } from './manifest';
 import {
   createGameState, move, tileTier,
@@ -40,7 +40,7 @@ const KEY_DIRECTIONS: Record<string, Direction2048> = {
 };
 
 const Icon = ({ path }: { readonly path: Direction2048 }) => (
-  <svg className="rmd-2048-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  <svg className="rhm-2048-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={ICON_PATHS[path]} />
   </svg>
@@ -76,22 +76,22 @@ function BoardView({ board, label, interactive, tabIndex, boardRef, spawned, mer
   const mergedSet = new Set((merged ?? []).map(cellKey));
   const n = board.length;
   return (
-    <div ref={boardRef} className="rmd-2048-board" data-game-2048-board role="grid"
+    <div ref={boardRef} className="rhm-2048-board" data-game-2048-board role="grid"
       aria-label={label} aria-rowcount={n} aria-colcount={n}
       aria-readonly={interactive ? undefined : true} tabIndex={tabIndex} onKeyDown={onKeyDown}
       style={{
         gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
-        width: `calc(var(--rmd-2048-cell) * ${n} + var(--rmd-2048-gap) * ${n + 1})`,
+        width: `calc(var(--rhm-2048-cell) * ${n} + var(--rhm-2048-gap) * ${n + 1})`,
       }}>
       {board.map((row, y) => (
-        <div className="rmd-2048-row" role="row" key={y}>
+        <div className="rhm-2048-row" role="row" key={y}>
           {row.map((value, x) => (
-            <span key={x} className="rmd-2048-cell" role="gridcell"
+            <span key={x} className="rhm-2048-cell" role="gridcell"
               aria-label={value === 0 ? '' : String(value)} data-game-2048-cell
               data-value={value} data-tier={tileTier(value)}
               data-spawn={spawnedSet.has(`${y}:${x}`) ? 'true' : undefined}
               data-merged={mergedSet.has(`${y}:${x}`) ? 'true' : undefined}>
-              {value === 0 ? null : <span className="rmd-2048-tile">{value}</span>}
+              {value === 0 ? null : <span className="rhm-2048-tile">{value}</span>}
             </span>
           ))}
         </div>
@@ -157,38 +157,38 @@ export function Game2048(context: LocalComponentContext) {
   ];
 
   return (
-    <div className="rmd-2048 md-panel" data-game-2048 data-state={game.status} data-points={game.score} data-moves={game.moves}>
-      <div className="rmd-2048-head">
-        <strong className="rmd-2048-title">{label}</strong>
-        <output className={`rmd-2048-status md-badge md-badge-${badgeTone}`} data-game-2048-status>
+    <div className="rhm-2048 md-panel" data-game-2048 data-state={game.status} data-points={game.score} data-moves={game.moves}>
+      <div className="rhm-2048-head">
+        <strong className="rhm-2048-title">{label}</strong>
+        <output className={`rhm-2048-status md-badge md-badge-${badgeTone}`} data-game-2048-status>
           {statusText(context, game.status)}
         </output>
       </div>
-      <div className="rmd-2048-body">
-        <div className="rmd-2048-screen">
+      <div className="rhm-2048-body">
+        <div className="rhm-2048-screen">
           <BoardView board={game.board} interactive
             label={`${label}: ${t('Use arrow keys, W A S D or swipe to move tiles, and R to restart.', '使用方向键、W A S D 或滑动来移动方块，R 重开。')}`}
             tabIndex={locked ? -1 : 0} spawned={game.spawned} merged={game.merged} boardRef={boardRef} onKeyDown={onKeyDown} />
           {game.status === 'over' && (
-            <div className="rmd-2048-overlay" aria-hidden="true">
+            <div className="rhm-2048-overlay" aria-hidden="true">
               <strong>{statusText(context, game.status)}</strong>
               <span>{`${t('Score', '得分')} ${game.score}`}</span>
             </div>
           )}
         </div>
-        <aside className="rmd-2048-side" aria-label={t('Game information', '游戏信息')}>
-          <dl className="rmd-2048-stats">
+        <aside className="rhm-2048-side" aria-label={t('Game information', '游戏信息')}>
+          <dl className="rhm-2048-stats">
             {stats.map(([key, attr, statLabel, value]) => <div key={key}><dt>{statLabel}</dt><dd {...attr}>{value}</dd></div>)}
           </dl>
-          <div className="rmd-2048-controls">
-            <div className="rmd-2048-pad">
+          <div className="rhm-2048-controls">
+            <div className="rhm-2048-pad">
               {padButtons.map(([dir, attr, aria]) => (
                 <button key={dir} type="button" {...attr} disabled={locked} onClick={() => apply(dir)} aria-label={aria}>
                   <Icon path={dir} />
                 </button>
               ))}
             </div>
-            <div className="rmd-2048-actions">
+            <div className="rhm-2048-actions">
               <button type="button" className="md-button-primary" data-game-2048-new disabled={locked}
                 onClick={() => updateGame(createGameState(options))}>{t('New', '新局')}</button>
               <button type="button" data-game-2048-reset onClick={() => {
@@ -198,7 +198,7 @@ export function Game2048(context: LocalComponentContext) {
               {debug && <button type="button" data-game-2048-break onClick={() => setExploded(true)}>{t('Break', '模拟错误')}</button>}
             </div>
           </div>
-          <p className="rmd-2048-hint">{t('Arrows / WASD / swipe · R restart', '方向键 / WASD / 滑动 · R 重开')}</p>
+          <p className="rhm-2048-hint">{t('Arrows / WASD / swipe · R restart', '方向键 / WASD / 滑动 · R 重开')}</p>
         </aside>
       </div>
     </div>
@@ -211,14 +211,14 @@ export function Game2048Static(context: LocalComponentContext) {
   const initial = createGameState(options);
   const t = context.locale.t;
   return (
-    <div className="rmd-2048 rmd-2048-static md-panel" data-game-2048-static data-state={initial.status}>
-      <div className="rmd-2048-head">
-        <strong className="rmd-2048-title">{label}</strong>
-        <span className="rmd-2048-status md-badge md-badge-neutral">{options.size} × {options.size}</span>
+    <div className="rhm-2048 rhm-2048-static md-panel" data-game-2048-static data-state={initial.status}>
+      <div className="rhm-2048-head">
+        <strong className="rhm-2048-title">{label}</strong>
+        <span className="rhm-2048-status md-badge md-badge-neutral">{options.size} × {options.size}</span>
       </div>
       <BoardView board={initial.board} interactive={false}
         label={`${label}: ${t('Static preview', '静态预览')}`} tabIndex={-1} spawned={initial.spawned} />
-      <p className="rmd-2048-static-note" data-game-2048-static-note>
+      <p className="rhm-2048-static-note" data-game-2048-static-note>
         {t('Open the document in a browser to play.', '在浏览器中打开本文档即可游玩。')}
       </p>
     </div>

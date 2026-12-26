@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { compileLocal, createLocalRuntime } from 'reactive-md';
-import { createReactHost, defineReactComponentPackage } from 'reactive-md/react';
-import { renderLocalStaticDocument } from 'reactive-md/react/server';
-import { tetrisPackage } from 'reactive-md-tetris-package/react';
+import { compileLocal, createLocalRuntime } from '@rhemlet/engine';
+import { createReactHost, defineReactComponentPackage } from '@rhemlet/engine/react';
+import { renderLocalStaticDocument } from '@rhemlet/engine/react/server';
+import { tetrisPackage } from 'rhemlet-tetris-package/react';
 
 describe('Demo extension host composition', () => {
   it('shares one configuration and supplies styles for real external SSR', () => {
@@ -16,7 +16,7 @@ describe('Demo extension host composition', () => {
       const result = renderLocalStaticDocument({ document: compiled.document, runtime, reactConfig: host.reactConfig, resources: host.resources });
       if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
       expect(result.markup).toContain('data-tetris-static');
-      expect(host.css).toContain('.rmd-tetris');
+      expect(host.css).toContain('.rhm-tetris');
     } finally { runtime.dispose(); }
   });
 

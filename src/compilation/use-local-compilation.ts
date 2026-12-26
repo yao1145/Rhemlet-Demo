@@ -1,13 +1,13 @@
 import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState, type EffectCallback, type ReactElement } from 'react';
-import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from 'reactive-md/worker-client';
+import { LocalCompileScheduler, localCompileOptionsKey, localWorkerOptionsKey } from '@rhemlet/engine/worker-client';
 import type {
   LocalCompileEditHint,
   LocalCompileMode,
   LocalCompileOptions,
   LocalCompileOutcome,
   LocalCompileResult,
-} from 'reactive-md';
-import type { LocalObserver } from 'reactive-md/observability';
+} from '@rhemlet/engine';
+import type { LocalObserver } from '@rhemlet/engine/observability';
 import { listenForCodeHints } from './code-hints';
 import { createEditorAnalysisChannel, type EditorAnalysisEnvelope } from './editor-analysis';
 import { RECENT_DOCUMENTS } from './recent-documents';
@@ -79,7 +79,7 @@ const toAnalysis = (req: CompilationRequest, outcome: LocalCompileOutcome): Edit
 
 const recordProbe = (source: string, outcome: LocalCompileOutcome) => {
   if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
-    window.__rmdPreviewProbe?.('accepted', source, outcome.metrics);
+    window.__rhmPreviewProbe?.('accepted', source, outcome.metrics);
   }
 };
 

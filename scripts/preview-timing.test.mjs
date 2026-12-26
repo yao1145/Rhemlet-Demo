@@ -6,8 +6,8 @@ import { presentation, deriveRows, summarize, summary } from './preview-timing.m
 function frame(input = 0, base = 0, id = 'a') {
   const event = (name, ts, props) => ({ name, ts: base + ts * 1000, pid: 1, tid: 2, args: { id }, ...props });
   return [
-    event('rmd-key:' + input, 0), event('rmd-dom:' + input, 3), event('AnimationFrame', 5, { ph: 'b' }),
-    event('rmd-raf:' + input, 6), event('Layout', 7, { dur: 500 }), event('Paint', 8),
+    event('rhm-key:' + input, 0), event('rhm-dom:' + input, 3), event('AnimationFrame', 5, { ph: 'b' }),
+    event('rhm-raf:' + input, 6), event('Layout', 7, { dur: 500 }), event('Paint', 8),
     event('AnimationFrame', 9, { ph: 'e' }), event('AnimationFrame::Presentation', 19, { tid: 4 }),
   ];
 }
@@ -47,8 +47,8 @@ test('does not invent presentation from paint, another frame, another process or
 test('counts supersession separately from a missing frame, including coalescing before send', () => {
   const rows = [{ index: 0, calls: 0, supersededBy: 2 }, row(1), row(2), row(3)];
   const events = frame(2);
-  events.push({ ...events[0], name: 'rmd-key:1', ts: -1000 },
-    { ...events[1], name: 'rmd-dom:1', ts: 1000 }, { ...events[3], name: 'rmd-raf:1' });
+  events.push({ ...events[0], name: 'rhm-key:1', ts: -1000 },
+    { ...events[1], name: 'rhm-dom:1', ts: 1000 }, { ...events[3], name: 'rhm-raf:1' });
   presentation(events, rows);
   const { coverage, acceptance } = summarize('ordinary', rows);
   assert.deepEqual(coverage.statuses, {
@@ -70,7 +70,7 @@ function messageEvents() {
   const send = (time, thread, traceId) => event('SchedulePostMessage', time, thread, { ph: 'I', args: { data: { traceId } } });
   const handle = (time, thread, traceId, dur) => event('HandlePostMessage', time, thread, { ph: 'X', dur, args: { data: { traceId } } });
   return [
-    event('rmd-key:0', 0), send(1, 2, 'out'), handle(1.01, 3, 'out', 520), send(1.5, 3, 'back'),
+    event('rhm-key:0', 0), send(1, 2, 'out'), handle(1.01, 3, 'out', 520), send(1.5, 3, 'back'),
     handle(1.95, 2, 'back', 120),
     event('AnimationFrame', -1, 2, { ph: 'b', args: { id: 'before' } }),
     event('AnimationFrame', 1.7, 2, { ph: 'e' }), event('Paint', 1.8),

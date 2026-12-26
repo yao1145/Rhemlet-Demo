@@ -1,16 +1,16 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import * as engineApi from 'reactive-md';
-import * as reactApi from 'reactive-md/react';
-import * as editorApi from 'reactive-md-editor';
-import * as authoringApi from 'reactive-md/authoring';
-import engineManifest from 'reactive-md/package.json';
-import editorManifest from 'reactive-md-editor/package.json';
+import * as engineApi from '@rhemlet/engine';
+import * as reactApi from '@rhemlet/engine/react';
+import * as editorApi from '@rhemlet/editor';
+import * as authoringApi from '@rhemlet/engine/authoring';
+import engineManifest from '@rhemlet/engine/package.json';
+import editorManifest from '@rhemlet/editor/package.json';
 import viteManifest from 'vite/package.json';
 import { version as reactVersion } from 'react';
-import type { EditorComponentMode, EditorViewMode } from 'reactive-md-editor';
+import type { EditorComponentMode, EditorViewMode } from '@rhemlet/editor';
 import { isDefaultHtmlOptions, type DemoHtmlOptions } from '../settings/html-options';
 import { localizeMessages, type Language, type Localized } from '../ui/i18n';
-import { createDiagnosticReport, formatLocalDiagnostic, type Diagnostic } from 'reactive-md/observability';
+import { createDiagnosticReport, formatLocalDiagnostic, type Diagnostic } from '@rhemlet/engine/observability';
 import {
   sameDiagnosticScope, scopeLabel, selectReportObservations,
   type DiagnosticJournal, type DiagnosticScope,
@@ -147,10 +147,10 @@ const apiNames = (ns: Record<string, unknown>) =>
   Object.keys(ns).filter(name => name !== 'default' && !name.startsWith('__')).sort((a, b) => a.localeCompare(b));
 
 const API_GROUPS = [
-  { id: 'engine', label: 'reactive-md', names: apiNames(engineApi as Record<string, unknown>) },
-  { id: 'react', label: 'reactive-md/react', names: apiNames(reactApi as Record<string, unknown>) },
-  { id: 'editor', label: 'reactive-md-editor', names: apiNames(editorApi as Record<string, unknown>) },
-  { id: 'authoring', label: 'reactive-md/authoring', names: apiNames(authoringApi as Record<string, unknown>) },
+  { id: 'engine', label: '@rhemlet/engine', names: apiNames(engineApi as Record<string, unknown>) },
+  { id: 'react', label: '@rhemlet/engine/react', names: apiNames(reactApi as Record<string, unknown>) },
+  { id: 'editor', label: '@rhemlet/editor', names: apiNames(editorApi as Record<string, unknown>) },
+  { id: 'authoring', label: '@rhemlet/engine/authoring', names: apiNames(authoringApi as Record<string, unknown>) },
 ];
 const TOTAL_APIS = API_GROUPS.reduce((sum, group) => sum + group.names.length, 0);
 
@@ -410,7 +410,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
       </div>
 
       <input ref={file} type="file" hidden
-        accept=".md,.markdown,.reactive.md,.html,.htm,.csv,.json,text/markdown,text/plain,text/html,text/csv,application/json"
+        accept=".md,.markdown,.rmd,.html,.htm,.csv,.json,text/markdown,text/plain,text/html,text/csv,application/json"
         onChange={async event => {
           const control = event.currentTarget;
           const selected = control.files?.[0];

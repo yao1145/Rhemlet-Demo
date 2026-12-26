@@ -9,16 +9,16 @@ import {
   type LocalCompileOptions,
   type LocalDocument,
   type LocalNode,
-} from 'reactive-md';
+} from '@rhemlet/engine';
 import {
   createLocalComponentCatalogForOptions,
   filterLocalComponentCatalog,
   insertLocalComponentFromOptions,
   localComponentCatalogGroups,
   localComponentHelp,
-} from 'reactive-md/authoring';
-import { acceptLocalCodeHighlights } from 'reactive-md/react/code-highlights';
-import { createLocalConfig, defineLocalComponent } from 'reactive-md/sdk';
+} from '@rhemlet/engine/authoring';
+import { acceptLocalCodeHighlights } from '@rhemlet/engine/react/code-highlights';
+import { createLocalConfig, defineLocalComponent } from '@rhemlet/engine/sdk';
 import { handoffEdit } from '../src/app/editor-handoff';
 import { CODE_HINTS } from '../src/compilation/code-hint-wire';
 import { listenForCodeHints } from '../src/compilation/code-hints';
@@ -40,7 +40,7 @@ import {
 } from '../src/settings/html-options';
 import { COPY, DEFAULT_LANGUAGE, LanguageProvider, copyFor, pick } from '../src/ui/i18n';
 
-vi.mock('reactive-md/react/code-highlights', () => ({ acceptLocalCodeHighlights: vi.fn() }));
+vi.mock('@rhemlet/engine/react/code-highlights', () => ({ acceptLocalCodeHighlights: vi.fn() }));
 
 describe('rich editor handoff', () => {
   it.each([
@@ -195,7 +195,7 @@ describe('demo authoring menu data', () => {
     id: 'demo/rating',
     name: 'demo-rating',
     version: '1.0.0',
-    protocol: 'reactive-md-component/v1',
+    protocol: 'rhemlet-component/v1',
     form: 'leaf',
     props: {
       label: {
@@ -226,7 +226,7 @@ describe('demo authoring menu data', () => {
     id: 'demo/hint',
     name: 'demo-hint',
     version: '1.0.0',
-    protocol: 'reactive-md-component/v1',
+    protocol: 'rhemlet-component/v1',
     form: 'container',
     props: {},
     structure: { rule: 'any', label: 'none' },
@@ -581,7 +581,7 @@ describe('HTML capability options and export dialog', () => {
       const active = session.open(granted);
       active.runtime.set(control(granted, 'people'), 12);
       active.release();
-      // Withholding the script leaves ordinary RMD state alone: the still-valid
+      // Withholding the script leaves ordinary Rhemlet state alone: the still-valid
       // reader value survives, while no script session is created for the mount.
       const withheld = compile(source, toCompileOptions({ enableCss: false }));
       expect(recordsJavaScript(withheld)).toBe(false);

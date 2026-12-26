@@ -21,7 +21,7 @@ function json(response: ServerResponse, status: number, value: unknown): void {
 /** Local-only HTTP and SSE endpoints for the Playground survey. */
 export function surveyApi(): Plugin {
   return {
-    name: 'reactive-md-demo-survey',
+    name: 'rhemlet-demo-survey',
     apply: 'serve',
     configureServer(server) {
       const counts = { yes: 0, no: 0 };

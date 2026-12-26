@@ -28,7 +28,7 @@ try {
       await p.route(/\/(?:workbench-editor|ReactiveMarkdownCodeEditor)-[^/]+\.js$/,async r=>{await hold;await r.continue().catch(()=>{});});
       await p.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?intro=0',{waitUntil:'commit'});
       await p.locator('[data-editor-view-option=edit]:visible,[data-mobile-view-option=edit]:visible').first().click();
-      const native=p.locator('textarea[data-rmd-native-editor]');
+      const native=p.locator('textarea[data-rhm-native-editor]');
       await expect(native).toBeEditable();
       const data=await native.evaluate((e,n)=>{
         const marker=e.value.indexOf('Connect inputs');
@@ -43,11 +43,11 @@ try {
       const expected=data.value.slice(0,data.start)+'X'+data.value.slice(data.end);
       const cm=p.locator('.cm-content[contenteditable=true]');
       await expect(cm).toBeFocused({timeout:16000});
-      await p.waitForFunction(s=>localStorage.getItem('reactive-md:local:source:en:welcome')===s,expected,{timeout:5000});
+      await p.waitForFunction(s=>localStorage.getItem('rhemlet:local:source:en:welcome')===s,expected,{timeout:5000});
       await p.keyboard.press('Control+z');
-      await p.waitForFunction(s=>localStorage.getItem('reactive-md:local:source:en:welcome')===s,data.value,{timeout:5000});
+      await p.waitForFunction(s=>localStorage.getItem('rhemlet:local:source:en:welcome')===s,data.value,{timeout:5000});
       await p.keyboard.press('Control+Shift+z');
-      await p.waitForFunction(s=>localStorage.getItem('reactive-md:local:source:en:welcome')===s,expected,{timeout:5000});
+      await p.waitForFunction(s=>localStorage.getItem('rhemlet:local:source:en:welcome')===s,expected,{timeout:5000});
       summarize.push({jitter:settings[i],size:i%2?'mobile':'desktop',key:await p.evaluate(()=>window.__handoffTarget)});
       assert.deepEqual(errors,[]);
     }finally{release();await p.close();}

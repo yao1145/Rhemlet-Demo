@@ -4,7 +4,7 @@ export function installProbe({ diagnostic }) {
   const data = window.measure = { active: null, rows: [], pending: 0, errors: [], requests: [], replies: 0,
     timeOrigin: performance.timeOrigin, stale: 0, diagnostic };
   const expected = [], plans = [], payloads = [];
-  const editorSource = () => window.rmdEditorProbe.read(document.querySelector('#source-editor'));
+  const editorSource = () => window.rhmEditorProbe.read(document.querySelector('#source-editor'));
   let activeSource, lastVisible = -1, observer;
   const findRow = source => {
     if (source == null) return;
@@ -60,8 +60,8 @@ export function installProbe({ diagnostic }) {
         if (!reply.analysisPending) sends.delete(reply.id);
         if (reply.revision !== request.revision || (reply.documentId ?? null) !== request.documentId ||
             reply.sourceRevision !== request.sourceRevision) data.errors.push(['revision identity', request]);
-        if (diagnostic && reply.__rmdP4Trace) {
-          const trace = reply.__rmdP4Trace;
+        if (diagnostic && reply.__rhmP4Trace) {
+          const trace = reply.__rhmP4Trace;
           for (const field of ['id', 'revision', 'sourceRevision', 'traceId', 'documentId']) {
             if ((trace[field] ?? null) !== (request[field] ?? null)) data.errors.push(['worker trace mismatch', field]);
           }
@@ -95,7 +95,7 @@ export function installProbe({ diagnostic }) {
           payloads.push(sent.payload);
           row.incremental = reply.incremental;
           row.workerMetrics = reply.metrics;
-          row.workerTrace = reply.__rmdP4Trace;
+          row.workerTrace = reply.__rhmP4Trace;
           data.translated = new Set(nodes?.filter(n => n.subtree).map(n => n.id));
         }
       });
@@ -105,11 +105,11 @@ export function installProbe({ diagnostic }) {
 
   if (diagnostic) {
     // Only diagnostic builds call this from preview acceptance and the preview layout effect.
-    window.__rmdPreviewProbe = (stage, source, detail) => {
+    window.__rhmPreviewProbe = (stage, source, detail) => {
       const row = findRow(source);
       if (!row) return;
       if (stage === 'committed' && row.index < lastVisible) data.stale++;
-      row[stage] ??= performance.mark('rmd-' + stage + ':' + row.index).startTime;
+      row[stage] ??= performance.mark('rhm-' + stage + ':' + row.index).startTime;
       if (stage === 'accepted') row.hostMetrics = detail;
       if (stage === 'committed') row.runtimeToCommitMs = detail;
     };
@@ -134,7 +134,7 @@ export function installProbe({ diagnostic }) {
     }
     if (latest.dom != null || latest.received == null) return;
     const row = latest;
-    row.dom = performance.mark('rmd-dom:' + row.index).startTime;
+    row.dom = performance.mark('rhm-dom:' + row.index).startTime;
     if (diagnostic) {
       row.newRoots ??= 0;
       row.unchangedRootRenders ??= 0;
@@ -150,7 +150,7 @@ export function installProbe({ diagnostic }) {
     }
     lastVisible = row.index;
     requestAnimationFrame(() => {
-      row.raf = performance.mark('rmd-raf:' + row.index).startTime;
+      row.raf = performance.mark('rhm-raf:' + row.index).startTime;
       const channel = new MessageChannel();
       channel.port1.onmessage = () => {
         row.afterRaf = performance.now() - row.start;
@@ -187,7 +187,7 @@ export function installProbe({ diagnostic }) {
       data.errors.push('Unexpected keyboard event: ' + e.key); return;
     }
     const row = data.active = { index: data.rows.length, start: e.timeStamp, key: e.key, calls: 0 };
-    row.observed = performance.mark('rmd-key:' + row.index).startTime;
+    row.observed = performance.mark('rhm-key:' + row.index).startTime;
     data.rows.push(row);
     plans.push(plan);
     activeSource = apply(activeSource ?? editorSource(), plan.change);

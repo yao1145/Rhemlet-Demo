@@ -21,11 +21,11 @@ try {
     }
     if (scene === 'blocked') await page.route('**/local-compile-worker-*.js', route => route.abort());
     await page.addInitScript(scene => {
-      const key = 'reactive-md:local:source:en:welcome';
-      if (scene === 'zh') localStorage.setItem('reactive-md:language', 'zh');
+      const key = 'rhemlet:local:source:en:welcome';
+      if (scene === 'zh') localStorage.setItem('rhemlet:language', 'zh');
       if (scene === 'draft') localStorage.setItem(key, '# User draft');
-      if (scene === 'legacy') localStorage.setItem('reactive-md:local:source:welcome', '# Legacy draft');
-      if (scene === 'documents') localStorage.setItem('reactive-md:documents:mode', 'documents');
+      if (scene === 'legacy') localStorage.setItem('rhemlet:local:source:welcome', '# Legacy draft');
+      if (scene === 'documents') localStorage.setItem('rhemlet:documents:mode', 'documents');
       window.hints = 0;
       window.metrics = [];
       if (scene === 'no-worker') window.Worker = undefined;
@@ -41,7 +41,7 @@ try {
             window.hints++;
             // Simulate a different tab writing after the early decision.
             if (scene === 'stale') localStorage.setItem(key, '# Newer draft');
-            if (scene === 'language') localStorage.setItem('reactive-md:language', 'zh');
+            if (scene === 'language') localStorage.setItem('rhemlet:language', 'zh');
           }
           return super.postMessage(data, ...rest);
         }

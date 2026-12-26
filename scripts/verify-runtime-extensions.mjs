@@ -76,7 +76,7 @@ try {
     await selectWorkbenchExample(page, 'games');
     const board = page.locator('[data-game-2048]');
     await expect(board).toBeVisible();
-    await expect(page.locator('[data-game-2048-board] .rmd-2048-cell')).toHaveCount(16);
+    await expect(page.locator('[data-game-2048-board] .rhm-2048-cell')).toHaveCount(16);
     const before = Number(await board.getAttribute('data-moves'));
     for (const direction of ['left', 'up', 'right', 'down']) {
       await page.locator(`[data-game-2048-${direction}]`).click();
@@ -102,7 +102,7 @@ try {
       const file = path.join(artifacts, `tetris-${dev ? 'dev' : 'production'}-${mode}.html`);
       await download.saveAs(file);
       const html = await readFile(file, 'utf8');
-      expect(html).toContain('.local-document .rmd-tetris');
+      expect(html).toContain('.local-document .rhm-tetris');
       expect(html).toContain('original code written for this example');
       const offlineContext = await browser.newContext({ offline: true, viewport: { width: 390, height: 844 } });
       try {
@@ -116,7 +116,7 @@ try {
         await expect(exported.locator(mode === 'interactive' ? '[data-game-2048]' : '[data-game-2048-static]')).toBeVisible();
         expect(await exported.locator('[data-tetris-board]').evaluate(element => getComputedStyle(element).display)).toBe('grid');
         if (mode === 'interactive') {
-          await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+          await expect(exported.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
           const offlineGame = exported.locator('[data-tetris]');
           const before = Number(await offlineGame.getAttribute('data-tetris-moves'));
           await exported.locator('[data-tetris-drop]').click();
@@ -124,8 +124,8 @@ try {
         } else {
           expect(html).not.toMatch(/<script\b/);
         }
-        await expect(exported.locator('[data-rmd-theme="default"]')).toBeVisible();
-        expect(await exported.locator('[data-rmd-theme="default"]').evaluate(element => getComputedStyle(element).getPropertyValue('--surface').trim())).not.toBe('');
+        await expect(exported.locator('[data-rhm-theme="default"]')).toBeVisible();
+        expect(await exported.locator('[data-rhm-theme="default"]').evaluate(element => getComputedStyle(element).getPropertyValue('--surface').trim())).not.toBe('');
         expect(requests).toEqual([]);
       } finally { await offlineContext.close(); }
     });
@@ -160,7 +160,7 @@ try {
         await expect(doc).toContainText('Edited quote');
         await expect(doc).toContainText('Total: 170');
         if (mode === 'interactive') {
-          await expect(offline.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
+          await expect(offline.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
           await doc.getByRole('button', { name: '20%', exact: true }).click();
           await expect(doc).toContainText('Total: 160');
           await doc.locator('[data-discount-previous]').click();

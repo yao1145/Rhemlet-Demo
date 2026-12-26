@@ -1,5 +1,5 @@
-import type { LocalDocument, LocalNode } from 'reactive-md';
-import type { LocalUrlPolicy } from 'reactive-md/react';
+import type { LocalDocument, LocalNode } from '@rhemlet/engine';
+import type { LocalUrlPolicy } from '@rhemlet/engine/react';
 import field from './gallery/field.svg?raw';
 import spectrum from './gallery/spectrum.svg?raw';
 import structure from './gallery/structure.svg?raw';

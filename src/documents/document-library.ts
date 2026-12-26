@@ -21,7 +21,7 @@ export { LIBRARY_STORAGE_KEY, scheduleBrowserLibraryCompaction } from './documen
 export type { LibraryStorage } from './document-library-storage';
 
 /** Remembers whether the Playground was last showing the personal library. */
-export const LIBRARY_MODE_STORAGE_KEY = 'reactive-md:documents:mode';
+export const LIBRARY_MODE_STORAGE_KEY = 'rhemlet:documents:mode';
 
 const emptyLoad = (): LibraryLoadResult => ({ documents: [], folders: [], selectedId: null, problem: 'unavailable' });
 

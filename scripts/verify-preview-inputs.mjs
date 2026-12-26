@@ -89,7 +89,7 @@ async function exercise(browser, name, fallback) {
     };
     const before = await replies();
     await page.evaluate(src => {
-      const editor = window.rmdEditorProbe.view(document.querySelector('#source-editor'));
+      const editor = window.rhmEditorProbe.view(document.querySelector('#source-editor'));
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: src } });
     }, source);
     await ready('Result 6.', before);
@@ -112,8 +112,8 @@ async function exercise(browser, name, fallback) {
     });
     const snapshot = () => page.evaluate(() => {
       const view = document.querySelector('.preview-stage .local-document');
-      return { text: view.textContent, locations: Array.from(view.querySelectorAll('[data-rmd-source-start]'),
-        el => [el.dataset.rmdSourceType, el.dataset.rmdSourceStart, el.dataset.rmdSourceEnd]) };
+      return { text: view.textContent, locations: Array.from(view.querySelectorAll('[data-rhm-source-start]'),
+        el => [el.dataset.rhmSourceType, el.dataset.rhmSourceStart, el.dataset.rhmSourceEnd]) };
     });
     const original = await snapshot();
     const edit = async (label, from, to, key, insert, validText, error = false) => {
@@ -173,7 +173,7 @@ async function exercise(browser, name, fallback) {
       // Chromium can report the CDP commit's compositionend as untrusted.
       // Retain that flag, and verify both the commit and a subsequent real key.
       assert.ok(composition.some(([type, text]) => type === 'compositionend' && text === '中文'));
-      await page.waitForFunction(() => !window.rmdEditorProbe.view(document.querySelector('#source-editor')).composing);
+      await page.waitForFunction(() => !window.rhmEditorProbe.view(document.querySelector('#source-editor')).composing);
       const previous = await replies();
       await page.keyboard.press('x');
       await ready('中文x Bravo', previous);

@@ -8,7 +8,7 @@ import type { Plugin } from 'vite';
 // inlined font bytes delay even a page containing no math. Change *only* normal
 // CSS modules; embedded strings and standalone/export assets keep their fonts.
 const inlineWoff2 = /url\((["']?)data:font\/woff2;base64,([A-Za-z0-9+/]+={0,2})\1\)/g;
-const cache = 'node_modules/.cache/reactive-md-web-fonts';
+const cache = 'node_modules/.cache/rhemlet-web-fonts';
 export function websiteFonts(): Plugin {
   let cacheDir: string;
   const files = new Map<string, Promise<void>>();
@@ -24,7 +24,7 @@ export function websiteFonts(): Plugin {
       const code = css.replace(inlineWoff2, (original, _quote, base64: string) => {
         const bytes = Buffer.from(base64, 'base64');
         if (bytes.subarray(0, 4).toString('ascii') !== 'wOF2') return original;
-        const name = 'rmd-' + createHash('sha256').update(bytes).digest('hex').slice(0, 20) + '.woff2';
+        const name = 'rhm-' + createHash('sha256').update(bytes).digest('hex').slice(0, 20) + '.woff2';
         let writing = files.get(name);
         if (!writing) {
           writing = writeFile(resolve(cacheDir, name), bytes);

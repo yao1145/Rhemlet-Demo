@@ -9,7 +9,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `src/main.tsx` | Playground 入口，由 `index.html` 加载。引入引擎与编辑器样式、应用样式和 `app/App`。 |
-| `src/reactive-md-vite.d.ts` | Vite 客户端与虚拟模块的类型声明。 |
+| `src/rhemlet-vite.d.ts` | Vite 客户端与虚拟模块的类型声明。 |
 
 `src/main.tsx` 是稳定的浏览器入口。`index.html` 与 `vite.config.ts` 的构建输入都按路径引用它。
 
@@ -25,7 +25,7 @@
 | `preview/` | `local-preview.tsx`、`preview-fullscreen.tsx`、`preview-fullscreen.css` | 由运行时驱动的预览界面，负责运行时会话生命周期、组件进度和诊断；以及预览全屏开关、原生 Fullscreen API 处理和视口回退覆盖层。 |
 | `network/` | `survey-contract.ts`、`survey-network.ts`、`bitcoin-network.ts` | 比特币问卷的契约（端点路径、参与者请求头和载荷校验）与仅开发环境使用的 HTTP 提交、SSE 结果客户端，以及同一文章在正式环境使用的 Binance WebSocket 授权。 |
 | `streaming/` | `fake-stream.ts`、`streaming-sample.tsx`、`streaming-sample.css` | 确定性的流式示例：按每秒 token 数播放、示例或宿主源码、过期结果统计，并提供实时流式预览面板。 |
-| `content/` | `examples.ts`、`guide-examples.tsx`、`guide-sources.ts`、`guide-view.tsx`、`guide-code.css` | 从 `content/examples/<分组>/<id>/{meta.json,en.reactive.md,zh.reactive.md}` 自动发现的示例目录、指南页面与指南渲染、指南源加载，以及指南代码样式。Markdown 源文件仍位于顶层 `content/examples/` 和 `content/guides/`。 |
+| `content/` | `examples.ts`、`guide-examples.tsx`、`guide-sources.ts`、`guide-view.tsx`、`guide-code.css` | 从 `content/examples/<分组>/<id>/{meta.json,en.rmd,zh.rmd}` 自动发现的示例目录、指南页面与指南渲染、指南源加载，以及指南代码样式。Markdown 源文件仍位于顶层 `content/examples/` 和 `content/guides/`。 |
 | `ui/` | `i18n.tsx`、`icons.tsx`、`use-editor-height.ts`、`use-scroll-container.ts` | 共享的中英文文案类型、图标集和布局 hook。 |
 | `settings/` | `component-mode.ts`、`html-options.ts` | 组件模式的宿主选择与 HTML 能力模型。 |
 | `developer/` | `developer-tools.tsx`、`developer-tools.css` | 用于运行时诊断和包信息查看的开发者工具面板。 |
@@ -43,19 +43,19 @@
 - 导入使用直接的相对路径：同目录用 `./name`，跨目录用 `../group/name`。源码中没有 barrel 或再导出索引。
 - `app/App.tsx` 是组合入口，导入它装配的各功能目录。功能目录从 `ui/` 和 `settings/` 导入共享模块以及自己用到的具体模块。功能目录不导入 `app/`。
 - 文件在目录内移动时，同时更新它自身的相对导入和所有引用它的模块。
-- 引擎和编辑器代码继续通过包名导入：`reactive-md`、`reactive-md/react`、`reactive-md/export`、`reactive-md/authoring`、`reactive-md/vite` 和 `reactive-md-editor`。Demo 使用固定的 vendor tarball，不通过相对路径连接兄弟源码树。
+- 引擎和编辑器代码继续通过包名导入：`@rhemlet/engine`、`@rhemlet/engine/react`、`@rhemlet/engine/export`、`@rhemlet/engine/authoring`、`@rhemlet/engine/vite` 和 `@rhemlet/editor`。Demo 使用固定的 vendor tarball，不通过相对路径连接兄弟源码树。
 
 ## 样式
 
 - 组件样式与组件同目录，并由该组件导入：`document-tree.tsx` 导入 `./document-tree.css`，`developer-tools.tsx` 导入 `./developer-tools.css`。
 - 页面级样式由入口加载，因为它们作用于整个外壳和渲染出的文档：`app/styles.css`、`app/author.css` 和 `content/guide-code.css`。
-- 引擎和编辑器样式继续通过包名导入：`reactive-md/styles.css` 和 `reactive-md-editor/styles.css`。
+- 引擎和编辑器样式继续通过包名导入：`@rhemlet/engine/styles.css` 和 `@rhemlet/editor/styles.css`。
 
 ## 构建锚点
 
-应用为编译和导出提供稳定的 `LocalObserver`。开发者工具显示最近 50 条链路事件以及保留的作用域历史，并复制包含引擎、Editor、React 和 Vite 版本的 `reactive-md-diagnostic/v1` 报告。报告只组合当前文档源码下的诊断和事件；面板会标注其他文档或其他源码代次的条目。报告包含浏览器环境、源码摘要、诊断位置和选定资源字段。导出失败保留最近一次尝试的编译、bundle 和 SSR 结构化诊断。每次导出都会发出 `export-start` 和恰好一个终态事件，两者带相同的 trace id、阶段和耗时：文件下载完成时是 `export-end`（`ok`），浏览器打印交互结束时是 `export-end`（`printed`），失败时是 `export-error`（`failed` 与失败码），导出进行中关闭对话框时是 `export-cancel`（`cancelled`）。PDF 由浏览器打印窗口保存，所以打印路径确认的是交互结束，而不是文件已保存。取消会保留该次尝试此前的观察，并丢弃之后到达的结果。报告生成器脱敏源码相关的自由文本和资源 owner 路径。
+应用为编译和导出提供稳定的 `LocalObserver`。开发者工具显示最近 50 条链路事件以及保留的作用域历史，并复制包含引擎、Editor、React 和 Vite 版本的 `rhemlet-diagnostic/v1` 报告。报告只组合当前文档源码下的诊断和事件；面板会标注其他文档或其他源码代次的条目。报告包含浏览器环境、源码摘要、诊断位置和选定资源字段。导出失败保留最近一次尝试的编译、bundle 和 SSR 结构化诊断。每次导出都会发出 `export-start` 和恰好一个终态事件，两者带相同的 trace id、阶段和耗时：文件下载完成时是 `export-end`（`ok`），浏览器打印交互结束时是 `export-end`（`printed`），失败时是 `export-error`（`failed` 与失败码），导出进行中关闭对话框时是 `export-cancel`（`cancelled`）。PDF 由浏览器打印窗口保存，所以打印路径确认的是交互结束，而不是文件已保存。取消会保留该次尝试此前的观察，并丢弃之后到达的结果。报告生成器脱敏源码相关的自由文本和资源 owner 路径。
 
-`vite.config.ts` 注册 React 插件、`reactiveMd({ includeMinimal: true })`、`exportAssets()`、`pdfExport()` 和 `surveyApi()`，并以 `index.html` 作为构建输入。`reactiveMd()` 发现 `plugin/` 中的组件包与 `theme/` 中的主题。`vite.pdf-export.ts` 提供本地 `/__reactive-md/pdf` 端点，通过 `reactive-md/pdf` 渲染供打印的 HTML。`vite.survey.ts` 提供联网问卷示例使用、仅限本机回环的 HTTP 与 SSE 端点。`vitest.config.ts` 只注册 ReactiveMD 与导出资源插件；PDF 与问卷插件仅在开发服务器中生效。仓库根目录的 `extensions.ts` 提供 Games 示例元数据和供测试使用的 host 导出。
+`vite.config.ts` 注册 React 插件、`rhemlet({ includeMinimal: true })`、`exportAssets()`、`pdfExport()` 和 `surveyApi()`，并以 `index.html` 作为构建输入。`rhemlet()` 发现 `plugin/` 中的组件包与 `theme/` 中的主题。`vite.pdf-export.ts` 提供本地 `/__rhemlet/pdf` 端点，通过 `@rhemlet/engine/pdf` 渲染供打印的 HTML。`vite.survey.ts` 提供联网问卷示例使用、仅限本机回环的 HTTP 与 SSE 端点。`vitest.config.ts` 只注册 Rhemlet 与导出资源插件；PDF 与问卷插件仅在开发服务器中生效。仓库根目录的 `extensions.ts` 提供 Games 示例元数据和供测试使用的 host 导出。
 
 ## 预编译示例与长文预览
 

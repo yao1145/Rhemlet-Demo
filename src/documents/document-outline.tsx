@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { LocalDocument, SourceRange } from 'reactive-md';
-import type { EditorViewMode, ReactiveMarkdownEditorHandle } from 'reactive-md-editor';
+import type { LocalDocument, SourceRange } from '@rhemlet/engine';
+import type { EditorViewMode, ReactiveMarkdownEditorHandle } from '@rhemlet/editor';
 import { documentOutline, flattenOutline, outlineHeadingAt, type OutlineHeading } from './document-outline-model';
 import { useCopy } from '../ui/i18n';
 import { CloseIcon, FilesIcon, OutlineIcon, SlidersIcon } from '../ui/icons';
@@ -103,9 +103,9 @@ export function OutlineWorkspace({
   const previewHeadings = () => {
     const article = root.current?.querySelector('.preview-stage > .local-document');
     return new Map(
-      Array.from(article?.querySelectorAll<HTMLElement>('[data-rmd-source-type="heading"][data-rmd-source-node]') ?? [])
+      Array.from(article?.querySelectorAll<HTMLElement>('[data-rhm-source-type="heading"][data-rhm-source-node]') ?? [])
         .filter(el => el.closest('.local-document') === article)
-        .map(el => [el.dataset.rmdSourceNode!, el]),
+        .map(el => [el.dataset.rhmSourceNode!, el]),
     );
   };
 
@@ -157,7 +157,7 @@ export function OutlineWorkspace({
     if (mode === 'edit') {
       onRevealSource(heading.range);
     } else {
-      root.current?.querySelector('.preview-stage > [data-rmd-progressive]')?.dispatchEvent(new Event('rmd:reveal'));
+      root.current?.querySelector('.preview-stage > [data-rhm-progressive]')?.dispatchEvent(new Event('rmd:reveal'));
       const el = previewHeadings().get(heading.nodeId);
       if (el && !el.closest('[hidden]')) {
         if (mode === 'split') onRevealSource(heading.range);

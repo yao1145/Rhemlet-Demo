@@ -4,11 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createServer, resolveConfig, type ViteDevServer } from 'vite';
-import { compileLocal, createLocalRuntime } from 'reactive-md';
-import type { LocalStandaloneBuild } from 'reactive-md/build';
-import { renderLocalStaticDocument } from 'reactive-md/react/server';
-import { localVersionSatisfies } from 'reactive-md/sdk';
-import { reactiveMd } from 'reactive-md/vite';
+import { compileLocal, createLocalRuntime } from '@rhemlet/engine';
+import type { LocalStandaloneBuild } from '@rhemlet/engine/build';
+import { renderLocalStaticDocument } from '@rhemlet/engine/react/server';
+import { localVersionSatisfies } from '@rhemlet/engine/sdk';
+import { rhemlet } from '@rhemlet/engine/vite';
 import { host } from '../extensions';
 import bitcoinPackage from '../plugin/bitcoin';
 import { parseBinanceTicker } from '../plugin/bitcoin/host/binance';
@@ -20,12 +20,12 @@ import { getQuestionnaireNetwork } from '../src/network/questionnaire-network';
 const repoUrl = new URL('../', import.meta.url);
 const repository = fileURLToPath(repoUrl);
 
-function startMiddlewareServer(root: string, options?: Parameters<typeof reactiveMd>[0]) {
+function startMiddlewareServer(root: string, options?: Parameters<typeof rhemlet>[0]) {
   return createServer({
     root,
     configFile: false,
     logLevel: 'silent',
-    plugins: [reactiveMd(options)],
+    plugins: [rhemlet(options)],
     server: { middlewareMode: true },
     optimizeDeps: { noDiscovery: true },
   });
@@ -43,7 +43,7 @@ describe('extension build capability reporting', () => {
         name: 'preview-only-package', type: 'module', exports: './index.js',
       }));
       await writeFile(path.join(packageDirectory, 'index.js'), `
-import { defineReactComponentPackage } from 'reactive-md/react';
+import { defineReactComponentPackage } from '@rhemlet/engine/react';
 export const componentPackage = defineReactComponentPackage({
   id: 'test/preview', name: 'preview-only', version: '1.0.0',
   capabilities: { interactive: true, static: true, ssr: true, offline: false },
@@ -52,14 +52,14 @@ export const componentPackage = defineReactComponentPackage({
 `);
       const entry = path.join(directory, 'extensions.ts');
       await writeFile(entry, `
-import { createReactHost } from 'reactive-md/react';
+import { createReactHost } from '@rhemlet/engine/react';
 import { componentPackage } from 'preview-only-package';
 export const host = createReactHost({ packages: [componentPackage] });
 `);
-      const plugin = reactiveMd({ extensions: entry });
+      const plugin = rhemlet({ extensions: entry });
       await resolveConfig({ root: directory, configFile: false, logLevel: 'silent', plugins: [plugin] }, 'serve');
       const load = plugin.load as (this: { addWatchFile(file: string): void }, id: string) => Promise<string | null>;
-      const code = await load.call({ addWatchFile: () => {} }, '\0virtual:reactive-md/bundle');
+      const code = await load.call({ addWatchFile: () => {} }, '\0virtual:rhemlet/bundle');
       if (!code) throw new Error('Expected a bundle module.');
       const result = JSON.parse(code.replace(/^export default /, '').replace(/;\s*$/, ''));
       expect('error' in result).toBe(true);
@@ -80,29 +80,29 @@ describe('installed vendor candidates and lockfile integrity', () => {
     const installed = (await readJson('node_modules/.package-lock.json')).packages;
     const inventories = await Promise.all(['README.md', 'README-ch.md']
       .map(file => readFile(new URL('vendor/' + file, repoUrl), 'utf8')));
-    const engine = await readJson('node_modules/reactive-md/package.json');
-    const editor = await readJson('node_modules/reactive-md-editor/package.json');
-    const engineSpec = pkg.dependencies['reactive-md'];
-    const builtWith = editor.devDependencies['reactive-md'];
+    const engine = await readJson('node_modules/@rhemlet/engine/package.json');
+    const editor = await readJson('node_modules/@rhemlet/editor/package.json');
+    const engineSpec = pkg.dependencies['@rhemlet/engine'];
+    const builtWith = editor.devDependencies['@rhemlet/engine'];
     if (engineSpec.startsWith('file:vendor/')) {
       expect(builtWith).toBe(engineSpec);
     } else {
-      const digestPattern = new RegExp('reactive-md@' + engine.version.replaceAll('.', '\\.') + ' SHA-256: `([a-f0-9]{64})`');
+      const digestPattern = new RegExp('@rhemlet/engine@' + engine.version.replaceAll('.', '\\.') + ' SHA-256: `([a-f0-9]{64})`');
       for (const inventory of inventories) {
         const digest = digestPattern.exec(inventory)?.[1];
         expect(digest).toBeDefined();
-        expect(builtWith).toBe(`file:vendor/reactive-md-${engine.version}-${digest?.slice(0, 12)}.tgz`);
+        expect(builtWith).toBe(`file:vendor/rhemlet-${engine.version}-${digest?.slice(0, 12)}.tgz`);
       }
     }
-    expect(editor.peerDependencies['reactive-md']).toBe('^' + engine.version);
+    expect(editor.peerDependencies['@rhemlet/engine']).toBe('^' + engine.version);
 
     for (const name of [
-      'reactive-md',
-      'reactive-md-editor',
-      'reactive-md-game-2048-package',
-      'reactive-md-tetris-package',
-      'reactive-md-sci-fi-theme',
-      'reactive-md-discount-selector',
+      '@rhemlet/engine',
+      '@rhemlet/editor',
+      'rhemlet-game-2048-package',
+      'rhemlet-tetris-package',
+      'rhemlet-sci-fi-theme',
+      'rhemlet-discount-selector',
     ]) {
       const section = name in pkg.dependencies ? 'dependencies' : 'devDependencies';
       const dir = 'node_modules/' + name;
@@ -115,7 +115,7 @@ describe('installed vendor candidates and lockfile integrity', () => {
       expect(metadata.name).toBe(name);
       if (!spec.startsWith('file:')) {
         expect(section).toBe('dependencies');
-        expect(['reactive-md', 'reactive-md-editor']).toContain(name);
+        expect(['@rhemlet/engine', '@rhemlet/editor']).toContain(name);
         expect(spec).toBe(metadata.version);
         const resolved = `https://registry.npmjs.org/${name}/-/${name}-${spec}.tgz`;
         const integrity = lock[dir].integrity;
@@ -142,7 +142,8 @@ describe('installed vendor candidates and lockfile integrity', () => {
         expect(inventory).toContain('`' + spec.slice('file:vendor/'.length) + '`');
         expect(inventory).toContain(name + '@' + metadata.version + ': `' + sha256 + '`');
       }
-      expect(spec).toBe('file:vendor/' + name + '-' + metadata.version + '-' + prefix + '.tgz');
+      const archivePrefix = name.startsWith('@') ? name.slice(1).replace('/', '-') : name;
+      expect(spec).toBe('file:vendor/' + archivePrefix + '-' + metadata.version + '-' + prefix + '.tgz');
       expect(lock[''][section][name]).toBe(spec);
       for (const tree of [lock, installed]) {
         expect(tree[dir]).toMatchObject({
@@ -153,12 +154,12 @@ describe('installed vendor candidates and lockfile integrity', () => {
         });
       }
       if (section === 'devDependencies') {
-        const peerRange = metadata.peerDependencies?.['reactive-md'];
+        const peerRange = metadata.peerDependencies?.['@rhemlet/engine'];
         expect(metadata.private).toBe(true);
         expect(typeof peerRange).toBe('string');
         expect(peerRange.length).toBeGreaterThan(0);
         expect(localVersionSatisfies(engine.version, peerRange)).toBe(true);
-        expect(lock[dir].peerDependencies['reactive-md']).toBe(peerRange);
+        expect(lock[dir].peerDependencies['@rhemlet/engine']).toBe(peerRange);
       }
     }
   });
@@ -192,13 +193,13 @@ describe('Demo repository directory host (Vite SSR)', () => {
   it('collects component.css through the directory host and renders both games', async () => {
     let runtime: ReturnType<typeof createLocalRuntime> | undefined;
     try {
-      const { host: discoveredHost } = (await server.ssrLoadModule('virtual:reactive-md/host')) as { host: any };
+      const { host: discoveredHost } = (await server.ssrLoadModule('virtual:rhemlet/host')) as { host: any };
       expect(discoveredHost.config.components.map((item: { name: string }) => item.name))
         .toEqual(expect.arrayContaining(['tetris', 'game-2048']));
       expect(discoveredHost.resources.map((item: { id: string }) => item.id))
         .toEqual(expect.arrayContaining(['directory-plugin/tetris.css', 'directory-plugin/game-2048.css']));
-      expect(discoveredHost.css).toContain('.rmd-tetris');
-      expect(discoveredHost.css).toContain('.rmd-2048');
+      expect(discoveredHost.css).toContain('.rhm-tetris');
+      expect(discoveredHost.css).toContain('.rhm-2048');
       expect(discoveredHost.notices.map((item: { text?: string }) => item.text ?? '').join('\n'))
         .toContain('original code written for this example');
 
@@ -221,12 +222,12 @@ describe('Demo repository directory host (Vite SSR)', () => {
   }, 120_000);
 
   it('builds the Demo offline bundle with bitcoin registered', async () => {
-    const discovered = (await server.ssrLoadModule('virtual:reactive-md/host')) as {
+    const discovered = (await server.ssrLoadModule('virtual:rhemlet/host')) as {
       host: { config: { registry: readonly { name: string }[] } };
     };
     expect(discovered.host.config.registry.map(item => item.name)).toContain('bitcoin');
 
-    const bundleModule = (await server.ssrLoadModule('virtual:reactive-md/bundle')) as {
+    const bundleModule = (await server.ssrLoadModule('virtual:rhemlet/bundle')) as {
       default: LocalStandaloneBuild | { readonly error: string; readonly diagnostics: readonly unknown[] };
     };
     const bundle = bundleModule.default;
@@ -261,7 +262,7 @@ describe('sci-fi local theme directory', () => {
     await cp(themeDirectory, path.join(root, 'theme', 'sci-fi'), { recursive: true });
     const server = await startMiddlewareServer(root);
     try {
-      const { host: discoveredHost } = await server.ssrLoadModule('virtual:reactive-md/host') as { host: HostSnapshot };
+      const { host: discoveredHost } = await server.ssrLoadModule('virtual:rhemlet/host') as { host: HostSnapshot };
       expect(discoveredHost.config.themes).toHaveLength(1);
       const [theme] = discoveredHost.config.themes;
       expect({
@@ -271,10 +272,10 @@ describe('sci-fi local theme directory', () => {
         protocol: theme.protocol,
         colorSchemes: theme.colorSchemes,
       }).toEqual({
-        id: 'reactive-md/theme-sci-fi',
+        id: 'rhemlet/theme-sci-fi',
         name: 'sci-fi',
         version: '1.0.0',
-        protocol: 'reactive-md-theme-1',
+        protocol: 'rhemlet-theme-1',
         colorSchemes: ['light', 'dark'],
       });
       expect(discoveredHost.resources.map(resource => resource.id)).toEqual(['directory-theme/sci-fi.css']);
@@ -282,11 +283,11 @@ describe('sci-fi local theme directory', () => {
       expect(discoveredHost.css).not.toContain('@import');
       expect(discoveredHost.css).toContain('--sf-neutral-0: #ffffff;');
       expect(discoveredHost.css).toContain('--control-height: 34px;');
-      expect(discoveredHost.css).toContain('[data-rmd-theme="sci-fi"][data-color-scheme="dark"]');
-      expect(discoveredHost.css).toContain('[data-rmd-theme="sci-fi"].md-document');
-      expect(discoveredHost.css).toContain('[data-rmd-theme="sci-fi"] .local-panel');
-      expect(discoveredHost.css).toContain('[data-rmd-theme="sci-fi"] .md-button');
-      expect(discoveredHost.css).toContain('[data-rmd-theme="sci-fi"] .md-text-input');
+      expect(discoveredHost.css).toContain('[data-rhm-theme="sci-fi"][data-color-scheme="dark"]');
+      expect(discoveredHost.css).toContain('[data-rhm-theme="sci-fi"].md-document');
+      expect(discoveredHost.css).toContain('[data-rhm-theme="sci-fi"] .local-panel');
+      expect(discoveredHost.css).toContain('[data-rhm-theme="sci-fi"] .md-button');
+      expect(discoveredHost.css).toContain('[data-rhm-theme="sci-fi"] .md-text-input');
     } finally {
       await server.close();
       if (path.dirname(path.resolve(root)) !== path.resolve(artifacts)) throw new Error('Unexpected theme test cleanup path.');
@@ -297,7 +298,7 @@ describe('sci-fi local theme directory', () => {
   it('keeps the entry stylesheet local and out of the application imports', async () => {
     const metadata = JSON.parse(await readFile(path.join(themeDirectory, 'theme.json'), 'utf8'));
     expect(metadata).toEqual({
-      id: 'reactive-md/theme-sci-fi',
+      id: 'rhemlet/theme-sci-fi',
       name: 'sci-fi',
       version: '1.0.0',
       fonts: { display: 'Bahnschrift', telemetry: 'Consolas' },
@@ -306,9 +307,9 @@ describe('sci-fi local theme directory', () => {
     expect(entry).toContain("@import './assets/tokens.css';");
     expect(entry).toContain("@import './assets/components.css';");
     const main = await readFile(path.join(repository, 'src', 'main.tsx'), 'utf8');
-    expect(main).not.toContain('reactive-md-sci-fi-theme');
-    expect(main).toContain("import 'reactive-md/styles.css';");
-    expect(main).toContain("import 'reactive-md-editor/styles.css';");
+    expect(main).not.toContain('rhemlet-sci-fi-theme');
+    expect(main).toContain("import '@rhemlet/engine/styles.css';");
+    expect(main).toContain("import '@rhemlet/editor/styles.css';");
   });
 });
 
@@ -316,18 +317,18 @@ describe('minimal host from one discovery snapshot', () => {
   const PRESET_ID = 'fixture/third-party';
 
   function presetEntry(folder: string): string {
-    return `import { defineReactComponent, defineReactPreset } from 'reactive-md/react';
-import { defineLocalComponent, defineLocalPreset } from 'reactive-md/sdk';
+    return `import { defineReactComponent, defineReactPreset } from '@rhemlet/engine/react';
+import { defineLocalComponent, defineLocalPreset } from '@rhemlet/engine/sdk';
 
 const definition = defineLocalComponent({
   id: '${PRESET_ID}/${folder}', name: '${folder}', version: '1.0.0',
-  protocol: 'reactive-md-component/v1', form: 'leaf', props: {},
+  protocol: 'rhemlet-component/v1', form: 'leaf', props: {},
   capabilities: { interactive: true, static: true, ssr: true, offline: true },
 });
 export default defineReactPreset({
-  protocol: 'reactive-md-react-preset/v1',
+  protocol: 'rhemlet-react-preset/v1',
   preset: defineLocalPreset({
-    protocol: 'reactive-md-preset/v1', id: '${PRESET_ID}', version: '1.0.0', components: [definition],
+    protocol: 'rhemlet-preset/v1', id: '${PRESET_ID}', version: '1.0.0', components: [definition],
   }),
   components: [defineReactComponent(definition, { render: () => null })],
 });`;
@@ -349,8 +350,8 @@ export default defineReactPreset({
     const root = await fixture();
     const server = await startMiddlewareServer(root, { includeMinimal: true });
     try {
-      const full = await server.ssrLoadModule('virtual:reactive-md/host');
-      const minimal = await server.ssrLoadModule('virtual:reactive-md-minimal-host');
+      const full = await server.ssrLoadModule('virtual:rhemlet/host');
+      const minimal = await server.ssrLoadModule('virtual:rhemlet-minimal-host');
       for (const view of [full, minimal]) {
         const names = view.host.config.registry.map((item: { name: string }) => item.name);
         expect(names).toContain('third-party');
@@ -359,15 +360,15 @@ export default defineReactPreset({
       }
       // The mode swaps the base preset only; discovered identity is unchanged.
       expect(minimal.host.config.presets.map((item: { id: string }) => item.id))
-        .toEqual([PRESET_ID, 'reactive-md/minimal']);
+        .toEqual([PRESET_ID, 'rhemlet/minimal']);
       expect(full.host.config.presets.map((item: { id: string }) => item.id))
-        .toEqual([PRESET_ID, 'reactive-md/default']);
+        .toEqual([PRESET_ID, 'rhemlet/default']);
       expect(minimal.host.config.registry.map((item: { name: string }) => item.name)).not.toContain('counter');
       expect(full.host.config.registry.map((item: { name: string }) => item.name)).toContain('counter');
       expect(minimal.host.config.key).not.toBe(full.host.config.key);
 
-      const fullBundle = (await server.ssrLoadModule('virtual:reactive-md/bundle')).default;
-      const minimalBundle = (await server.ssrLoadModule('virtual:reactive-md-minimal-bundle')).default;
+      const fullBundle = (await server.ssrLoadModule('virtual:rhemlet/bundle')).default;
+      const minimalBundle = (await server.ssrLoadModule('virtual:rhemlet-minimal-bundle')).default;
       expect(minimalBundle.error).toBeUndefined();
       expect(minimalBundle.configKey).toBe(minimal.host.config.key);
       expect(fullBundle.configKey).toBe(full.host.config.key);
@@ -382,11 +383,11 @@ export default defineReactPreset({
   it('invalidates the minimal virtual modules when an implementation changes', async () => {
     const root = await fixture();
     try {
-      const plugin = reactiveMd({ includeMinimal: true });
+      const plugin = rhemlet({ includeMinimal: true });
       await resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [plugin] }, 'serve');
       // Prime the snapshot so the plugin knows the current discovery files.
       const load = plugin.load as (this: { addWatchFile(file: string): void }, id: string) => Promise<string | null>;
-      await load.call({ addWatchFile: () => {} }, '\0virtual:reactive-md-minimal-host');
+      await load.call({ addWatchFile: () => {} }, '\0virtual:rhemlet-minimal-host');
 
       const invalidated: string[] = [];
       const send = vi.fn();
@@ -409,11 +410,11 @@ export default defineReactPreset({
 
       expect(send).toHaveBeenCalledWith({ type: 'full-reload' });
       expect(invalidated).toEqual(expect.arrayContaining([
-        '\0virtual:reactive-md/host',
-        '\0virtual:reactive-md/registration',
-        '\0virtual:reactive-md-minimal-host',
-        '\0virtual:reactive-md/registration-minimal',
-        '\0virtual:reactive-md-minimal-bundle',
+        '\0virtual:rhemlet/host',
+        '\0virtual:rhemlet/registration',
+        '\0virtual:rhemlet-minimal-host',
+        '\0virtual:rhemlet/registration-minimal',
+        '\0virtual:rhemlet-minimal-bundle',
       ]));
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -496,7 +497,7 @@ describe('bitcoin component package and Demo host registration', () => {
     expect(host.config.registry.map(item => item.name)).toContain('bitcoin');
     expect(host.resources.map(item => item.id)).toContain('directory-plugin/bitcoin.css');
     const stylesheet = host.resources.find(item => item.id === 'directory-plugin/bitcoin.css');
-    expect(stylesheet?.css).toContain('.rmd-bitcoin');
+    expect(stylesheet?.css).toContain('.rhm-bitcoin');
 
     const compiled = compileLocal('<bitcoin label="BTC/USDT">', { config: host.config });
     if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
@@ -509,8 +510,8 @@ describe('bitcoin component package and Demo host registration', () => {
         resources: host.resources,
       });
       if (!rendered.ok) throw new Error(JSON.stringify(rendered.diagnostics));
-      expect(rendered.markup).toContain('data-rmd-component="bitcoin"');
-      expect(rendered.markup).toContain('rmd-bitcoin-static');
+      expect(rendered.markup).toContain('data-rhm-component="bitcoin"');
+      expect(rendered.markup).toContain('rhm-bitcoin-static');
       expect(rendered.markup).toContain('data-status="static"');
       expect(rendered.markup).toContain('BTC/USDT');
     } finally {

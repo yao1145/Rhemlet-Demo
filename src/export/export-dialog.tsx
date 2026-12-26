@@ -2,13 +2,13 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   createLocalMacroStateFile, createLocalStateFile, localCompileOptionsKey, resolveLocalState, serializeLocalState,
   type LocalCompileOptions, type LocalDocument, type LocalStateFile, type LocalValue,
-} from 'reactive-md';
-import { createLocalTraceId, emitLocalDiagnostic, emitLocalTrace } from 'reactive-md/observability';
+} from '@rhemlet/engine';
+import { createLocalTraceId, emitLocalDiagnostic, emitLocalTrace } from '@rhemlet/engine/observability';
 import {
   createDiagnosticScope, createScopedObserver, type DiagnosticScope, type ScopedObservation,
 } from '../compilation/diagnostic-scope';
 import { useCopy, useLanguage } from '../ui/i18n';
-import type { EditorComponentMode } from 'reactive-md-editor';
+import type { EditorComponentMode } from '@rhemlet/editor';
 import { createDemoPdf, printStaticHtml } from './export-pdf';
 import { ExportAttempt, exportFailureDiagnostic } from './export-attempt';
 import { resolveDocumentImages, type ImageAsset } from '../images/image-assets';

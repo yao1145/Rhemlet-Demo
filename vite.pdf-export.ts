@@ -1,13 +1,13 @@
 import type { Plugin } from 'vite';
 
-const PATH = '/__reactive-md/pdf';
+const PATH = '/__rhemlet/pdf';
 const MAX_HTML_BYTES = 36 * 1024 * 1024;
 
 /** Local printing for the dev server. Production uses the browser print dialog. */
 export function pdfExport(): Plugin {
   let printing = false;
   return {
-    name: 'reactive-md-demo-pdf',
+    name: 'rhemlet-demo-pdf',
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         if (request.url !== PATH) return next();
@@ -21,7 +21,7 @@ export function pdfExport(): Plugin {
         if (request.headers.origin !== `http://${request.headers.host}`
           || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')
           || request.headers['content-type'] !== 'text/html; charset=utf-8') {
-          return fail(403, 'Open the local ReactiveMD Demo to export a PDF.');
+          return fail(403, 'Open the local Rhemlet Demo to export a PDF.');
         }
         if (printing) return fail(429, 'A PDF is already being exported.');
         printing = true;
@@ -37,7 +37,7 @@ export function pdfExport(): Plugin {
           }
           const html = Buffer.concat(chunks).toString('utf8');
           if (!html.startsWith('<!doctype html>')) return fail(400, 'A static HTML document is required.');
-          const { renderLocalPdf } = await import('reactive-md/pdf');
+          const { renderLocalPdf } = await import('@rhemlet/engine/pdf');
           const pdf = await renderLocalPdf(html, { strict: true });
           response.setHeader('Content-Type', 'application/pdf');
           response.setHeader('X-Content-Type-Options', 'nosniff');

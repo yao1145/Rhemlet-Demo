@@ -1,9 +1,9 @@
-# 欢迎来到 <text size="40">Reactive MD!</text>
+# 欢迎来到 <text size="40">Rhemlet!</text>
 <br>
 ### 会呼吸的 Markdown.
 <br>
 
-**Reactive MD** 把普通 Markdown 变成可交互的轻量应用——零后端、零配置，写完即用。
+**Rhemlet** 把普通 Markdown 变成可交互的轻量应用——零后端、零配置，写完即用。
 
 - **实时联动**： 变量一改，与之绑定的 `{{ 表达式 }}`、图表、数学绘图和互动测验同步刷新。
 

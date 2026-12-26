@@ -67,7 +67,7 @@ try {
     await page.evaluate(() => window.scrollTo(0, 80));
     await jumpWithoutPageScroll(page, outline.getByRole('button', { name: 'Preparation', exact: true }));
     await expect.poll(() => page.locator('#source-editor').evaluate(element => {
-      const state = window.rmdEditorProbe.snapshot(element);
+      const state = window.rhmEditorProbe.snapshot(element);
       return state.value.slice(state.start, state.end);
     })).toBe('### Preparation');
     if (width < 1100) await expect(outline).toBeHidden();
@@ -86,7 +86,7 @@ try {
       await mode('Split').click();
       await jumpWithoutPageScroll(page, outline.getByRole('button', { name: 'Deployment', exact: true }));
       await expect.poll(() => page.locator('#source-editor').evaluate(element => {
-        const state = window.rmdEditorProbe.snapshot(element);
+        const state = window.rhmEditorProbe.snapshot(element);
         return state.value.slice(state.start, state.end);
       })).toBe('### Deployment');
       const visibleHeading = await page.locator('.pane-preview h3', { hasText: 'Deployment' }).boundingBox();
@@ -126,7 +126,7 @@ try {
     const duplicates = outline.locator('.outline-link');
     await expect(duplicates).toHaveCount(3);
     await duplicates.last().click();
-    await expect.poll(() => page.locator('#source-editor').evaluate(element => window.rmdEditorProbe.snapshot(element).start)).toBe(duplicateSource.lastIndexOf('## Same'));
+    await expect.poll(() => page.locator('#source-editor').evaluate(element => window.rhmEditorProbe.snapshot(element).start)).toBe(duplicateSource.lastIndexOf('## Same'));
     await closeSidebar();
 
     if (width > 600) {
@@ -135,14 +135,14 @@ try {
         '<use macro="heading" title="South">',
       ];
       await replaceWorkbenchSource(page, [
-        '<!-- reactive-md: local-draft-4 + macros -->',
+        '<!-- rhemlet: local-draft-4 + macros -->',
         '# Rooms', '', ...macroCalls, '',
         '<macro name="heading" params="title">', '## {{ title }}', '</macro>',
       ].join('\n'));
       await mode('Split').click();
       await expect(stage.getByRole('heading', { name: 'South' })).toBeVisible();
       const selection = () => page.locator('#source-editor').evaluate(element => {
-        const state = window.rmdEditorProbe.snapshot(element);
+        const state = window.rhmEditorProbe.snapshot(element);
         return state.value.slice(state.start, state.end);
       });
       await stage.getByRole('heading', { name: 'South' }).click();
@@ -164,14 +164,14 @@ try {
     await expect(page.getByRole('tab', { name: '大纲' })).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-label', '工作区侧栏');
     await closeSidebar();
-    await replaceWorkbenchSource(page, source.replace('Project', 'ReactiveMD 项目约定').replace('Demo updates', 'Demo 网站更新')
+    await replaceWorkbenchSource(page, source.replace('Project', 'Rhemlet 项目约定').replace('Demo updates', 'Demo 网站更新')
       .replace('Deployment', '部署位置').replace('Validation', '构建与最小化验证').replace('npm release', 'npm 发布')
       .replace('Preparation', '版本与发布准备').replace('Acceptance', '发布后验收'));
     await expect(stage).toHaveAttribute('aria-busy', 'false');
     if (width > 600) await viewModeButton(page, 'split').click();
     else await viewModeButton(page, 'preview').click();
     await openOutline();
-    await outline.getByRole('button', { name: 'ReactiveMD 项目约定', exact: true }).click({ force: true });
+    await outline.getByRole('button', { name: 'Rhemlet 项目约定', exact: true }).click({ force: true });
     for (const theme of ['light', 'dark']) {
       await closeSidebar();
       if (theme === 'dark') await page.getByRole('button', { name: '深色主题', exact: true }).click();

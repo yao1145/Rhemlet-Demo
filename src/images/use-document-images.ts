@@ -4,7 +4,7 @@ import { validateImageManifest, type ImageAsset } from './image-assets';
 // Binary-sized resources live beside drafts in IndexedDB, not localStorage.
 function storage(key: string, value?: readonly ImageAsset[]): Promise<ImageAsset[]> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('reactive-md-images', 1);
+    const request = indexedDB.open('rhemlet-images', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('documents');
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('Image storage is blocked.'));

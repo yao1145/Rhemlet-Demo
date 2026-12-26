@@ -1,4 +1,4 @@
-import { defineLocalComponent, type LocalComponentDefinition } from 'reactive-md/sdk';
+import { defineLocalComponent, type LocalComponentDefinition } from '@rhemlet/engine/sdk';
 
 // Keep JSON-serializable after assembly (no React, callbacks, or browser APIs).
 export const discountProps = {
@@ -10,7 +10,7 @@ export const definition = defineLocalComponent<typeof discountProps>({
   id: 'example/discount-selector',
   name: 'discount-selector',
   version: '0.1.0',
-  protocol: 'reactive-md-component/v1',
+  protocol: 'rhemlet-component/v1',
   form: 'leaf',
   props: discountProps,
   bindings: {

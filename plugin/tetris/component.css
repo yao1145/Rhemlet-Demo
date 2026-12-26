@@ -1,6 +1,6 @@
 /* Component structure styles. All selectors stay inside the document root. */
-.local-document .rmd-tetris {
-  --rmd-tetris-cell: clamp(0.95rem, 2.2vw, 1.25rem);
+.local-document .rhm-tetris {
+  --rhm-tetris-cell: clamp(0.95rem, 2.2vw, 1.25rem);
   --tetris-screen: #0b1017;
   --tetris-screen-edge: #26344a;
   --tetris-empty: #141c28;
@@ -19,12 +19,12 @@
   font-size: 0.85rem;
 }
 
-.local-document .rmd-tetris-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
-.local-document .rmd-tetris-title { font-size: 1rem; letter-spacing: 0.02em; }
-.local-document .rmd-tetris-body { display: flex; flex-wrap: wrap; gap: var(--space-3, 12px); align-items: stretch; }
-.local-document .rmd-tetris-screen { position: relative; align-self: flex-start; border-radius: var(--radius-card, 10px); }
+.local-document .rhm-tetris-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.local-document .rhm-tetris-title { font-size: 1rem; letter-spacing: 0.02em; }
+.local-document .rhm-tetris-body { display: flex; flex-wrap: wrap; gap: var(--space-3, 12px); align-items: stretch; }
+.local-document .rhm-tetris-screen { position: relative; align-self: flex-start; border-radius: var(--radius-card, 10px); }
 
-.local-document .rmd-tetris-board {
+.local-document .rhm-tetris-board {
   display: grid;
   gap: 2px;
   padding: 6px;
@@ -33,29 +33,29 @@
   border-radius: var(--radius-card, 10px);
   box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.55);
 }
-.local-document .rmd-tetris-board:focus-visible { outline: 2px solid var(--accent, #59a6ff); outline-offset: 2px; }
-.local-document .rmd-tetris-row { display: contents; }
-.local-document .rmd-tetris-cell { width: var(--rmd-tetris-cell); height: var(--rmd-tetris-cell); background: var(--tetris-empty); border-radius: min(4px, var(--radius-control, 4px)); }
+.local-document .rhm-tetris-board:focus-visible { outline: 2px solid var(--accent, #59a6ff); outline-offset: 2px; }
+.local-document .rhm-tetris-row { display: contents; }
+.local-document .rhm-tetris-cell { width: var(--rhm-tetris-cell); height: var(--rhm-tetris-cell); background: var(--tetris-empty); border-radius: min(4px, var(--radius-control, 4px)); }
 
-.local-document .rmd-tetris :is([data-piece='I'], [data-next-piece='I']) { --piece: var(--tetris-I); }
-.local-document .rmd-tetris :is([data-piece='O'], [data-next-piece='O']) { --piece: var(--tetris-O); }
-.local-document .rmd-tetris :is([data-piece='T'], [data-next-piece='T']) { --piece: var(--tetris-T); }
-.local-document .rmd-tetris :is([data-piece='S'], [data-next-piece='S']) { --piece: var(--tetris-S); }
-.local-document .rmd-tetris :is([data-piece='Z'], [data-next-piece='Z']) { --piece: var(--tetris-Z); }
-.local-document .rmd-tetris :is([data-piece='J'], [data-next-piece='J']) { --piece: var(--tetris-J); }
-.local-document .rmd-tetris :is([data-piece='L'], [data-next-piece='L']) { --piece: var(--tetris-L); }
+.local-document .rhm-tetris :is([data-piece='I'], [data-next-piece='I']) { --piece: var(--tetris-I); }
+.local-document .rhm-tetris :is([data-piece='O'], [data-next-piece='O']) { --piece: var(--tetris-O); }
+.local-document .rhm-tetris :is([data-piece='T'], [data-next-piece='T']) { --piece: var(--tetris-T); }
+.local-document .rhm-tetris :is([data-piece='S'], [data-next-piece='S']) { --piece: var(--tetris-S); }
+.local-document .rhm-tetris :is([data-piece='Z'], [data-next-piece='Z']) { --piece: var(--tetris-Z); }
+.local-document .rhm-tetris :is([data-piece='J'], [data-next-piece='J']) { --piece: var(--tetris-J); }
+.local-document .rhm-tetris :is([data-piece='L'], [data-next-piece='L']) { --piece: var(--tetris-L); }
 
-.local-document .rmd-tetris-cell[data-piece],
-.local-document .rmd-tetris-next-cell[data-filled='true'] {
+.local-document .rhm-tetris-cell[data-piece],
+.local-document .rhm-tetris-next-cell[data-filled='true'] {
   background-color: var(--piece);
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.08) 45%, rgb(0 0 0 / 0.24));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.3);
 }
-.local-document .rmd-tetris-cell[data-active='true'] {
+.local-document .rhm-tetris-cell[data-active='true'] {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.3), 0 0 8px color-mix(in srgb, var(--piece) 55%, transparent);
 }
 
-.local-document .rmd-tetris-overlay {
+.local-document .rhm-tetris-overlay {
   position: absolute;
   inset: 0;
   display: grid;
@@ -68,34 +68,34 @@
   text-align: center;
   pointer-events: none;
 }
-.local-document .rmd-tetris-overlay strong { font-size: 1.05rem; letter-spacing: 0.12em; }
-.local-document .rmd-tetris-overlay span { color: #9db0c4; font-size: var(--text-xs, 0.75rem); }
+.local-document .rhm-tetris-overlay strong { font-size: 1.05rem; letter-spacing: 0.12em; }
+.local-document .rhm-tetris-overlay span { color: #9db0c4; font-size: var(--text-xs, 0.75rem); }
 
-.local-document .rmd-tetris-side { display: flex; flex-direction: column; gap: var(--space-3, 12px); flex: 1 1 13.5rem; max-width: 16rem; min-width: 0; }
-.local-document :is(.rmd-tetris-stats, .rmd-tetris-next, .rmd-tetris-pad, .rmd-tetris-actions) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.local-document .rmd-tetris-stats { margin: 0; }
-.local-document :is(.rmd-tetris-stats div, .rmd-tetris-next-piece) { gap: 2px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-card, 8px); }
-.local-document .rmd-tetris-stats div { display: flex; flex-direction: column; padding: 8px 10px; }
-.local-document .rmd-tetris-stats dt { color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); }
-.local-document .rmd-tetris-stats dd { margin: 0; color: var(--ink); font-size: 1.05rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.local-document .rhm-tetris-side { display: flex; flex-direction: column; gap: var(--space-3, 12px); flex: 1 1 13.5rem; max-width: 16rem; min-width: 0; }
+.local-document :is(.rhm-tetris-stats, .rhm-tetris-next, .rhm-tetris-pad, .rhm-tetris-actions) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.local-document .rhm-tetris-stats { margin: 0; }
+.local-document :is(.rhm-tetris-stats div, .rhm-tetris-next-piece) { gap: 2px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-card, 8px); }
+.local-document .rhm-tetris-stats div { display: flex; flex-direction: column; padding: 8px 10px; }
+.local-document .rhm-tetris-stats dt { color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); }
+.local-document .rhm-tetris-stats dd { margin: 0; color: var(--ink); font-size: 1.05rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
-.local-document .rmd-tetris-next-label { color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); letter-spacing: 0.06em; }
-.local-document .rmd-tetris-next-piece { display: grid; place-content: center; min-height: 3.25rem; padding: 6px; }
-.local-document .rmd-tetris-next-piece:first-child { border-color: var(--line-strong); }
-.local-document .rmd-tetris-next-row { display: grid; grid-auto-flow: column; gap: 2px; }
-.local-document .rmd-tetris-next-cell { width: calc(var(--rmd-tetris-cell) * 0.62); height: calc(var(--rmd-tetris-cell) * 0.62); background: transparent; border-radius: min(3px, var(--radius-control, 3px)); }
+.local-document .rhm-tetris-next-label { color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); letter-spacing: 0.06em; }
+.local-document .rhm-tetris-next-piece { display: grid; place-content: center; min-height: 3.25rem; padding: 6px; }
+.local-document .rhm-tetris-next-piece:first-child { border-color: var(--line-strong); }
+.local-document .rhm-tetris-next-row { display: grid; grid-auto-flow: column; gap: 2px; }
+.local-document .rhm-tetris-next-cell { width: calc(var(--rhm-tetris-cell) * 0.62); height: calc(var(--rhm-tetris-cell) * 0.62); background: transparent; border-radius: min(3px, var(--radius-control, 3px)); }
 
-.local-document .rmd-tetris-controls { display: flex; flex-direction: column; gap: 8px; }
-.local-document .rmd-tetris-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 2.5rem; padding: 4px 8px; font-size: var(--text-sm, 0.85rem); }
-.local-document .rmd-tetris-wide { grid-column: span 2; }
-.local-document .rmd-tetris-icon { flex: none; width: 1.05rem; height: 1.05rem; }
-.local-document .rmd-tetris-hint { margin: auto 0 0; color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); line-height: 1.7; text-wrap: balance; }
-.local-document .rmd-tetris-static { opacity: 0.95; }
-.local-document .rmd-tetris-static-note { margin: 0; color: var(--ink-muted); }
+.local-document .rhm-tetris-controls { display: flex; flex-direction: column; gap: 8px; }
+.local-document .rhm-tetris-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 2.5rem; padding: 4px 8px; font-size: var(--text-sm, 0.85rem); }
+.local-document .rhm-tetris-wide { grid-column: span 2; }
+.local-document .rhm-tetris-icon { flex: none; width: 1.05rem; height: 1.05rem; }
+.local-document .rhm-tetris-hint { margin: auto 0 0; color: var(--ink-muted); font-size: var(--text-xs, 0.75rem); line-height: 1.7; text-wrap: balance; }
+.local-document .rhm-tetris-static { opacity: 0.95; }
+.local-document .rhm-tetris-static-note { margin: 0; color: var(--ink-muted); }
 
-@media (pointer: coarse) { .local-document .rmd-tetris-controls button { min-height: 2.75rem; } }
+@media (pointer: coarse) { .local-document .rhm-tetris-controls button { min-height: 2.75rem; } }
 @media (max-width: 640px) {
-  .local-document .rmd-tetris { --rmd-tetris-cell: clamp(1.05rem, 4.6vw, 1.375rem); }
-  .local-document .rmd-tetris-side { max-width: none; }
-  .local-document .rmd-tetris-screen { margin-inline: auto; }
+  .local-document .rhm-tetris { --rhm-tetris-cell: clamp(1.05rem, 4.6vw, 1.375rem); }
+  .local-document .rhm-tetris-side { max-width: none; }
+  .local-document .rhm-tetris-screen { margin-inline: auto; }
 }

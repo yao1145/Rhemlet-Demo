@@ -9,7 +9,7 @@
 | File | Role |
 | --- | --- |
 | `src/main.tsx` | Playground entry loaded by `index.html`. Imports the engine and editor styles, the app styles and `app/App`. |
-| `src/reactive-md-vite.d.ts` | Vite client and virtual-module type declarations. |
+| `src/rhemlet-vite.d.ts` | Vite client and virtual-module type declarations. |
 
 `src/main.tsx` is the stable browser entry. `index.html` and the `vite.config.ts` build input refer to it by path.
 
@@ -25,7 +25,7 @@
 | `preview/` | `local-preview.tsx`, `preview-fullscreen.tsx`, `preview-fullscreen.css` | Runtime-backed preview surface with runtime/session lifecycle, saved component progress and diagnostics; fullscreen preview toggle, native Fullscreen API handling and the viewport fallback overlay. |
 | `network/` | `survey-contract.ts`, `survey-network.ts`, `bitcoin-network.ts` | Bitcoin questionnaire contract (endpoint paths, participant header and payload validation) with its development-only HTTP submit and SSE results client, plus the production Binance WebSocket grant for the same article. |
 | `streaming/` | `fake-stream.ts`, `streaming-sample.tsx`, `streaming-sample.css` | Deterministic streaming sample: tokens-per-second pacing, example or host-authored source, stale-result accounting, and a live streaming preview panel. |
-| `content/` | `examples.ts`, `guide-examples.tsx`, `guide-sources.ts`, `guide-view.tsx`, `guide-code.css` | Example catalog discovered from `content/examples/<group>/<id>/{meta.json,en.reactive.md,zh.reactive.md}`, the guide view and guide rendering, guide source loading, and guide code styles. Markdown sources stay in the top-level `content/examples/` and `content/guides/` directories. |
+| `content/` | `examples.ts`, `guide-examples.tsx`, `guide-sources.ts`, `guide-view.tsx`, `guide-code.css` | Example catalog discovered from `content/examples/<group>/<id>/{meta.json,en.rmd,zh.rmd}`, the guide view and guide rendering, guide source loading, and guide code styles. Markdown sources stay in the top-level `content/examples/` and `content/guides/` directories. |
 | `ui/` | `i18n.tsx`, `icons.tsx`, `use-editor-height.ts`, `use-scroll-container.ts` | Shared typed copy, the icon set and layout hooks. |
 | `settings/` | `component-mode.ts`, `html-options.ts` | Component mode host selection and the HTML capability model. |
 | `developer/` | `developer-tools.tsx`, `developer-tools.css` | Developer tools panel for runtime diagnostics and package inspection. |
@@ -43,19 +43,19 @@
 - Imports use direct relative paths: `./name` within a group, `../group/name` across groups. There are no source barrels or re-export indexes.
 - `app/App.tsx` is the composition root and imports the feature groups it assembles. Feature groups import shared modules from `ui/` and `settings/` and the specific module they use. Feature groups do not import `app/`.
 - When a file moves inside a group, update its own relative imports and every module that points at it.
-- Engine and editor code stays behind package specifiers: `reactive-md`, `reactive-md/react`, `reactive-md/export`, `reactive-md/authoring`, `reactive-md/vite` and `reactive-md-editor`. The Demo uses the fixed vendor tarballs; it has no relative links into a sibling source tree.
+- Engine and editor code stays behind package specifiers: `@rhemlet/engine`, `@rhemlet/engine/react`, `@rhemlet/engine/export`, `@rhemlet/engine/authoring`, `@rhemlet/engine/vite` and `@rhemlet/editor`. The Demo uses the fixed vendor tarballs; it has no relative links into a sibling source tree.
 
 ## Styles
 
 - Component CSS lives beside its component in the same group and is imported by that component: `document-tree.tsx` imports `./document-tree.css`, `developer-tools.tsx` imports `./developer-tools.css`.
 - Page-wide styles are loaded from the entry because they apply across the shell and rendered documents: `app/styles.css` and `app/author.css`, plus `content/guide-code.css`.
-- Engine and editor styles remain package imports: `reactive-md/styles.css` and `reactive-md-editor/styles.css`.
+- Engine and editor styles remain package imports: `@rhemlet/engine/styles.css` and `@rhemlet/editor/styles.css`.
 
 ## Build anchors
 
-The application supplies a stable `LocalObserver` to compilation and export. Developer tools display the latest 50 trace events plus the retained scoped history, and copy a `reactive-md-diagnostic/v1` report with engine, editor, React and Vite versions. A report combines only the diagnostics and events filed under the current document source; the panel labels entries from other documents or source generations. Reports include browser environment, source digest, diagnostic locations and selected resource details. Export failures keep the structured compile, bundle and SSR diagnostics of the latest failed attempt. Each export attempt emits `export-start` and exactly one terminal event with the same trace id, stage and duration: `export-end` with `ok` after a downloaded file, `export-end` with `printed` after the browser print interaction, `export-error` with `failed` and the failure code, or `export-cancel` with `cancelled` when the dialog closes mid-export. The browser print dialog owns saving the PDF, so the print path confirms the interaction, not a saved file. Cancelling keeps the attempt's earlier observations and drops results that arrive afterwards. The report builder redacts source-derived free text and resource owner paths.
+The application supplies a stable `LocalObserver` to compilation and export. Developer tools display the latest 50 trace events plus the retained scoped history, and copy a `rhemlet-diagnostic/v1` report with engine, editor, React and Vite versions. A report combines only the diagnostics and events filed under the current document source; the panel labels entries from other documents or source generations. Reports include browser environment, source digest, diagnostic locations and selected resource details. Export failures keep the structured compile, bundle and SSR diagnostics of the latest failed attempt. Each export attempt emits `export-start` and exactly one terminal event with the same trace id, stage and duration: `export-end` with `ok` after a downloaded file, `export-end` with `printed` after the browser print interaction, `export-error` with `failed` and the failure code, or `export-cancel` with `cancelled` when the dialog closes mid-export. The browser print dialog owns saving the PDF, so the print path confirms the interaction, not a saved file. Cancelling keeps the attempt's earlier observations and drops results that arrive afterwards. The report builder redacts source-derived free text and resource owner paths.
 
-`vite.config.ts` registers the React plugin, `reactiveMd({ includeMinimal: true })`, `exportAssets()`, `pdfExport()` and `surveyApi()`, with `index.html` as the build input. `reactiveMd()` discovers the component packages in `plugin/` and the theme in `theme/`. `vite.pdf-export.ts` serves the local `/__reactive-md/pdf` endpoint, which renders print-ready HTML through `reactive-md/pdf`. `vite.survey.ts` provides the loopback-only survey HTTP and SSE endpoints used by the network example. `vitest.config.ts` registers only the ReactiveMD and export-asset plugins; the PDF and survey plugins are dev-server only. The `extensions.ts` file at the repository root supplies the Games example metadata and a host export for tests.
+`vite.config.ts` registers the React plugin, `rhemlet({ includeMinimal: true })`, `exportAssets()`, `pdfExport()` and `surveyApi()`, with `index.html` as the build input. `rhemlet()` discovers the component packages in `plugin/` and the theme in `theme/`. `vite.pdf-export.ts` serves the local `/__rhemlet/pdf` endpoint, which renders print-ready HTML through `@rhemlet/engine/pdf`. `vite.survey.ts` provides the loopback-only survey HTTP and SSE endpoints used by the network example. `vitest.config.ts` registers only the Rhemlet and export-asset plugins; the PDF and survey plugins are dev-server only. The `extensions.ts` file at the repository root supplies the Games example metadata and a host export for tests.
 
 ## Precompiled examples and long previews
 

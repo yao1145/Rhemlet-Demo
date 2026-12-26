@@ -1,4 +1,4 @@
-<!-- reactive-md: local-draft-4 + macros -->
+<!-- rhemlet: local-draft-4 + macros -->
 # 工作坊宏
 
 宏把一组控件复用到多个位置。教室示例独立调用同一个选择器；工位示例在工位宏里继续嵌套计数器宏。

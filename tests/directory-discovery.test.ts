@@ -1,10 +1,10 @@
 // Installed fixtures: the temporary consumer re-exports the vendored packages; the site's plugin/ source is not involved.
 import { describe, expect, it } from 'vitest';
-import { compileLocal, createLocalRuntime } from 'reactive-md';
-import { createLocalComponentCatalog } from 'reactive-md/authoring';
-import { renderLocalStaticDocument } from 'reactive-md/react/server';
+import { compileLocal, createLocalRuntime } from '@rhemlet/engine';
+import { createLocalComponentCatalog } from '@rhemlet/engine/authoring';
+import { renderLocalStaticDocument } from '@rhemlet/engine/react/server';
 import { createServer } from 'vite';
-import { reactiveMd } from 'reactive-md/vite';
+import { rhemlet } from '@rhemlet/engine/vite';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -16,29 +16,29 @@ describe('directory-only installed consumer', () => {
     await mkdir(artifacts, { recursive: true });
     const root = await mkdtemp(path.join(artifacts, 'consumer-'));
     await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
-    const server = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [reactiveMd()], server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true } });
+    const server = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [rhemlet()], server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true } });
     try {
-      const empty = await server.ssrLoadModule('virtual:reactive-md/host');
+      const empty = await server.ssrLoadModule('virtual:rhemlet/host');
       expect(empty.host.config.components).toEqual([]);
     } finally { await server.close(); }
-    for (const [directory, packageName, exportName] of [['tetris', 'reactive-md-tetris-package', 'tetrisPackage'], ['game-2048', 'reactive-md-game-2048-package', 'game2048Package']]) {
+    for (const [directory, packageName, exportName] of [['tetris', 'rhemlet-tetris-package', 'tetrisPackage'], ['game-2048', 'rhemlet-game-2048-package', 'game2048Package']]) {
       await mkdir(path.join(root, 'plugin', directory), { recursive: true });
       await writeFile(path.join(root, 'plugin', directory, 'index.ts'), `export { ${exportName} as default } from '${packageName}/react';\n`);
     }
     const themeDir = path.join(root, 'theme', 'sci-fi');
     await mkdir(themeDir, { recursive: true });
-    const css = await Promise.all(['tokens.css', 'components.css'].map(entry => readFile(require.resolve(`reactive-md-sci-fi-theme/${entry}`), 'utf8')));
-    const baseCss = await readFile(require.resolve('reactive-md/styles.css'), 'utf8');
+    const css = await Promise.all(['tokens.css', 'components.css'].map(entry => readFile(require.resolve(`rhemlet-sci-fi-theme/${entry}`), 'utf8')));
+    const baseCss = await readFile(require.resolve('@rhemlet/engine/styles.css'), 'utf8');
     const font = baseCss.match(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/);
     if (!font) throw new Error('The installed engine must carry an offline WOFF2 fixture.');
     await mkdir(path.join(themeDir, 'assets'), { recursive: true });
     await writeFile(path.join(themeDir, 'assets/font.woff2'), Buffer.from(font[1], 'base64'));
     await writeFile(path.join(themeDir, 'assets/marker.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="red"/></svg>');
-    const assetCss = '@font-face { font-family: "Consumer Font"; src: url("./assets/font.woff2") format("woff2"); }\n[data-rmd-theme="sci-fi"] { --font-sans: "Consumer Font", sans-serif; font-family: "Consumer Font", sans-serif; background-image: url("./assets/marker.svg"); }';
+    const assetCss = '@font-face { font-family: "Consumer Font"; src: url("./assets/font.woff2") format("woff2"); }\n[data-rhm-theme="sci-fi"] { --font-sans: "Consumer Font", sans-serif; font-family: "Consumer Font", sans-serif; background-image: url("./assets/marker.svg"); }';
     await writeFile(path.join(themeDir, 'theme.css'), css.join('\n') + '\n' + assetCss);
-    const populated = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [reactiveMd()], server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true } });
+    const populated = await createServer({ root, configFile: false, logLevel: 'silent', plugins: [rhemlet()], server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true } });
     try {
-      const { host } = await populated.ssrLoadModule('virtual:reactive-md/host');
+      const { host } = await populated.ssrLoadModule('virtual:rhemlet/host');
       expect(host.config.components.map((item: {name: string}) => item.name)).toEqual(['game-2048', 'tetris']);
       const workerConfig = structuredClone(host.config);
       expect(createLocalComponentCatalog(workerConfig).map(item => item.name)).toEqual(expect.arrayContaining(['tetris', 'game-2048']));
@@ -50,9 +50,9 @@ describe('directory-only installed consumer', () => {
         if (!rendered.ok) throw new Error(JSON.stringify(rendered.diagnostics));
         expect(rendered.markup).toContain('data-tetris-static');
         expect(rendered.markup).toContain('data-game-2048-static');
-        expect(host.css).toContain('[data-rmd-theme="sci-fi"]');
+        expect(host.css).toContain('[data-rhm-theme="sci-fi"]');
       } finally { runtime.dispose(); }
-      const { default: bundle } = await populated.ssrLoadModule('virtual:reactive-md/bundle');
+      const { default: bundle } = await populated.ssrLoadModule('virtual:rhemlet/bundle');
       expect(bundle.error).toBeUndefined();
       expect(bundle.configKey).toBe(host.config.key);
       expect(bundle.manifest.components.map((item: { name: string }) => item.name))
@@ -61,7 +61,7 @@ describe('directory-only installed consumer', () => {
       expect(bundle.css).toBe(host.css);
       expect(bundle.css).toContain('data:font/woff2;base64,');
       expect(bundle.css).toContain('data:image/svg+xml;base64,');
-      expect(bundle.css).toContain('rmd-theme-sci-fi-font-');
+      expect(bundle.css).toContain('rhm-theme-sci-fi-font-');
       expect(bundle.assets.map((asset: { path: string }) => asset.path)).toEqual(expect.arrayContaining(['theme/sci-fi/assets/font.woff2', 'theme/sci-fi/assets/marker.svg']));
       expect(bundle.manifest.inlinedAssets).toEqual(bundle.assets);
       expect(bundle.script).toContain('data-tetris');

@@ -4,15 +4,15 @@ import type { Plugin } from 'vite';
 import { gamesSource } from './src/content/games-source.ts';
 
 export const SITE_ORIGIN = 'https://yaozi.raricy.com';
-const ENGINE_DOCS = 'https://raw.githubusercontent.com/yao1145/ReactiveMD/main/docs';
-const DEMO_DOCS = 'https://raw.githubusercontent.com/yao1145/ReactiveMD-Demo/main/docs';
+const ENGINE_DOCS = 'https://raw.githubusercontent.com/yao1145/Rhemlet/main/docs';
+const DEMO_DOCS = 'https://raw.githubusercontent.com/yao1145/Rhemlet-Demo/main/docs';
 
 const TEXT_TYPE = 'text/plain; charset=utf-8';
 const MARKDOWN_TYPE = 'text/markdown; charset=utf-8';
 
-const INTRO = `Reactive MD is an open-source language, compiler and runtime that turns plain Markdown into small interactive applications. Authors write HTML-style tags, \`bind\` names and \`{{ expressions }}\` directly in the document to create inputs, live calculations, tables, charts, diagrams and quizzes; readers get a responsive document with no server, no account and no build step, and can export it as one HTML file that still works offline. The project is split into three repositories — ReactiveMD (compiler, runtime, SDK, React/SSR rendering and export), ReactiveMD-Editor (CodeMirror editor, toolbar and editor Worker) and ReactiveMD-Demo (this Playground site).
+const INTRO = `Rhemlet is an open-source language, compiler and runtime that turns plain Markdown into small interactive applications. Authors write HTML-style tags, \`bind\` names and \`{{ expressions }}\` directly in the document to create inputs, live calculations, tables, charts, diagrams and quizzes; readers get a responsive document with no server, no account and no build step, and can export it as one HTML file that still works offline. The project is split into three repositories — Rhemlet (compiler, runtime, SDK, React/SSR rendering and export), Rhemlet Editor (CodeMirror editor, toolbar and editor Worker) and Rhemlet Demo (this Playground site).
 
-The live Playground at https://yaozi.raricy.com/ is the ReactiveMD-Demo site: a static, client-rendered single-page app with an editor, live preview, document library, HTML and PDF export, a bilingual user guide and example documents for scenarios, components and host integrations. Documents are compiled and rendered in the browser by a WebAssembly/JavaScript Worker, so the raw HTML contains only the application shell. The deployed site is static with no login or crawl restriction; read the static Markdown and documentation links below, or open an example with \`?example=<id>\` in a JavaScript-capable browser (\`?compiler=v2\` forces the JavaScript compiler).`;
+The live Playground at https://yaozi.raricy.com/ is the Rhemlet Demo site: a static, client-rendered single-page app with an editor, live preview, document library, HTML and PDF export, a bilingual user guide and example documents for scenarios, components and host integrations. Documents are compiled and rendered in the browser by a WebAssembly/JavaScript Worker, so the raw HTML contains only the application shell. The deployed site is static with no login or crawl restriction; read the static Markdown and documentation links below, or open an example with \`?example=<id>\` in a JavaScript-capable browser (\`?compiler=v2\` forces the JavaScript compiler).`;
 
 const DOCS = `## Docs
 
@@ -20,13 +20,13 @@ const DOCS = `## Docs
 - [Playground 用户指南（中文）](${SITE_ORIGIN}/llms/guides/user-guide-zh.md): 与英文版对应的中文教程。
 - [Beginner guide](${ENGINE_DOCS}/guides/local-guide-en.md): the engine introduction to documents, bindings and expressions ([中文](${ENGINE_DOCS}/guides/local-guide-ch.md)).
 - [Interactive Markdown syntax reference](${ENGINE_DOCS}/reference/local-interaction-syntax-en.md): every tag, expression, binding and state file rule ([中文](${ENGINE_DOCS}/reference/local-interaction-syntax-ch.md)).
-- [Compiler and runtime integration](${ENGINE_DOCS}/integration/compiler-en.md): how \`.reactive.md\` documents compile through the Wasm or JavaScript compiler and mount in a host.
+- [Compiler and runtime integration](${ENGINE_DOCS}/integration/compiler-en.md): how \`.rmd\` documents compile through the Wasm or JavaScript compiler and mount in a host.
 - [Shareable export](${ENGINE_DOCS}/integration/shareable-export-en.md): script-free static snapshots and self-contained interactive HTML files.
 - [Engine documentation index](${ENGINE_DOCS}/README.md): the full documentation map for the engine, editor and integrations.`;
 
-const OPTIONAL_REPOS = `- [ReactiveMD engine repository](https://github.com/yao1145/ReactiveMD): compiler, runtime, SDK, React/SSR rendering and export.
-- [ReactiveMD-Editor repository](https://github.com/yao1145/ReactiveMD-Editor): CodeMirror editor, toolbar and editor Worker.
-- [ReactiveMD-Demo repository](https://github.com/yao1145/ReactiveMD-Demo): the Playground site, examples and build scripts.
+const OPTIONAL_REPOS = `- [Rhemlet engine repository](https://github.com/yao1145/Rhemlet): compiler, runtime, SDK, React/SSR rendering and export.
+- [Rhemlet Editor repository](https://github.com/yao1145/Rhemlet-Editor): CodeMirror editor, toolbar and editor Worker.
+- [Rhemlet Demo repository](https://github.com/yao1145/Rhemlet-Demo): the Playground site, examples and build scripts.
 - [Extension authoring](${DEMO_DOCS}/extension-authoring-en.md): add components, themes and host plugins to the Playground ([中文](${DEMO_DOCS}/extension-authoring-ch.md)).
 - [Support matrix](${ENGINE_DOCS}/compatibility/support-matrix-en.md): which package versions and features combine in supported releases.`;
 
@@ -47,7 +47,7 @@ const EXAMPLE_GROUPS = [
 ] as const;
 
 const EXAMPLE_DESCRIPTIONS: Record<string, string> = {
-  welcome: 'Overview of Reactive MD and a tour of what documents can contain.',
+  welcome: 'Overview of Rhemlet and a tour of what documents can contain.',
   classroom: 'Build a square wave from sine waves with live Fourier-series plots.',
   proposal: 'Costed proposal for a community reading corner with adjustable estimates.',
   survey: 'Workshop planning survey with a shareable summary.',
@@ -111,8 +111,8 @@ async function discoverExamples(root: string): Promise<ExampleEntry[]> {
         groupIndex,
         order: meta.order ?? Number.MAX_SAFE_INTEGER,
         title: meta.title,
-        en: await readSource(join(dir, 'en.reactive.md')),
-        zh: await readSource(join(dir, 'zh.reactive.md')),
+        en: await readSource(join(dir, 'en.rmd')),
+        zh: await readSource(join(dir, 'zh.rmd')),
       });
     }
   }
@@ -139,7 +139,7 @@ async function discoverExamples(root: string): Promise<ExampleEntry[]> {
 }
 
 function exampleLinks(example: ExampleEntry): string {
-  return `- [${example.title}](${SITE_ORIGIN}/?example=${example.id}) ([source](${SITE_ORIGIN}/llms/examples/${example.id}-en.reactive.md), [中文](${SITE_ORIGIN}/llms/examples/${example.id}-zh.reactive.md)): ${EXAMPLE_DESCRIPTIONS[example.id]}`;
+  return `- [${example.title}](${SITE_ORIGIN}/?example=${example.id}) ([source](${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd), [中文](${SITE_ORIGIN}/llms/examples/${example.id}-zh.rmd)): ${EXAMPLE_DESCRIPTIONS[example.id]}`;
 }
 
 function renderExamples(examples: ExampleEntry[]): string {
@@ -149,13 +149,13 @@ function renderExamples(examples: ExampleEntry[]): string {
   });
   return `## Examples
 
-Each example opens in the Playground with \`?example=<id>\` in a JavaScript-capable browser. The \`source\` links are static copies of the English \`.reactive.md\` document; \`中文\` links to the Chinese source. Entries marked as Playground host extensions rely on functions, components or channels supplied by this host.
+Each example opens in the Playground with \`?example=<id>\` in a JavaScript-capable browser. The \`source\` links are static copies of the English \`.rmd\` document; \`中文\` links to the Chinese source. Entries marked as Playground host extensions rely on functions, components or channels supplied by this host.
 
 ${sections.join('\n\n')}`;
 }
 
 function renderLlmsTxt(examples: ExampleEntry[]): string {
-  return `# Reactive MD
+  return `# Rhemlet
 
 > Interactive Markdown documents that run on the reader's device.
 
@@ -179,13 +179,13 @@ function renderFullText(guide: string, examples: ExampleEntry[]): string {
       `## ${heading}`,
       '',
       `Playground: ${SITE_ORIGIN}/?example=${example.id}`,
-      `Source: ${SITE_ORIGIN}/llms/examples/${example.id}-en.reactive.md`,
+      `Source: ${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd`,
       ...(note ? [`Note: ${note}`] : []),
       '',
       example.en.trim(),
     ].join('\n');
   });
-  return `# Reactive MD — full text
+  return `# Rhemlet — full text
 
 > Interactive Markdown documents that run on the reader's device.
 
@@ -230,8 +230,8 @@ export async function buildLlmsAssets(root: string): Promise<LlmsAsset[]> {
   ];
   for (const example of examples) {
     assets.push(
-      { fileName: `llms/examples/${example.id}-en.reactive.md`, source: example.en, contentType: MARKDOWN_TYPE },
-      { fileName: `llms/examples/${example.id}-zh.reactive.md`, source: example.zh, contentType: MARKDOWN_TYPE },
+      { fileName: `llms/examples/${example.id}-en.rmd`, source: example.en, contentType: MARKDOWN_TYPE },
+      { fileName: `llms/examples/${example.id}-zh.rmd`, source: example.zh, contentType: MARKDOWN_TYPE },
     );
   }
   return assets;
@@ -240,7 +240,7 @@ export async function buildLlmsAssets(root: string): Promise<LlmsAsset[]> {
 export function llms(): Plugin {
   let root = process.cwd();
   return {
-    name: 'reactive-md-demo-llms',
+    name: 'rhemlet-demo-llms',
     configResolved(config) {
       root = config.root;
     },

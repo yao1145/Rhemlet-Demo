@@ -1,6 +1,6 @@
 .app-shell.is-simple .diagnostics-panel { display: none; }
 .app-shell.is-simple .pane-editor { padding: var(--space-2); }
-.app-shell.is-simple .reactive-md-editor .editor-preview { padding: 0; }
+.app-shell.is-simple .rhemlet-editor .editor-preview { padding: 0; }
 .app-shell.is-simple .pane-preview { padding: clamp(8px, 1.5vw, 16px); border-left: 0; }
 .app-shell.is-simple .preview-stage { max-width: 1080px; margin-inline: auto; }
 .app-shell.is-simple .pane-preview .preview-stage { padding: clamp(16px, 2.5vw, 28px); }
@@ -21,12 +21,12 @@
   box-shadow: 0 24px 64px rgb(10 20 40 / 28%);
   overflow: hidden;
 }
-.export-dialog::backdrop { background: rgb(10 20 40 / 45%); backdrop-filter: blur(2px); animation: rmd-ui-export-backdrop-in 200ms var(--ease-standard) both; }
-.export-dialog[open] { display: flex; flex-direction: column; transform-origin: center; animation: rmd-ui-export-dialog-in 200ms var(--ease-standard) both; }
+.export-dialog::backdrop { background: rgb(10 20 40 / 45%); backdrop-filter: blur(2px); animation: rhm-ui-export-backdrop-in 200ms var(--ease-standard) both; }
+.export-dialog[open] { display: flex; flex-direction: column; transform-origin: center; animation: rhm-ui-export-dialog-in 200ms var(--ease-standard) both; }
 
-@keyframes rmd-ui-export-dialog-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes rmd-ui-export-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rmd-ui-image-assets-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes rhm-ui-export-dialog-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes rhm-ui-export-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rhm-ui-image-assets-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) { .export-dialog::backdrop { animation: none; } }
 
@@ -143,7 +143,7 @@
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--ink);
-  animation: rmd-ui-image-assets-in var(--motion-base) var(--ease-standard) both;
+  animation: rhm-ui-image-assets-in var(--motion-base) var(--ease-standard) both;
 }
 .image-assets-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .image-assets-head h3 { margin: 0; font-size: var(--text-sm); }

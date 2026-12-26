@@ -27,9 +27,9 @@ const SECTION_BY_DIRECTORY: Record<string, ExampleSection> = {
 interface ExampleMeta { order?: number; title?: string; titleZh?: string; }
 
 const META_PATH = /^\.\.\/\.\.\/content\/examples\/([^/]+)\/([^/]+)\/meta\.json$/;
-const SOURCE_PATH = /^\.\.\/\.\.\/content\/examples\/([^/]+)\/([^/]+)\/(en|zh)\.reactive\.md$/;
+const SOURCE_PATH = /^\.\.\/\.\.\/content\/examples\/([^/]+)\/([^/]+)\/(en|zh)\.rmd$/;
 const metaModules = import.meta.glob<ExampleMeta>('../../content/examples/*/*/meta.json', { eager: true, import: 'default' });
-const sourceModules = import.meta.glob<string>('../../content/examples/*/*/*.reactive.md', { query: '?raw', import: 'default' });
+const sourceModules = import.meta.glob<string>('../../content/examples/*/*/*.rmd', { query: '?raw', import: 'default' });
 
 function discoverBuiltinExamples(): PlaygroundExample[] {
   const sources = new Map<string, () => Promise<string>>();
@@ -46,7 +46,7 @@ function discoverBuiltinExamples(): PlaygroundExample[] {
     if (!section) throw new Error(`Unknown example directory “${dir}” (${path}).`);
     const en = sources.get(`${dir}/${id}/en`);
     const zh = sources.get(`${dir}/${id}/zh`);
-    if (!en || !zh) throw new Error(`Example “${id}” needs en.reactive.md and zh.reactive.md beside its meta.json.`);
+    if (!en || !zh) throw new Error(`Example “${id}” needs en.rmd and zh.rmd beside its meta.json.`);
     if (!meta.title?.trim() || !meta.titleZh?.trim()) {
       throw new Error(`Example “${id}” must declare title and titleZh in meta.json.`);
     }

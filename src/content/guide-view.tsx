@@ -6,7 +6,7 @@ import { GuideDocument, prepareGuide } from './guide-examples';
 import { loadGuideSource } from './guide-sources';
 import './guide-code.css';
 
-const GUIDE_REPOSITORY = 'https://github.com/yao1145/ReactiveMD/blob/main';
+const GUIDE_REPOSITORY = 'https://github.com/yao1145/Rhemlet/blob/main';
 
 const rewriteGuideLinks = (source: string) => source.replace(/\]\(([^\s)]+)\)/g, (match, target: string) =>
   /^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith('#')

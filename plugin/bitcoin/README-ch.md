@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-一个 ReactiveMD 目录模式组件：通过宿主授权的 WebSocket 通道订阅 Binance BTC/USDT 现货行情，在文档中显示最新价、24 小时涨跌、最高、最低、成交额和连接状态。
+一个 Rhemlet 目录模式组件：通过宿主授权的 WebSocket 通道订阅 Binance BTC/USDT 现货行情，在文档中显示最新价、24 小时涨跌、最高、最低、成交额和连接状态。
 
 组件本身只认识通道名。WebSocket 地址、交易对、重连策略和消息校验都留在宿主代码中，文档里不出现端点或凭据。
 
@@ -25,7 +25,7 @@
 
 ### 目录模式
 
-Vite 的 `reactiveMd()` 会发现本目录：根级 `index.ts` 与 `component.css` 是入口，实际实现位于 `src/`；发现器会收集组件样式，并把 `authoring` 信息加入编辑器插入目录。文档中写：
+Vite 的 `rhemlet()` 会发现本目录：根级 `index.ts` 与 `component.css` 是入口，实际实现位于 `src/`；发现器会收集组件样式，并把 `authoring` 信息加入编辑器插入目录。文档中写：
 
 ```md
 <bitcoin label="BTC/USDT">
@@ -34,7 +34,7 @@ Vite 的 `reactiveMd()` 会发现本目录：根级 `index.ts` 与 `component.cs
 宿主授予 `binance` 通道，Demo 里的写法：
 
 ```ts
-import type { NetworkConfig } from 'reactive-md/runtime';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
 import { binanceTickerChannel } from './plugin/bitcoin/host/binance';
 
 const network: NetworkConfig = {
@@ -49,9 +49,9 @@ const network: NetworkConfig = {
 不使用 Vite 发现时，显式装配清单与实现：
 
 ```tsx
-import { createLocalConfig } from 'reactive-md/sdk';
-import { createReactConfig, LocalReactiveDocument } from 'reactive-md/react';
-import { defaultPreset } from 'reactive-md/presets/default';
+import { createLocalConfig } from '@rhemlet/engine/sdk';
+import { createReactConfig, LocalReactiveDocument } from '@rhemlet/engine/react';
+import { defaultPreset } from '@rhemlet/engine/presets/default';
 import './src/component.css';
 import { bitcoin } from './src/manifests';
 import bitcoinPackage from './src/components';
@@ -79,7 +79,7 @@ const network = {
 />
 ```
 
-通道由宿主授予。宿主不传 `network` 时，组件显示“实时通道未启用”，不会自行打开连接；导出的页面和静态文件就是这种情况。手动注册时把 `host/binance.ts` 一并复制，或按 `reactive-md/runtime` 的 `SubscribeAdapter` 接口实现自己的通道。
+通道由宿主授予。宿主不传 `network` 时，组件显示“实时通道未启用”，不会自行打开连接；导出的页面和静态文件就是这种情况。手动注册时把 `host/binance.ts` 一并复制，或按 `@rhemlet/engine/runtime` 的 `SubscribeAdapter` 接口实现自己的通道。
 
 `binanceTickerChannel()` 接受可选参数：
 
@@ -111,4 +111,4 @@ const network = {
 - 默认使用 Binance 官方公开行情镜像 `data-stream.binance.vision`，只提供市场数据。主站 `stream.binance.com` 在部分网络不可达，可用 `endpoint` 切换。连接失败时卡片保留上一笔报价并降低透明度，状态显示“重连中…”，恢复后自动更新。
 - 只使用 Binance 公开市场数据，不需要 API Key。
 - 数值格式化跟随文档 `locale`：中文使用 `zh-CN`，英文使用 `en-US`。
-- 样式使用 `--surface`、`--ink`、`--line`、`--success`、`--danger`、`--warning` 等语义 token，并暴露 `data-rmd-component="bitcoin"`、`data-rmd-part`、`data-status`、`data-trend`、`data-has-quote` 供主题装饰。
+- 样式使用 `--surface`、`--ink`、`--line`、`--success`、`--danger`、`--warning` 等语义 token，并暴露 `data-rhm-component="bitcoin"`、`data-rhm-part`、`data-status`、`data-trend`、`data-has-quote` 供主题装饰。

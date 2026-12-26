@@ -1,8 +1,8 @@
-# Reactive MD Demo
+# Rhemlet Demo
 
 **中文** · [English](README.md)
 
-Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定 `vendor/` 中随仓保存的引擎（`reactive-md@0.12.2`）和编辑器（`reactive-md-editor@0.5.2`）tarball，两者已通过跨仓库 release-matrix 联合验证。[默认编译器](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
+Rhemlet 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定 `vendor/` 中随仓保存的引擎（`@rhemlet/engine@0.12.2`）和编辑器（`@rhemlet/editor@0.5.2`）tarball，两者已通过跨仓库 release-matrix 联合验证。[默认编译器](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
@@ -12,7 +12,7 @@ Reactive MD 的 Playground 提供编辑器、实时预览、文档库、HTML 和
 
 ## 添加主题或组件
 
-Vite 启用 `reactiveMd()`。主题放入 `theme/<名称>/theme.css`；组件在 `plugin/<名称>/index.ts` 默认导出组件包。`component.css` 与本地 CSS 资源自动收集，站点直接运行这些目录。各目录的文件清单与添加步骤见 [plugin/README-ch.md](plugin/README-ch.md) 与 [theme/README-ch.md](theme/README-ch.md)。从组件定义到预览、SSR 与导出的完整路径见[扩展编写指南](docs/extension-authoring-ch.md)。`extensions.ts` 保留示例元数据与供测试使用的兼容 host 导出。
+Vite 启用 `rhemlet()`。主题放入 `theme/<名称>/theme.css`；组件在 `plugin/<名称>/index.ts` 默认导出组件包。`component.css` 与本地 CSS 资源自动收集，站点直接运行这些目录。各目录的文件清单与添加步骤见 [plugin/README-ch.md](plugin/README-ch.md) 与 [theme/README-ch.md](theme/README-ch.md)。从组件定义到预览、SSR 与导出的完整路径见[扩展编写指南](docs/extension-authoring-ch.md)。`extensions.ts` 保留示例元数据与供测试使用的兼容 host 导出。
 
 独立消费者测试 `tests/directory-discovery.test.ts` 验证编译与编辑器数据、SSR 及离线资源。
 
@@ -23,7 +23,7 @@ Vite 启用 `reactiveMd()`。主题放入 `theme/<名称>/theme.css`；组件在
 
 ## 支持范围
 
-引擎仓库维护跨包的[支持矩阵](https://github.com/yao1145/ReactiveMD/blob/main/docs/compatibility/support-matrix-ch.md)及其验证命令。本仓库的测试与浏览器脚本提供其中列出的证据，支持状态通过本地运行这些检查验证。
+引擎仓库维护跨包的[支持矩阵](https://github.com/yao1145/Rhemlet/blob/main/docs/compatibility/support-matrix-ch.md)及其验证命令。本仓库的测试与浏览器脚本提供其中列出的证据，支持状态通过本地运行这些检查验证。
 
 ## 安装与运行
 
@@ -49,12 +49,12 @@ npm run dev
 | 路径 | 角色 | 加载方 |
 | --- | --- | --- |
 | `plugin/`、`theme/` | 产品运行时扩展源码 | `npm run dev`、`npm run build`、预览与导出 |
-| `vendor/reactive-md-<版本>-<哈希>.tgz`、`vendor/reactive-md-editor-<版本>-<哈希>.tgz` | 锁定的引擎和编辑器包 | 所有构建、测试与预览 |
-| `vendor/reactive-md-tetris-package-*.tgz`、`vendor/reactive-md-game-2048-package-*.tgz`、`vendor/reactive-md-sci-fi-theme-*.tgz` | 兼容性测试夹具 | `tests/installed-tetris.test.ts`、`tests/extension-host.test.tsx`、`tests/directory-discovery.test.ts` |
+| `vendor/rhemlet-<版本>-<哈希>.tgz`、`vendor/rhemlet-editor-<版本>-<哈希>.tgz` | 锁定的引擎和编辑器包 | 所有构建、测试与预览 |
+| `vendor/rhemlet-tetris-package-*.tgz`、`vendor/rhemlet-game-2048-package-*.tgz`、`vendor/rhemlet-sci-fi-theme-*.tgz` | 兼容性测试夹具 | `tests/installed-tetris.test.ts`、`tests/extension-host.test.tsx`、`tests/directory-discovery.test.ts` |
 
 站点渲染的游戏与主题来自 `plugin/` 与 `theme/` 中的目录。安装的游戏与主题 tarball 用于验证 npm 消费者能发现并编译这些包，站点不导入它们。
 
-`plugin/bitcoin/` 放置从 RMD-Market 接入的 `<bitcoin>` 组件。扩展组中的“比特币问卷”示例把实时行情卡片和联网问卷放在同一页；`src/network/bitcoin-network.ts` 在开发和正式构建中授予 Binance 公开现货行情镜像的 `binance` 订阅通道，表单与计票使用本地 Demo 服务。静态与离线导出没有宿主网络授权，只渲染卡片的静态或未启用状态。
+`plugin/bitcoin/` 放置从 Rhemlet Market 接入的 `<bitcoin>` 组件。扩展组中的“比特币问卷”示例把实时行情卡片和联网问卷放在同一页；`src/network/bitcoin-network.ts` 在开发和正式构建中授予 Binance 公开现货行情镜像的 `binance` 订阅通道，表单与计票使用本地 Demo 服务。静态与离线导出没有宿主网络授权，只渲染卡片的静态或未启用状态。
 
 构建后可用 `npm run report:browser-entry -- dist` 查看 HTML、网页静态导入与预加载闭包、CSS、V2/V3 Worker 各自的原始、gzip 6 和 Brotli 6 体积。各自去重，Worker 不重复计入网页总量。传入第二个构建目录即可对比。`npm run check:browser-entry` 检查体积预算，并防止数学、HTML 和代码高亮被重新并入网页首包。这些是产物门禁，不替代真实渲染与交互计时。
 
@@ -91,7 +91,7 @@ DEMO_URL=http://127.0.0.1:5173 PLAYWRIGHT_CHANNEL=msedge npm run test:editor
 
 ## 内容
 
-- `content/examples/` 存放 Playground 中展示的示例文章，按用途分为 `scenarios/`、`capabilities/`、`integrations/`、`debug/`。每个示例是一个目录，包含 `meta.json`、`en.reactive.md` 和 `zh.reactive.md`。
+- `content/examples/` 存放 Playground 中展示的示例文章，按用途分为 `scenarios/`、`capabilities/`、`integrations/`、`debug/`。每个示例是一个目录，包含 `meta.json`、`en.rmd` 和 `zh.rmd`。
 - `content/guides/user-guide/` 存放英文和中文用户指南。
 - `src/` 按功能存放应用代码：应用外壳、文档、编译、预览、导出、图片、网络、流式示例、内容、设置、开发者工具和通用界面。各目录见[源码结构](docs/source-layout-ch.md)。
 - `plugin/` 存放站点运行的组件源码，`theme/` 存放主题源码。
@@ -101,20 +101,20 @@ DEMO_URL=http://127.0.0.1:5173 PLAYWRIGHT_CHANNEL=msedge npm run test:editor
 
 ## 导出资源
 
-导出的 HTML 内嵌引擎样式表、打印样式表、法律声明、包版本和独立运行时。引擎通过 `reactive-md/export-assets` 入口公开这些文件，并将每个 manifest id 映射到对应文件。`vite.export-assets.ts` 解析该入口，将每个文件暴露为构建期字符串模块。请在 `vite.config.ts` 和 `vitest.config.ts` 中都保留该插件的注册。
+导出的 HTML 内嵌引擎样式表、打印样式表、法律声明、包版本和独立运行时。引擎通过 `@rhemlet/engine/export-assets` 入口公开这些文件，并将每个 manifest id 映射到对应文件。`vite.export-assets.ts` 解析该入口，将每个文件暴露为构建期字符串模块。请在 `vite.config.ts` 和 `vitest.config.ts` 中都保留该插件的注册。
 
 ## 编辑器样式
 
 编辑器包管理自己的样式：
 
 ```ts
-import 'reactive-md-editor/styles.css';
+import '@rhemlet/editor/styles.css';
 ```
 
 引擎样式表仍为：
 
 ```ts
-import 'reactive-md/styles.css';
+import '@rhemlet/engine/styles.css';
 ```
 
 ## 从 monorepo 迁移

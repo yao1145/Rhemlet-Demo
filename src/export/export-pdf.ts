@@ -1,4 +1,4 @@
-import { prepareLocalPrintHtml, waitForLocalPrintImages } from 'reactive-md/export';
+import { prepareLocalPrintHtml, waitForLocalPrintImages } from '@rhemlet/engine/export';
 
 /** Raised when printing would produce a document with missing images. */
 export class PrintImageError extends Error {
@@ -16,7 +16,7 @@ export class PrintImageError extends Error {
 
 /** Ask the local Vite server to print the prepared static output. */
 export async function createDemoPdf(html: string): Promise<Blob> {
-  const response = await fetch('/__reactive-md/pdf', {
+  const response = await fetch('/__rhemlet/pdf', {
     method: 'POST',
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
     body: html,
@@ -45,9 +45,9 @@ export async function printStaticHtml(html: string, isCurrent: () => boolean): P
     const broken = await waitForLocalPrintImages(printed);
     if (!isCurrent()) { frame.remove(); return; }
     if (broken.length > 0) throw new PrintImageError(broken);
-    // Strip title and engine metadata so browser print fallbacks never emit RMD markers.
+    // Strip title and engine metadata so browser print fallbacks never emit Rhemlet markers.
     printed.title = '';
-    for (const meta of printed.querySelectorAll('meta[name^="reactive-md-"], meta[name="generator"]')) meta.remove();
+    for (const meta of printed.querySelectorAll('meta[name^="rhemlet-"], meta[name="generator"]')) meta.remove();
     view.addEventListener('afterprint', () => frame.remove(), { once: true });
     view.focus();
     view.print();

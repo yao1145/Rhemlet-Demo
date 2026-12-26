@@ -1,11 +1,11 @@
-import { startCompilerV3Worker } from 'reactive-md/compiler/v3';
-import type { LocalCompileWorkerScope } from 'reactive-md';
+import { startCompilerV3Worker } from '@rhemlet/engine/compiler/v3';
+import type { LocalCompileWorkerScope } from '@rhemlet/engine';
 import { CODE_HINTS, codeSnapshot } from './code-hint-wire';
 import { workerOptions } from './worker-options';
 
 let pending: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
-const grammars = () => import('reactive-md/react/code-highlights').catch(() => null);
+const grammars = () => import('@rhemlet/engine/react/code-highlights').catch(() => null);
 const scope: LocalCompileWorkerScope = {
   onmessage: null,
   postMessage(message) {

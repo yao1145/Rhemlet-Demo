@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { defineReactComponentPackage, type LocalComponentContext } from 'reactive-md/react';
+import { defineReactComponentPackage, type LocalComponentContext } from '@rhemlet/engine/react';
 import { bitcoin } from './manifests';
 import { isBitcoinQuote, type BitcoinQuote } from './quote';
 
@@ -50,13 +50,13 @@ const formatVolume = (v: number, tag: string) => fmt(v, tag, { notation: 'compac
 
 function BitcoinHead({ label, source, status, live }: { readonly label: string; readonly source: string; readonly status: string; readonly live?: boolean }) {
   return (
-    <header className="rmd-bitcoin-head" data-rmd-part="head">
-      <span className="rmd-bitcoin-badge" aria-hidden="true">₿</span>
-      <span className="rmd-bitcoin-ident">
-        <span className="rmd-bitcoin-pair">{label}</span>
-        <span className="rmd-bitcoin-source">{source}</span>
+    <header className="rhm-bitcoin-head" data-rhm-part="head">
+      <span className="rhm-bitcoin-badge" aria-hidden="true">₿</span>
+      <span className="rhm-bitcoin-ident">
+        <span className="rhm-bitcoin-pair">{label}</span>
+        <span className="rhm-bitcoin-source">{source}</span>
       </span>
-      <span className="rmd-bitcoin-status" data-rmd-part="status" role={live ? 'status' : undefined}>{status}</span>
+      <span className="rhm-bitcoin-status" data-rhm-part="status" role={live ? 'status' : undefined}>{status}</span>
     </header>
   );
 }
@@ -65,13 +65,13 @@ function BitcoinStatic({ context }: { readonly context: LocalComponentContext })
   const t = context.locale.t;
   const label = labelOf(context);
   return (
-    <div className="rmd-bitcoin rmd-bitcoin-static" data-rmd-component="bitcoin" data-status="static"
+    <div className="rhm-bitcoin rhm-bitcoin-static" data-rhm-component="bitcoin" data-status="static"
       role="group" aria-label={label} hidden={!context.visible || undefined}>
       <BitcoinHead label={label} source={t('Binance · Spot', 'Binance · 现货')} status={t('Static', '静态')} />
-      <div className="rmd-bitcoin-price-row" data-rmd-part="price-row">
-        <span className="rmd-bitcoin-price" data-rmd-part="price">—<span className="rmd-bitcoin-unit" aria-hidden="true">USDT</span></span>
+      <div className="rhm-bitcoin-price-row" data-rhm-part="price-row">
+        <span className="rhm-bitcoin-price" data-rhm-part="price">—<span className="rhm-bitcoin-unit" aria-hidden="true">USDT</span></span>
       </div>
-      <p className="rmd-bitcoin-note">{t('Live prices appear in interactive mode.', '实时价格在交互模式中显示。')}</p>
+      <p className="rhm-bitcoin-note">{t('Live prices appear in interactive mode.', '实时价格在交互模式中显示。')}</p>
     </div>
   );
 }
@@ -103,30 +103,30 @@ function BitcoinLive({ context }: { readonly context: LocalComponentContext }) {
   ] as const;
 
   return (
-    <div className="rmd-bitcoin" data-rmd-component="bitcoin" data-rmd-part="frame"
+    <div className="rhm-bitcoin" data-rhm-component="bitcoin" data-rhm-part="frame"
       data-status={status} data-trend={trend} data-has-quote={quote === null ? 'false' : 'true'}
       role="group" aria-label={label} aria-disabled={context.disabled || undefined}
       aria-busy={status === 'connecting' || undefined} hidden={!context.visible || undefined}>
       <BitcoinHead label={label} source={t('Binance · Spot', 'Binance · 现货')} status={statusText[status]} live />
-      <div className="rmd-bitcoin-price-row" data-rmd-part="price-row">
-        <output className="rmd-bitcoin-price" data-rmd-part="price" aria-label={quote === null ? label : `${label} ${price} USDT`}>
-          {price}<span className="rmd-bitcoin-unit" aria-hidden="true">USDT</span>
+      <div className="rhm-bitcoin-price-row" data-rhm-part="price-row">
+        <output className="rhm-bitcoin-price" data-rhm-part="price" aria-label={quote === null ? label : `${label} ${price} USDT`}>
+          {price}<span className="rhm-bitcoin-unit" aria-hidden="true">USDT</span>
         </output>
         {change !== null && (
-          <span className="rmd-bitcoin-change" data-rmd-part="change">
+          <span className="rhm-bitcoin-change" data-rhm-part="change">
             <span aria-hidden="true">{trend === 'up' ? '▲' : trend === 'down' ? '▼' : '·'}</span>{change}
           </span>
         )}
       </div>
       {status === 'unavailable' ? (
-        <p className="rmd-bitcoin-note" data-rmd-part="note">{t('This page has not enabled a live quote channel.', '此页面未启用实时行情通道。')}</p>
+        <p className="rhm-bitcoin-note" data-rhm-part="note">{t('This page has not enabled a live quote channel.', '此页面未启用实时行情通道。')}</p>
       ) : feed.problem !== null && (
-        <p className="rmd-bitcoin-note" data-rmd-part="note" data-tone="warning">{feed.problem}</p>
+        <p className="rhm-bitcoin-note" data-rhm-part="note" data-tone="warning">{feed.problem}</p>
       )}
-      <dl className="rmd-bitcoin-stats" data-rmd-part="stats">
+      <dl className="rhm-bitcoin-stats" data-rhm-part="stats">
         {stats.map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}
       </dl>
-      <footer className="rmd-bitcoin-foot" data-rmd-part="foot">
+      <footer className="rhm-bitcoin-foot" data-rhm-part="foot">
         <span>
           {time === null || eventTime === null ? t('Waiting for the first tick…', '等待首条行情…')
             : <>{t('Updated', '更新')} <time dateTime={new Date(eventTime).toISOString()}>{time}</time></>}

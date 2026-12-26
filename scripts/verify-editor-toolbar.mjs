@@ -41,7 +41,7 @@ const installEditorProbe=async target=>target.addInitScript(()=>{
   events.push({type:event.type,trusted:event.isTrusted,at:performance.now()});if(events.length>200)events.shift();
  },true);
 });
-const readEditorState=editor=>editor.evaluate(element=>({...window.rmdEditorProbe.snapshot(element),focused:document.activeElement===element}));
+const readEditorState=editor=>editor.evaluate(element=>({...window.rhmEditorProbe.snapshot(element),focused:document.activeElement===element}));
 const probeCount=target=>target.evaluate(()=>(window.__editorProbe??[]).length);
 const waitForEditorSource=async(_target,editor,expected)=>{await expect.poll(async()=>(await readEditorState(editor)).value).toBe(expected);};
 const startDevBold = async (target, editor) => {
@@ -56,7 +56,7 @@ const startDevBold = async (target, editor) => {
   await waitForEditorSource(target, editor, '# Test\n\nBody', previous, 'fill before bold', from);
   await editor.evaluate((element) => {
     element.focus();
-    window.rmdEditorProbe.select(element,8, 12);
+    window.rhmEditorProbe.select(element,8, 12);
   });
   try {
     await expect.poll(async () => {
@@ -117,8 +117,8 @@ try {
     throw error;
   }
   const boldSelection = await editor.evaluate((element) => ({
-    start: window.rmdEditorProbe.selection(element).start,
-    end: window.rmdEditorProbe.selection(element).end,
+    start: window.rhmEditorProbe.selection(element).start,
+    end: window.rhmEditorProbe.selection(element).end,
     focused: document.activeElement === element,
   }));
   if (boldSelection.start !== 10 || boldSelection.end !== 14 || !boldSelection.focused) {
@@ -160,8 +160,8 @@ try {
 
   await editor.evaluate((element) => {
     element.focus();
-    const end = window.rmdEditorProbe.read(element).length;
-    window.rmdEditorProbe.select(element,end, end);
+    const end = window.rhmEditorProbe.read(element).length;
+    window.rhmEditorProbe.select(element,end, end);
   });
   await page.getByRole('button', { name: 'Insert native component', exact: true }).click();
   const nativeMenu = page.locator('.editor-toolbar-native-menu');
@@ -207,7 +207,7 @@ try {
   await fillEditor(editor,'Title line\nBody');
   await editor.evaluate((element) => {
     element.focus();
-    window.rmdEditorProbe.select(element,0, 0);
+    window.rhmEditorProbe.select(element,0, 0);
   });
   await headingTrigger.focus();
   await page.keyboard.press('ArrowDown');
@@ -241,13 +241,13 @@ try {
   await fillEditor(editor,'**Bold**\n- Item');
   await editor.evaluate((element) => {
     element.focus();
-    window.rmdEditorProbe.select(element,3, 3);
+    window.rhmEditorProbe.select(element,3, 3);
   });
   await expect(boldButton).toHaveAttribute('aria-pressed', 'true');
   await editor.evaluate((element) => {
     element.focus();
-    const end = window.rmdEditorProbe.read(element).length;
-    window.rmdEditorProbe.select(element,end, end);
+    const end = window.rhmEditorProbe.read(element).length;
+    window.rhmEditorProbe.select(element,end, end);
   });
   await expect(listTrigger).toHaveAttribute('aria-label', 'List: Bullet list');
   await expect(listTrigger).toHaveClass(/is-active/);
@@ -323,10 +323,10 @@ try {
   // the caret inside the first level-1 heading to read a real H1 label.
   const mobileEditor = mobile.locator('#source-editor');
   await mobileEditor.evaluate((element) => {
-    const source = window.rmdEditorProbe.read(element);
+    const source = window.rhmEditorProbe.read(element);
     const heading = /^# /m.exec(source);
     if (!heading) throw new Error('Fixture has no level-1 heading');
-    window.rmdEditorProbe.select(element, heading.index + 2, heading.index + 2);
+    window.rhmEditorProbe.select(element, heading.index + 2, heading.index + 2);
   });
   await expect(mobileHeading.locator('.editor-toolbar-heading-label-full')).toBeHidden();
   await expect(mobileHeading.locator('.editor-toolbar-heading-label-compact')).toHaveText('H1');

@@ -11,7 +11,7 @@ export function ViewLoading({ view }: { view: 'streaming' | 'guide' }) {
   return (
     <div className="view-loading" role="status" aria-live="polite">
       <div className="view-loading-brand">
-        <span className="view-loading-mark">Reactive MD</span>
+        <span className="view-loading-mark">Rhemlet</span>
         <span className="view-loading-label">{copy.viewLoading[view]}</span>
         <span className="loading-bar" aria-hidden="true" />
       </div>

@@ -1,4 +1,4 @@
-// Compare two already-built sites. RMD_FIXTURES is an optional directory of
+// Compare two already-built sites. RHM_FIXTURES is an optional directory of
 // *synthetic test fixtures* supplied by the caller, not the user's saved docs.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -13,10 +13,10 @@ const fixtures=[
   {name:'direct-inputs',path:'/?example=inputs&intro=0',input:true,title:'Intake form'},
   {name:'saved-plain',source:'# Private test wording\n\nA synthetic document, not a built-in example.',title:'Private test wording'},
   {name:'saved-math-code',source:'# Mixed services\n\nInline $x^2$ and display math:\n\n$$\nx^2 + y^2 = z^2\n$$\n\n<div><em>Actual HTML</em></div>\n\n```js\nconst n = 1;\n```',title:'Mixed services'},
-  {name:'saved-inputs',source:await readFile('content/examples/capabilities/inputs/en.reactive.md','utf8'),title:'Intake form',input:true},
+  {name:'saved-inputs',source:await readFile('content/examples/capabilities/inputs/en.rmd','utf8'),title:'Intake form',input:true},
 ];
-if(process.env.RMD_FIXTURES)for(const [file,title] of [['Long doc.reactive.md','星辰之链'],['Long md.reactive.md','计算概论（B）期末 Cheat Sheet'],['Multi conponents.reactive.md','全语法压力文档']]){
-  fixtures.push({name:file,source:await readFile(join(process.env.RMD_FIXTURES,file),'utf8'),title});
+if(process.env.RHM_FIXTURES)for(const [file,title] of [['Long doc.rmd','星辰之链'],['Long md.rmd','计算概论（B）期末 Cheat Sheet'],['Multi conponents.rmd','全语法压力文档']]){
+  fixtures.push({name:file,source:await readFile(join(process.env.RHM_FIXTURES,file),'utf8'),title});
 }
 try{
   for(const dist of [process.env.BASELINE_DIST,process.env.DEMO_DIST]){
@@ -28,12 +28,12 @@ try{
       const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
       try{
         p.on('pageerror',e=>errors.push(e.message));
-        if(f.source!==undefined)await p.addInitScript(source=>localStorage.setItem('reactive-md:local:source:en:welcome',source),f.source);
+        if(f.source!==undefined)await p.addInitScript(source=>localStorage.setItem('rhemlet:local:source:en:welcome',source),f.source);
         await p.goto('http://127.0.0.1:'+servers[site].httpServer.address().port+(f.path||'/?intro=0'),{waitUntil:'commit'});
-        const doc=p.locator('#root article.local-document:not([data-rmd-startup])').first();
+        const doc=p.locator('#root article.local-document:not([data-rhm-startup])').first();
         await expect(doc.locator('h1').first()).toHaveText(f.title,{timeout:30000});
         await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
-        await expect(doc).not.toHaveAttribute('data-rmd-progressive','pending',{timeout:15000});
+        await expect(doc).not.toHaveAttribute('data-rhm-progressive','pending',{timeout:15000});
         await p.waitForLoadState('networkidle');
         if(f.input){
           const slider=doc.getByRole('slider',{name:'Bench minutes needed',exact:true}).first();

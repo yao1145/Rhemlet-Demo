@@ -1,9 +1,9 @@
-import { defineLocalComponent } from 'reactive-md/sdk';
-import { defineReactComponentPackage, type LocalComponentContext } from 'reactive-md/react';
+import { defineLocalComponent } from '@rhemlet/engine/sdk';
+import { defineReactComponentPackage, type LocalComponentContext } from '@rhemlet/engine/react';
 
 const rating = defineLocalComponent({
   id: 'demo-fixtures/rating', name: 'rating', version: '1.0.0',
-  protocol: 'reactive-md-component/v1', form: 'leaf',
+  protocol: 'rhemlet-component/v1', form: 'leaf',
   props: { label: { kind: 'string', required: true }, max: { kind: 'number', default: 5 } },
   bindings: { value: {
     kind: 'number', family: 'number', bind: 'bind', initial: 'initial', initialRule: 'nearest-zero',

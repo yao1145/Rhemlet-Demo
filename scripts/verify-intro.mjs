@@ -62,8 +62,8 @@ function recordIntro() {
       caret: caretStyle && caretStyle.content !== 'none' && caretStyle.display !== 'none' ? caretStyle.content : null,
       pageLocked: root.dataset.intro === 'on' && getComputedStyle(root).overflowY === 'hidden',
       ring: {
-        slider: ringOn('[data-rmd-component="slider"]'),
-        toggle: ringOn('[data-rmd-component="toggle"]'),
+        slider: ringOn('[data-rhm-component="slider"]'),
+        toggle: ringOn('[data-rhm-component="toggle"]'),
       },
       pulseInside,
       fits,
@@ -284,7 +284,7 @@ try {
   // A clean visit and legacy walkthrough preferences must both open the document.
   for (const stored of [null, 'stale-version']) {
     const page = await browser.newPage();
-    if (stored) await page.addInitScript(v => localStorage.setItem('reactive-md:intro-seen', v), stored);
+    if (stored) await page.addInitScript(v => localStorage.setItem('rhemlet:intro-seen', v), stored);
     await page.goto(baseURL);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await expect(page.locator('.intro, #intro-boot')).toHaveCount(0);
@@ -294,7 +294,7 @@ try {
   // The intro follows the saved theme and language.
   {
     const { page, errors, states } = await playIntro('dark-zh', {
-      storage: { 'reactive-md:theme': 'dark', 'reactive-md:language': 'zh' },
+      storage: { 'rhemlet:theme': 'dark', 'rhemlet:language': 'zh' },
     });
     expect(states.at(-1).tagline).toContain('在读者设备上运行');
     expect(states.at(-1).status).toContain('就绪');
@@ -332,7 +332,7 @@ try {
   // A slow first load keeps the intro on its last beat until the playground has its document.
   if (!process.env.DEMO_URL) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.route('**/content/examples/scenarios/welcome/en.reactive.md*', async route => {
+    await page.route('**/content/examples/scenarios/welcome/en.rmd*', async route => {
       await new Promise(resolve => setTimeout(resolve, 8000));
       await route.continue();
     });

@@ -1,8 +1,8 @@
-# Reactive MD Demo
+# Rhemlet Demo
 
 **English** · [中文](README-ch.md)
 
-The Reactive MD Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the exact vendored Engine (`reactive-md@0.12.2`) and Editor (`reactive-md-editor@0.5.2`) tarballs in `vendor/`, verified together by the cross-repository release matrix. The [default compiler](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the exact vendored Engine (`@rhemlet/engine@0.12.2`) and Editor (`@rhemlet/editor@0.5.2`) tarballs in `vendor/`, verified together by the cross-repository release matrix. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -17,7 +17,7 @@ The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus s
 
 ## Support
 
-The engine repository maintains the cross-package [support matrix](https://github.com/yao1145/ReactiveMD/blob/main/docs/compatibility/support-matrix-en.md) and its verification commands. The tests and browser scripts in this repository supply the evidence listed there, and support status is verified by running them locally.
+The engine repository maintains the cross-package [support matrix](https://github.com/yao1145/Rhemlet/blob/main/docs/compatibility/support-matrix-en.md) and its verification commands. The tests and browser scripts in this repository supply the evidence listed there, and support status is verified by running them locally.
 
 ## Install and run
 
@@ -42,8 +42,8 @@ and a downloaded file as `ok`.
 | Path | Role | Loaded by |
 | --- | --- | --- |
 | `plugin/`, `theme/` | Product runtime extension source | `npm run dev`, `npm run build`, preview and export |
-| `vendor/reactive-md-<version>-<hash>.tgz`, `vendor/reactive-md-editor-<version>-<hash>.tgz` | Candidate engine and editor snapshots | every build, test and preview |
-| `vendor/reactive-md-tetris-package-*.tgz`, `vendor/reactive-md-game-2048-package-*.tgz`, `vendor/reactive-md-sci-fi-theme-*.tgz` | Compatibility fixtures | `tests/installed-tetris.test.ts`, `tests/extension-host.test.tsx`, `tests/directory-discovery.test.ts` |
+| `vendor/rhemlet-engine-<version>-<hash>.tgz`, `vendor/rhemlet-editor-<version>-<hash>.tgz` | Candidate engine and editor snapshots | every build, test and preview |
+| `vendor/rhemlet-tetris-package-*.tgz`, `vendor/rhemlet-game-2048-package-*.tgz`, `vendor/rhemlet-sci-fi-theme-*.tgz` | Compatibility fixtures | `tests/installed-tetris.test.ts`, `tests/extension-host.test.tsx`, `tests/directory-discovery.test.ts` |
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
 
@@ -54,7 +54,7 @@ The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that 
 
 Tetris and 2048 run from local source under `plugin/tetris/` and `plugin/game-2048/`. The committed game and theme tarballs are compatibility fixtures for the installed-package tests.
 
-`plugin/bitcoin/` carries the `<bitcoin>` component adapted from RMD-Market. The Bitcoin questionnaire example in Extensions pairs the live quote card with the network questionnaire; `src/network/bitcoin-network.ts` grants its `binance` subscribe channel from Binance's public spot mirror in development and production, while the form and tallies use the local Demo server. Static and offline exports carry no host network grant and render the card's static or unavailable frame.
+`plugin/bitcoin/` carries the `<bitcoin>` component adapted from Rhemlet Market. The Bitcoin questionnaire example in Extensions pairs the live quote card with the network questionnaire; `src/network/bitcoin-network.ts` grants its `binance` subscribe channel from Binance's public spot mirror in development and production, while the form and tallies use the local Demo server. Static and offline exports carry no host network grant and render the card's static or unavailable frame.
 
 After building, run `npm run report:browser-entry -- dist` to inspect the HTML, page static-import/preload closure, stylesheets and the V2/V3 Worker entry graphs (raw, gzip 6 and Brotli 6). Counts are deduplicated within each graph; Worker bytes are not added to the page total. Pass a second dist to compare. `npm run check:browser-entry` checks artifact budgets and verifies that optional math, HTML and highlighting did not get folded into the initial page. These are byte budgets, not rendering or interaction timings.
 
@@ -91,7 +91,7 @@ DEMO_URL=http://127.0.0.1:5173 PLAYWRIGHT_CHANNEL=msedge npm run test:editor
 
 ## Content
 
-- `content/examples/` contains the example articles shown in the Playground, grouped by purpose (`scenarios/`, `capabilities/`, `integrations/`, `debug/`). Each example is a folder with `meta.json`, `en.reactive.md` and `zh.reactive.md`.
+- `content/examples/` contains the example articles shown in the Playground, grouped by purpose (`scenarios/`, `capabilities/`, `integrations/`, `debug/`). Each example is a folder with `meta.json`, `en.rmd` and `zh.rmd`.
 - `content/guides/user-guide/` contains the English and Chinese user guide.
 - `src/` contains the application grouped by feature: app shell, documents, compilation, preview, export, images, network, streaming, content, settings, developer and shared UI. See [source layout](#source-layout) for each group.
 - `plugin/` holds the site's component source and `theme/` holds its theme source. Each directory has a README with the file inventory and the add-a-component or add-a-theme steps.
@@ -101,7 +101,7 @@ Example and guide files are ordinary Markdown sources imported with `?raw`. Edit
 
 ## Add a theme or component
 
-Vite uses `reactiveMd()`. Add `theme/<name>/theme.css` for a theme or a default package export in `plugin/<name>/index.ts` for a component. `component.css` and local CSS assets are collected automatically, and the site runs these directories directly. [plugin/README.md](plugin/README.md) and [theme/README.md](theme/README.md) list the existing files and the steps to add one. The end-to-end path from component definition to preview, SSR and export is in [extension authoring](docs/extension-authoring-en.md).
+Vite uses `rhemlet()`. Add `theme/<name>/theme.css` for a theme or a default package export in `plugin/<name>/index.ts` for a component. `component.css` and local CSS assets are collected automatically, and the site runs these directories directly. [plugin/README.md](plugin/README.md) and [theme/README.md](theme/README.md) list the existing files and the steps to add one. The end-to-end path from component definition to preview, SSR and export is in [extension authoring](docs/extension-authoring-en.md).
 
 `tests/directory-discovery.test.ts` creates an independent directory-only consumer and checks serializable compiler/editor data, SSR and offline resources.
 
@@ -111,20 +111,20 @@ Vite uses `reactiveMd()`. Add `theme/<name>/theme.css` for a theme or a default 
 
 ## Export assets
 
-Exported HTML embeds the engine stylesheet, print stylesheet, notices, package version and standalone runtime. The engine publishes them through the `reactive-md/export-assets` entry, which maps each manifest id to its file. `vite.export-assets.ts` resolves that entry and exposes each file as a build-time string module. Keep this plugin registered in both `vite.config.ts` and `vitest.config.ts`.
+Exported HTML embeds the engine stylesheet, print stylesheet, notices, package version and standalone runtime. The engine publishes them through the `@rhemlet/engine/export-assets` entry, which maps each manifest id to its file. `vite.export-assets.ts` resolves that entry and exposes each file as a build-time string module. Keep this plugin registered in both `vite.config.ts` and `vitest.config.ts`.
 
 ## Editor styles
 
 The editor package owns its styles:
 
 ```ts
-import 'reactive-md-editor/styles.css';
+import '@rhemlet/editor/styles.css';
 ```
 
 The engine stylesheet remains:
 
 ```ts
-import 'reactive-md/styles.css';
+import '@rhemlet/engine/styles.css';
 ```
 
 ## Migration from the monorepo

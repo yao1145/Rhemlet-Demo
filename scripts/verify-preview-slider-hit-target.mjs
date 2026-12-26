@@ -49,7 +49,7 @@ try {
     await expect.poll(async () => Number(await slider.getAttribute('aria-valuenow'))).not.toBe(before);
   }
   // Track clicks must pass through the strip too, not only thumb drags.
-  const track = page.locator('.local-range-slider [data-rmd-part="track"]');
+  const track = page.locator('.local-range-slider [data-rhm-part="track"]');
   const trackBox = await track.boundingBox();
   const beforeClick = await start.getAttribute('aria-valuenow');
   await page.mouse.click(trackBox.x + trackBox.width * 0.1, trackBox.y + trackBox.height / 2);

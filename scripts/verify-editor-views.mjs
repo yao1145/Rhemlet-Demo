@@ -18,7 +18,7 @@ try {
     // Split follows the editor frame, not the viewport: the demo frame is
     // narrower than the page, so measure it instead of guessing from `width`.
     const splitAvailable = await page.locator('.editor-frame').evaluate((element) => element.clientWidth > 760);
-    await expect(page.locator('.reactive-md-editor .editor-frame > .editor-status-bar')).toHaveCount(1);
+    await expect(page.locator('.rhemlet-editor .editor-frame > .editor-status-bar')).toHaveCount(1);
     const source = page.locator('#source-editor');
     const preview = page.locator('.pane-preview');
     await expect(preview.locator('.pane-head')).toHaveCount(0);
@@ -40,7 +40,7 @@ try {
     await expect(source).toHaveCount(0);
     const article = preview.locator('.local-document');
     const initialArticle = await article.elementHandle();
-    const initialSlider = preview.locator('[data-rmd-part="thumb"]').first();
+    const initialSlider = preview.locator('[data-rhm-part="thumb"]').first();
     const beforeTrial = await initialSlider.getAttribute('aria-valuenow');
     await initialSlider.press('ArrowRight');
     await expect(initialSlider).not.toHaveAttribute('aria-valuenow', beforeTrial);
@@ -116,13 +116,13 @@ try {
         await expect(page.locator('#document-sidebar')).toBeHidden();
       }
     }
-    const slider = preview.locator('[data-rmd-part="thumb"]').first();
+    const slider = preview.locator('[data-rhm-part="thumb"]').first();
     await slider.focus();
     await slider.press('ArrowRight');
     const retained = await slider.getAttribute('aria-valuenow');
     await mode('Edit').click();
     await mode('Preview').click();
-    await expect(preview.locator('[data-rmd-part="thumb"]').first()).toHaveAttribute('aria-valuenow', retained);
+    await expect(preview.locator('[data-rhm-part="thumb"]').first()).toHaveAttribute('aria-valuenow', retained);
     await switchWorkbenchLanguage(page);
     await expect(mode('编辑')).toBeVisible();
     if (splitAvailable) await expect(mode('并排')).toBeVisible();

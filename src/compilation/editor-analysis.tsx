@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import type { AuthorAnalysis } from 'reactive-md';
+import type { AuthorAnalysis } from '@rhemlet/engine';
 
 export interface EditorAnalysisEnvelope {
   source: string;

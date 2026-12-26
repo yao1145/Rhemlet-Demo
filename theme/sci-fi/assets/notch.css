@@ -1,11 +1,11 @@
-@layer rmd.reset, rmd.defaults, rmd.components, rmd.themes, rmd.overrides;
+@layer rhm.reset, rhm.defaults, rhm.components, rhm.themes, rhm.overrides;
 
-@layer rmd.themes {
+@layer rhm.themes {
 /* SCI-FI / SF-01 — 8px bottom-right corner cut (load after components.css).
    Panels, cards, and segmented choices are excluded so popovers and the sliding
    thumb are never clipped. */
 
-[data-rmd-theme="sci-fi"] :is(.local-visual, .local-alert, .md-alert) {
+[data-rhm-theme="sci-fi"] :is(.local-visual, .local-alert, .md-alert) {
   --sf-notch-border: var(--line-strong);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
   background-image: linear-gradient(
@@ -20,11 +20,11 @@
   background-repeat: no-repeat;
 }
 
-[data-rmd-theme="sci-fi"] .local-visual { --sf-notch-border: var(--line); }
+[data-rhm-theme="sci-fi"] .local-visual { --sf-notch-border: var(--line); }
 
 /* Move the .local-visual corner bracket from the cut bottom-right to top-left. */
-[data-rmd-theme="sci-fi"] .local-visual::after { content: none; }
-[data-rmd-theme="sci-fi"] .local-visual::before {
+[data-rhm-theme="sci-fi"] .local-visual::after { content: none; }
+[data-rhm-theme="sci-fi"] .local-visual::before {
   content: "";
   position: absolute;
   inset: 0 auto auto 0;
@@ -36,6 +36,6 @@
 }
 
 @media print {
-  [data-rmd-theme="sci-fi"] :is(.local-visual, .local-alert, .md-alert) { clip-path: none; background-image: none; }
+  [data-rhm-theme="sci-fi"] :is(.local-visual, .local-alert, .md-alert) { clip-path: none; background-image: none; }
 }
 }

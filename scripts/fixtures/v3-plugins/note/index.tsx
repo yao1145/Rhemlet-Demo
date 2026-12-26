@@ -1,9 +1,9 @@
-import { defineLocalComponent } from 'reactive-md/sdk';
-import { defineReactComponentPackage, type LocalComponentContext } from 'reactive-md/react';
+import { defineLocalComponent } from '@rhemlet/engine/sdk';
+import { defineReactComponentPackage, type LocalComponentContext } from '@rhemlet/engine/react';
 
 const note = defineLocalComponent({
   id: 'demo-fixtures/note', name: 'note', version: '1.0.0',
-  protocol: 'reactive-md-component/v1', form: 'container',
+  protocol: 'rhemlet-component/v1', form: 'container',
   props: { title: { kind: 'string', required: true } },
   structure: { rule: 'any', label: 'optional' },
   capabilities: { interactive: true, static: true, ssr: true, offline: true },

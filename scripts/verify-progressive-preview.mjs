@@ -33,7 +33,7 @@ try {
     if (scenario === 'blocked') await page.route('**/local-compile-worker-*.js', r => r.abort());
     await page.addInitScript(({ scenario, source }) => {
       if (scenario === 'no-worker') window.Worker = undefined;
-      localStorage.setItem('reactive-md:local:source:en:welcome', source);
+      localStorage.setItem('rhemlet:local:source:en:welcome', source);
       new MutationObserver((_, observer) => {
         const root = document.querySelector('.preview-stage > .local-document');
         if (!root?.querySelector('[role=slider]')) return;
@@ -57,7 +57,7 @@ try {
     await page.goto(new URL('/?intro=0&example=welcome', url).href);
     const article = page.locator('.preview-stage > .local-document');
     await expect(article.locator('[role="slider"]')).toHaveCount(182, { timeout: 12000 });
-    await expect(article.locator('[data-rmd-deferred]')).toHaveCount(0);
+    await expect(article.locator('[data-rhm-deferred]')).toHaveCount(0);
     const info = await article.evaluate(root => ({
       kept: window.firstControl === root.querySelector('[role="slider"]'), title: window.initialTitle,
       initial: window.initialCount, print: window.printCount,

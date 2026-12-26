@@ -13,7 +13,7 @@ const baseURL=new URL('https://artifact.invalid/');
 const br={params:{[zlib.BROTLI_PARAM_QUALITY]:6}};
 const size=data=>({raw:data.byteLength,gzip6:gzipSync(data,{level:6}).byteLength,br6:brotliCompressSync(data,br).byteLength});
 const sum=items=>Object.fromEntries(['files','raw','gzip6','br6'].map(k=>[k,k==='files'?items.length:items.reduce((s,x)=>s+x[k],0)]));
-const fullService=/^(?:rmd-(?:math|html|highlight)-|standard-views-|default-preset-)/;
+const fullService=/^(?:(?:rmd|rhm)-(?:math|html|highlight)-|standard-views-|default-preset-)/;
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
 export async function reportBrowserEntry(dir, {ownershipDir=resolve('artifacts/browser-budgets')}={}) {
@@ -92,7 +92,7 @@ export async function reportBrowserEntry(dir, {ownershipDir=resolve('artifacts/b
   }));
   const allModules=Object.values(ownership?.chunks||{}).flatMap(x=>x.compiled);
   const optionalOwners=Object.fromEntries(['math','html','highlight'].map(capability=>[
-    capability,allModules.some(name=>name.startsWith('rmd-'+capability+'-')),
+    capability,allModules.some(name=>name.startsWith('rmd-'+capability+'-')||name.startsWith('rhm-'+capability+'-')),
   ]));
   const htmlBytes=size(page),j=sum(js),c=sum(css);
   return {indexSha256:indexHash,withOwnership:Boolean(ownership),html:htmlBytes,js:j,css:c,workers,

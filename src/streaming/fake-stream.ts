@@ -1,5 +1,5 @@
 import { decode as decodeR50k, encode as encodeR50k } from 'gpt-tokenizer/encoding/r50k_base';
-import type { Diagnostic, LocalCompileResult, LocalCompileStatus, LocalSourcePhase } from 'reactive-md';
+import type { Diagnostic, LocalCompileResult, LocalCompileStatus, LocalSourcePhase } from '@rhemlet/engine';
 import { hasSourceVersionError } from '../compilation/diagnostics';
 
 export const STREAM_SOURCE = `# Streaming notes

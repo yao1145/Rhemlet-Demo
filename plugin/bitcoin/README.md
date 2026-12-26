@@ -21,7 +21,7 @@ This directory is the Demo copy. The **Bitcoin questionnaire** example in [`src/
 
 ## Use
 
-`reactiveMd()` in `vite.config.ts` discovers this directory: the root `index.ts` and `component.css` are the entries, and the manifest reaches the compiler, the editor insertion menu and the offline bundle without a registration module. A document writes:
+`rhemlet()` in `vite.config.ts` discovers this directory: the root `index.ts` and `component.css` are the entries, and the manifest reaches the compiler, the editor insertion menu and the offline bundle without a registration module. A document writes:
 
 ```md
 <bitcoin label="BTC/USDT">
@@ -30,7 +30,7 @@ This directory is the Demo copy. The **Bitcoin questionnaire** example in [`src/
 The host grants the channel:
 
 ```ts
-import type { NetworkConfig } from 'reactive-md/runtime';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
 import { binanceTickerChannel } from './plugin/bitcoin/host/binance';
 
 const network: NetworkConfig = {
@@ -47,7 +47,7 @@ const network: NetworkConfig = {
 | `symbol` | `btcusdt` | Binance spot pair, in either case |
 | `endpoint` | `wss://data-stream.binance.vision/ws` | Binance's public market mirror; `wss://stream.binance.com:9443/ws` or a local test server also work |
 
-A host that assembles components without Vite discovery wires the same pieces explicitly: `createLocalConfig` from `reactive-md/sdk` with the `bitcoin` manifest, `createReactConfig` from `reactive-md/react` with the package's `components`, and the channel above as `network`.
+A host that assembles components without Vite discovery wires the same pieces explicitly: `createLocalConfig` from `@rhemlet/engine/sdk` with the `bitcoin` manifest, `createReactConfig` from `@rhemlet/engine/react` with the package's `components`, and the channel above as `network`.
 
 ## Channel contract
 
@@ -72,4 +72,4 @@ The stream URL is `${endpoint}/${symbol}@ticker`. One WebSocket serves each docu
 - The default endpoint is Binance's public market mirror `data-stream.binance.vision`, which serves market data only. `stream.binance.com` is unreachable on some networks, hence the `endpoint` option. A failed connection keeps the last quote at reduced opacity with status `Reconnecting…` and updates again on recovery.
 - Only Binance public market data is used; no API key is needed.
 - Number formatting follows the document `locale`: `zh-CN` for Chinese, `en-US` for English.
-- Styles use the semantic tokens `--surface`, `--ink`, `--line`, `--success`, `--danger` and `--warning`, and expose `data-rmd-component="bitcoin"`, `data-rmd-part`, `data-status`, `data-trend` and `data-has-quote` for theme decoration.
+- Styles use the semantic tokens `--surface`, `--ink`, `--line`, `--success`, `--danger` and `--warning`, and expose `data-rhm-component="bitcoin"`, `data-rhm-part`, `data-status`, `data-trend` and `data-has-quote` for theme decoration.

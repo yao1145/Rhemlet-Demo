@@ -1,8 +1,8 @@
-import type { Diagnostic } from 'reactive-md';
+import type { Diagnostic } from '@rhemlet/engine';
 import {
   createLocalObservabilityDiagnostic, createLocalTraceId, emitLocalDiagnostic, emitLocalTrace,
   type LocalObserver, type LocalTraceEvent,
-} from 'reactive-md/observability';
+} from '@rhemlet/engine/observability';
 import { createScopedObserver, type DiagnosticScope, type ScopedObservation } from '../compilation/diagnostic-scope';
 
 /** Non-recoverable wrapper diagnostic closing a failed export operation. */

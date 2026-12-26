@@ -1,9 +1,9 @@
-# Welcome to <text size="40">Reactive MD!</text>
+# Welcome to <text size="40">Rhemlet!</text>
 <br>
 ### Markdown that comes alive.
 <br>
 
-**Reactive MD** turns static Markdown into an interactive playground—no backend, no login, and no code required.
+**Rhemlet** turns static Markdown into an interactive playground—no backend, no login, and no code required.
 
 - **Reactive**. Connect inputs to `{{ expressions }}`, tables, charts, diagrams, and quizzes that respond in real time.
 

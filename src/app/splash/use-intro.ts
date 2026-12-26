@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { INTRO_DURATIONS, INTRO_READY_TIMEOUT_MS, nextPhase, type IntroPhase } from './intro-timeline';
 
 const APP_READY_SELECTOR = [
-  '.workbench .local-document:not([data-rmd-progressive="pending"])',
+  '.workbench .local-document:not([data-rhm-progressive="pending"])',
   '.workbench .preview-error',
   '.workbench .content-load-error',
 ].join(', ');

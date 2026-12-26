@@ -1,4 +1,4 @@
-import type { LocalCompileOptions, LocalHtmlOptions } from 'reactive-md';
+import type { LocalCompileOptions, LocalHtmlOptions } from '@rhemlet/engine';
 
 /** Explicit capability switches so CSS-off differs from an omitted default. */
 export type DemoHtmlOptions = Required<LocalHtmlOptions>;

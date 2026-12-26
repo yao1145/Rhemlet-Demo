@@ -12,8 +12,8 @@ import {
   serializeLocalPrecompiled,
   type LocalNode,
   type LocalValue,
-} from 'reactive-md';
-import { analyzeLocalSource, localSignatureAt } from 'reactive-md/authoring';
+} from '@rhemlet/engine';
+import { analyzeLocalSource, localSignatureAt } from '@rhemlet/engine/authoring';
 import { host, examples as extensionExamples } from '../extensions';
 import {
   DISCOUNT_FUNCTIONS_EXAMPLE,
@@ -139,7 +139,7 @@ describe('localized playground examples', () => {
       expect(example.titleZh, example.id).not.toBe(example.title);
       for (const source of [en, zh]) {
         expect(source.trim().length, example.id).toBeGreaterThan(0);
-        expect(source, example.id).not.toContain('```reactive-md');
+        expect(source, example.id).not.toContain('```@rhemlet/engine');
         expect(source, example.id).not.toContain(':::');
         expect(source, example.id).not.toContain('\r');
       }
@@ -263,7 +263,7 @@ describe('user guide live examples', () => {
 
     it(`${language}: builds its outline from rendered headings only`, () => {
       const headings = flattenOutline(prepareGuide(source).headings);
-      expect(headings[0]?.title).toBe(language === 'zh' ? 'Reactive MD 新用户指南' : 'Reactive MD beginner guide');
+      expect(headings[0]?.title).toBe(language === 'zh' ? 'Rhemlet 新用户指南' : 'Rhemlet beginner guide');
       expect(headings.some(heading => heading.title === (language === 'zh' ? '费用估算' : 'Cost estimate'))).toBe(false);
       expect(headings.some(heading => heading.title === (language === 'zh' ? '5. 输入控件' : '5. Input controls'))).toBe(true);
     });
@@ -476,21 +476,21 @@ describe('LLM-readable site index', () => {
     }
     for (const example of EXAMPLES) {
       for (const language of ['en', 'zh'] as const) {
-        const asset = byPath.get(`/llms/examples/${example.id}-${language}.reactive.md`);
+        const asset = byPath.get(`/llms/examples/${example.id}-${language}.rmd`);
         expect(asset?.source, `${example.id}:${language}`).toBe(await exampleSource(example, language));
       }
     }
     for (const asset of assets) {
       expect(asset.contentType).toBe(
-        asset.fileName.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',
+        asset.fileName.endsWith('.md') || asset.fileName.endsWith('.rmd') ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',
       );
     }
   });
 
-  it('llms.txt introduces Reactive MD and the Playground and indexes every example', async () => {
+  it('llms.txt introduces Rhemlet and the Playground and indexes every example', async () => {
     const byPath = new Map((await assetsPromise).map(asset => ['/' + asset.fileName, asset]));
     const llms = byPath.get('/llms.txt')!.source;
-    expect(llms).toMatch(/^# Reactive MD\n\n> Interactive Markdown documents that run on the reader's device\.\n/);
+    expect(llms).toMatch(/^# Rhemlet\n\n> Interactive Markdown documents that run on the reader's device\.\n/);
     expect(llms).toContain('client-rendered single-page app');
     expect(llms).toContain('?example=<id>');
     expect(llms).toContain('crawl restriction');
@@ -500,13 +500,13 @@ describe('LLM-readable site index', () => {
     expect(ids).toHaveLength(EXAMPLES.length);
     expect(new Set(ids)).toEqual(new Set(EXAMPLES.map(example => example.id)));
     for (const example of EXAMPLES) {
-      expect(llms).toContain(`${SITE_ORIGIN}/llms/examples/${example.id}-en.reactive.md`);
-      expect(llms).toContain(`${SITE_ORIGIN}/llms/examples/${example.id}-zh.reactive.md`);
+      expect(llms).toContain(`${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd`);
+      expect(llms).toContain(`${SITE_ORIGIN}/llms/examples/${example.id}-zh.rmd`);
     }
-    expect(llms).toContain('https://raw.githubusercontent.com/yao1145/ReactiveMD/main/docs/');
-    expect(llms).toContain('https://raw.githubusercontent.com/yao1145/ReactiveMD-Demo/main/docs/');
-    expect(llms).not.toContain('https://github.com/yao1145/ReactiveMD/blob/');
-    expect(llms).not.toContain('https://github.com/yao1145/ReactiveMD-Demo/blob/');
+    expect(llms).toContain('https://raw.githubusercontent.com/yao1145/Rhemlet/main/docs/');
+    expect(llms).toContain('https://raw.githubusercontent.com/yao1145/Rhemlet-Demo/main/docs/');
+    expect(llms).not.toContain('https://github.com/yao1145/Rhemlet/blob/');
+    expect(llms).not.toContain('https://github.com/yao1145/Rhemlet-Demo/blob/');
   });
 
   it('links only to published static copies and bundles the English sources', async () => {

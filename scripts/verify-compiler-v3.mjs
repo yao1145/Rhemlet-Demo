@@ -7,7 +7,7 @@ import { readEditorSource, selectEditorRange } from './editor-probe.mjs';
 const server = process.env.DEMO_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const baseURL = process.env.DEMO_URL ?? server.resolvedUrls.local[0];
 const errors = [];
-const draftSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.reactive.md', import.meta.url), 'utf8')
+const draftSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.rmd', import.meta.url), 'utf8')
   .replace(/\r\n?/g, '\n') + '\n\nUnsaved local revision.';
 let browser;
 
@@ -26,7 +26,7 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
   }
   await page.addInitScript(({ draft, workerFailure, blockWasm }) => {
     if (workerFailure && blockWasm) window.WebAssembly = undefined;
-    if (draft) localStorage.setItem('reactive-md:local:source:en:sci-fi-theme', draft);
+    if (draft) localStorage.setItem('rhemlet:local:source:en:sci-fi-theme', draft);
     window.compiles = [];
     const times = window.renderTimes = {};
     const observer = new MutationObserver(() => {
@@ -107,7 +107,7 @@ async function editHeading(page, backend) {
   await expect(editor).toBeVisible();
   await expect(page.locator('.preview-stage')).toHaveAttribute('aria-busy', 'false');
   const { times, frames } = await editor.evaluate(async element => {
-    const view = window.rmdEditorProbe.view(element);
+    const view = window.rhmEditorProbe.view(element);
     const article = document.querySelector('.preview-stage .local-document');
     const heading = view.state.doc.toString().indexOf('Orbital outpost planner');
     if (heading < 0) throw new Error('Missing heading in the source');
@@ -185,7 +185,7 @@ async function benchmark(rounds) {
       const sorted = values.toSorted((a, b) => a - b);
       summary[field] = [0.5, 0.95].map(q => +sorted[Math.ceil(sorted.length * q) - 1].toFixed(2));
     }
-    console.log(JSON.stringify({ name, rounds, summary, ...(process.env.RMD_V3_RAW && { samples: entries }) }));
+    console.log(JSON.stringify({ name, rounds, summary, ...(process.env.RHM_V3_RAW && { samples: entries }) }));
   }
 }
 
@@ -274,7 +274,7 @@ try {
     await expect(page.getByRole('slider', { name: 'People', exact: true })).toBeVisible();
     await page.close();
   }
-  const rounds = Number(process.env.RMD_V3_BROWSER_ROUNDS ?? 0);
+  const rounds = Number(process.env.RHM_V3_BROWSER_ROUNDS ?? 0);
   expect(Number.isSafeInteger(rounds) && rounds >= 0).toBe(true);
   if (rounds) await benchmark(rounds);
   expect(errors).toEqual([]);

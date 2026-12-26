@@ -65,7 +65,7 @@ try {
   });
   const image = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
   await editor.focus();
-  await editor.evaluate((el) => window.rmdEditorProbe.select(el,window.rmdEditorProbe.read(el).indexOf('AFTER'), window.rmdEditorProbe.read(el).indexOf('AFTER') + 5));
+  await editor.evaluate((el) => window.rhmEditorProbe.select(el,window.rhmEditorProbe.read(el).indexOf('AFTER'), window.rhmEditorProbe.read(el).indexOf('AFTER') + 5));
   await chooseImages(image);
   await expectEditorSource(editor,/Before \n\n!\[photo.png\]\(assets\/photo-[a-f\d]+\.png\)\n\n$/);
   await expect(page.locator('.preview-stage .md-document img')).toHaveCount(1);
@@ -147,8 +147,8 @@ try {
     await expect(imgs).toHaveCount(3);
     await expect.poll(() => imgs.evaluateAll(images => images.every(img => img.complete && img.naturalWidth === 12))).toBe(true);
     if (mode === 'interactive') {
-      await expect(exported.locator('[data-reactive-md-compile="precompiled"]')).toHaveCount(1);
-      // Reactive MD renders a custom ARIA slider (a div with role="slider"),
+      await expect(exported.locator('[data-rhemlet-compile="precompiled"]')).toHaveCount(1);
+      // Rhemlet renders a custom ARIA slider (a div with role="slider"),
       // not a native input[type=range], so Playwright's fill() cannot drive it.
       // Focus it and step it with the keyboard the way a reader does.
       const people = exported.getByRole('slider', { name: 'People', exact: true });

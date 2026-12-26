@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 let bundle;
 /** Browser-test adapter using CM6's documented DOM lookup, never private React state. */
 export async function installEditorProbe(page) {
-  if(await page.evaluate(()=>Boolean(window.rmdEditorProbe)))return;
+  if(await page.evaluate(()=>Boolean(window.rhmEditorProbe)))return;
   bundle??=build({configFile:false,root:fileURLToPath(new URL('../',import.meta.url)),logLevel:'silent',
     plugins:[{name:'editor-probe',resolveId:id=>id.endsWith('editor-probe-entry.mjs')?id:null,load:id=>id.endsWith('editor-probe-entry.mjs')?`
       import {EditorView} from '@codemirror/view';
@@ -16,7 +16,7 @@ export async function installEditorProbe(page) {
       export function scrollElement(element) {return view(element)?.scrollDOM || element;}
       export function lineCount(element) {return view(element)?.state.doc.lines || read(element).split('\\n').length;}
       export function snapshot(element) {const editor=view(element),range=selection(element);return {value:read(element),start:range.start,end:range.end,scrollTop:scrollElement(element).scrollTop,viewport:editor?.viewport};}
-    `:null}],build:{write:false,minify:true,lib:{entry:fileURLToPath(new URL('editor-probe-entry.mjs',import.meta.url)),formats:['iife'],name:'rmdEditorProbe'}}});
+    `:null}],build:{write:false,minify:true,lib:{entry:fileURLToPath(new URL('editor-probe-entry.mjs',import.meta.url)),formats:['iife'],name:'rhmEditorProbe'}}});
   const result=await bundle;
   const content=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
   // CM6's feature probes need documentElement. Reinstall after each navigation
@@ -26,9 +26,9 @@ export async function installEditorProbe(page) {
 
 export async function readEditorSource(page,selector='#source-editor') {
   await installEditorProbe(page);
-  return page.locator(selector).evaluate(element=>window.rmdEditorProbe.read(element));
+  return page.locator(selector).evaluate(element=>window.rhmEditorProbe.read(element));
 }
 export async function selectEditorRange(page,start,end=start,selector='#source-editor') {
   await installEditorProbe(page);
-  await page.locator(selector).evaluate((element,range)=>window.rmdEditorProbe.select(element,range.start,range.end),{start,end});
+  await page.locator(selector).evaluate((element,range)=>window.rhmEditorProbe.select(element,range.start,range.end),{start,end});
 }

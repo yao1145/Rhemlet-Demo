@@ -1,10 +1,10 @@
-import { defineLocalComponent } from 'reactive-md/sdk';
+import { defineLocalComponent } from '@rhemlet/engine/sdk';
 
 export const bitcoin = defineLocalComponent({
   id: 'example/bitcoin',
   name: 'bitcoin',
   version: '1.0.0',
-  protocol: 'reactive-md-component/v1',
+  protocol: 'rhemlet-component/v1',
   form: 'leaf',
   props: {
     label: { kind: 'string', coerce: 'text', default: 'BTC/USDT' },

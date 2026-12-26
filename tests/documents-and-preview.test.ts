@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { compileLocal, type LocalCompileOptions, type LocalDocument, type LocalNode } from 'reactive-md';
-import { createReactHost } from 'reactive-md/react';
+import { compileLocal, type LocalCompileOptions, type LocalDocument, type LocalNode } from '@rhemlet/engine';
+import { createReactHost } from '@rhemlet/engine/react';
 import game2048Package from '../plugin/game-2048';
 import tetrisPackage from '../plugin/tetris';
 import {
@@ -562,7 +562,7 @@ describe('document outline', () => {
   it('lists the headings for each macro call under their rendered titles', () => {
     const calls = ['<use macro="card" title="North">', '<use macro="card" title="South">'];
     const source = [
-      '<!-- reactive-md: local-draft-4 + macros -->', '# Rooms', '',
+      '<!-- rhemlet: local-draft-4 + macros -->', '# Rooms', '',
       ...calls, '<macro name="card" params="title">', '## {{ title }}', '</macro>',
     ].join('\n');
     const headings = flattenOutline(outline(source)).slice(1);
@@ -589,13 +589,13 @@ describe('authored game progress policy', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('uses the existing document-scoped storage key', () => {
-    const saved = '{"format":"reactive-md-component-state/v1","records":{}}';
+    const saved = '{"format":"rhemlet-component-state/v1","records":{}}';
     const getItem = vi.fn(() => saved);
     vi.stubGlobal('localStorage', { getItem, setItem: vi.fn(), removeItem: vi.fn() });
     const storage = createSavedComponentStateStorage('document-a');
     expect(storage?.key).toBe(componentStateStorageKey('document-a'));
     expect(storage?.read()).toBe(saved);
-    expect(getItem).toHaveBeenCalledWith('reactive-md:component-state:document-a');
+    expect(getItem).toHaveBeenCalledWith('rhemlet:component-state:document-a');
   });
 
   it('keeps progress in memory when browser storage is unavailable', () => {

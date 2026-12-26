@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3f1" />
-    <title>Reactive MD · Interactive Document Lab</title>
+    <title>Rhemlet · Interactive Document Lab</title>
     <meta name="description" content="Interactive Markdown documents that run on the reader’s device. Edit controls, live calculations, charts, diagrams and quizzes in the browser, then export offline HTML or PDF." />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable content index" />
     <style>
@@ -174,7 +174,7 @@
         var root = document.documentElement;
         var savedTheme = null;
         try {
-          savedTheme = localStorage.getItem('reactive-md:theme');
+          savedTheme = localStorage.getItem('rhemlet:theme');
         } catch (error) {}
         // Light/dark choices are explicit; missing or 'system' follows the browser preference.
         root.dataset.theme = savedTheme === 'dark'
@@ -182,7 +182,7 @@
         var themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) themeColor.setAttribute('content', root.dataset.theme === 'dark' ? '#141517' : '#f5f3f1');
         try {
-          root.lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh-CN' : 'en';
+          root.lang = localStorage.getItem('rhemlet:language') === 'zh' ? 'zh-CN' : 'en';
         } catch (error) {}
         try {
           var asked = new URLSearchParams(location.search).get('intro');
@@ -199,10 +199,10 @@
       })();
     </script>
   </head>
-  <body class="reactive-md-theme">
-    <!-- rmd-first-document-templates -->
-    <div id="rmd-first-document" class="app-shell is-simple" hidden>
-      <header class="masthead"><div class="masthead-lead"><h1>Reactive MD</h1></div></header>
+  <body class="rhemlet-theme">
+    <!-- rhm-first-document-templates -->
+    <div id="rhm-first-document" class="app-shell is-simple" hidden>
+      <header class="masthead"><div class="masthead-lead"><h1>Rhemlet</h1></div></header>
       <main class="workbench">
         <div class="mobile-doc-bar" data-mobile-doc-bar=""><span class="mobile-doc-title" data-first-title></span></div>
         <div class="workspace has-editor">
@@ -211,7 +211,7 @@
             <nav class="sidebar-body" aria-label="Examples"><a href="?example=inputs" data-first-link>Intake form</a></nav>
           </aside>
           <section class="pane pane-editor">
-            <div class="reactive-md-editor rmd-cm6" data-mobile-bar="">
+            <div class="rhemlet-editor rhm-cm6" data-mobile-bar="">
               <div class="editor-frame" data-editor-view="preview" style="height: max(720px, 90dvh)">
                 <div class="editor-workspace" data-view="preview"><div class="editor-preview">
                   <section class="pane-preview"><div class="preview-stage" data-first-slot></div></section>
@@ -226,21 +226,21 @@
       // Fail closed. Never flash a welcome article in front of a saved edit, private
       // document, another example, or the explicitly requested introduction.
       (function () {
-        var host = document.getElementById('rmd-first-document');
+        var host = document.getElementById('rhm-first-document');
         function current() {
           var qs = new URLSearchParams(location.search), requested = qs.get('example');
-          var id = requested || localStorage.getItem('reactive-md:selection') || 'welcome';
-          var lang = localStorage.getItem('reactive-md:language') === 'zh' ? 'zh' : 'en';
-          if (qs.get('intro') === '1' || (!requested && localStorage.getItem('reactive-md:documents:mode') === 'documents')) return null;
-          var saved = localStorage.getItem('reactive-md:local:source:' + lang + ':' + id);
-          if (saved === null && lang === 'en') saved = localStorage.getItem('reactive-md:local:source:' + id);
+          var id = requested || localStorage.getItem('rhemlet:selection') || 'welcome';
+          var lang = localStorage.getItem('rhemlet:language') === 'zh' ? 'zh' : 'en';
+          if (qs.get('intro') === '1' || (!requested && localStorage.getItem('rhemlet:documents:mode') === 'documents')) return null;
+          var saved = localStorage.getItem('rhemlet:local:source:' + lang + ':' + id);
+          if (saved === null && lang === 'en') saved = localStorage.getItem('rhemlet:local:source:' + id);
           if (saved !== null) {
             // A previous build saved even pristine examples as drafts. Only
             // welcome already contains the exact official source; compare it
             // locally, including whitespace. No hash flag, network or user
             // content in generated HTML. Other existing drafts stay dynamic.
             if (id !== 'welcome') return null;
-            var storedTemplate = document.getElementById('rmd-first-' + lang);
+            var storedTemplate = document.getElementById('rhm-first-' + lang);
             var official = storedTemplate && storedTemplate.content.querySelector('script[data-source]');
             if (!official || JSON.parse(official.textContent) !== saved) return null;
           }
@@ -252,13 +252,13 @@
           var id = route.id, lang = route.lang, title = lang === 'zh' ? '欢迎' : 'Welcome';
           var slot = host.querySelector('[data-first-slot]'), article;
           if (id === 'welcome') {
-            var template = document.getElementById('rmd-first-' + lang);
+            var template = document.getElementById('rhm-first-' + lang);
             if (!template) return;
             article = template.content.querySelector('article');
             if (!article) return;
             slot.append(template.content);
           } else {
-            var assets = /* rmd-reading-map */ {};
+            var assets = /* rhm-reading-map */ {};
             var data = assets[id + ':' + lang];
             if (!data) return;
             // All first paragraphs fit in a few compressed kilobytes. No fetch,
@@ -266,11 +266,11 @@
             article = document.createElement('article');
             article.className = 'md-document local-document local-static';
             article.lang = lang;
-            article.dataset.rmdDocument = '';
-            article.dataset.rmdTheme = 'default';
+            article.dataset.rhmDocument = '';
+            article.dataset.rhmTheme = 'default';
             article.dataset.renderMode = 'static';
             var island = document.createElement('div');
-            island.className = 'rmd-html-island';
+            island.className = 'rhm-html-island';
             var tags = ['h1','h2','h3','p','strong','em','b','i','code','s','sub','sup','br'];
             function child(run) {
               if (typeof run === 'string') return document.createTextNode(run);
@@ -285,10 +285,10 @@
             title = data.title;
           }
           var scheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-          article.dataset.rmdStartup = '';
+          article.dataset.rhmStartup = '';
           article.dataset.colorScheme = scheme;
           article.style.colorScheme = scheme;
-          host.querySelector('.reactive-md-editor').dataset.editorTheme = scheme;
+          host.querySelector('.rhemlet-editor').dataset.editorTheme = scheme;
           host.querySelectorAll('[data-first-title]').forEach(function (node) { node.textContent = title; });
           if (lang === 'zh') host.querySelector('[data-first-link]').textContent = '登记表单';
           if (matchMedia('(min-width: 1100px)').matches) {
@@ -302,20 +302,20 @@
           // Optional storage and network: let the real workbench resolve it.
         } finally {
           if (host.hidden) host.remove();
-          document.querySelectorAll('template[id^="rmd-first-"]').forEach(function (t) { t.remove(); });
+          document.querySelectorAll('template[id^="rhm-first-"]').forEach(function (t) { t.remove(); });
         }
       })();
     </script>
     <div id="root"></div>
     <noscript>
       <main>
-        <h1>Reactive MD</h1>
+        <h1>Rhemlet</h1>
         <p>Interactive Markdown documents that run on the reader’s device. Enable JavaScript to use the Playground, or read the <a href="/llms.txt">llms.txt index</a> and <a href="/llms-full.txt">full text guide and examples</a>.</p>
       </main>
     </noscript>
     <div class="intro-boot" id="intro-boot" aria-hidden="true">
       <div class="intro-boot-brand">
-        <span class="intro-boot-mark">Reactive MD</span>
+        <span class="intro-boot-mark">Rhemlet</span>
         <span class="intro-boot-tagline" lang="en">Interactive Markdown that runs on the reader’s device</span>
         <span class="intro-boot-tagline" lang="zh-CN">在读者设备上运行的交互式 Markdown 文档</span>
       </div>

@@ -1,10 +1,10 @@
 import { memo, type ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Diagnostic, LocalHtmlOptions, LocalRuntime } from 'reactive-md';
-import type { LocalReactHost, LocalSourceTarget } from 'reactive-md/react';
-import { notifyLocalRuntime, prepareWorkerDocument, PreparedDocumentView, type PreparedWorkerDocument } from 'reactive-md/react/prepared';
-import type { NetworkConfig } from 'reactive-md/runtime';
-import { flushComponentStateOnPageHide } from 'reactive-md/runtime/browser';
-import { host as preparedHost } from 'virtual:reactive-md/prepared-host';
+import type { Diagnostic, LocalHtmlOptions, LocalRuntime } from '@rhemlet/engine';
+import type { LocalReactHost, LocalSourceTarget } from '@rhemlet/engine/react';
+import { notifyLocalRuntime, prepareWorkerDocument, PreparedDocumentView, type PreparedWorkerDocument } from '@rhemlet/engine/react/prepared';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
+import { flushComponentStateOnPageHide } from '@rhemlet/engine/runtime/browser';
+import { host as preparedHost } from 'virtual:rhemlet/prepared-host';
 import { useCopy, useLanguage } from '../ui/i18n';
 import { imagePolicy, type ImageAsset } from '../images/image-assets';
 import type { LocalCompiledDocument } from '../compilation/use-local-compilation';
@@ -27,7 +27,7 @@ interface LocalPreviewProps {
   onDiagnostics: (diagnostics: Diagnostic[]) => void;
   images: readonly ImageAsset[];
   readerHost?: LocalReactHost;
-  classicView?: typeof import('reactive-md/react/worker-render').LocalDocumentView;
+  classicView?: typeof import('@rhemlet/engine/react/worker-render').LocalDocumentView;
   network?: NetworkConfig;
   colorScheme?: 'light' | 'dark';
   onSourceNavigate?(target: LocalSourceTarget): void;
@@ -165,7 +165,7 @@ export const LocalPreview = memo(function LocalPreview({
     if (instance?.document !== document || instance.session !== session) return;
     notifyLocalRuntime(instance.runtime);
     if (import.meta.env.VITE_PREVIEW_PROBE === '1') {
-      window.__rmdPreviewProbe?.('committed', document.source, performance.now() - instance.started);
+      window.__rhmPreviewProbe?.('committed', document.source, performance.now() - instance.started);
     }
     onPreviewCommit?.(document, Math.round(performance.now() - instance.started));
   }, [instance, document, session, onPreviewCommit]);

@@ -3,17 +3,17 @@ import {
   applyLocalState, compileLocal, createLocalRuntime, createShareableHtml, resolveLocalStateBaseline,
   type Diagnostic, type LocalCompileOptions, type LocalDocument, type LocalMacroStateFile,
   type LocalNode, type LocalStateFile, type LocalValue,
-} from 'reactive-md';
-import { LocalDocumentView, type LocalDocumentViewProps } from 'reactive-md/react';
-import { createLocalShareableHtml, validateLocalComponentContracts, type LocalStandaloneBundle } from 'reactive-md/export';
-import { getDefaultLocalConfig } from 'reactive-md/sdk';
-import type { EditorComponentMode } from 'reactive-md-editor';
+} from '@rhemlet/engine';
+import { LocalDocumentView, type LocalDocumentViewProps } from '@rhemlet/engine/react';
+import { createLocalShareableHtml, validateLocalComponentContracts, type LocalStandaloneBundle } from '@rhemlet/engine/export';
+import { getDefaultLocalConfig } from '@rhemlet/engine/sdk';
+import type { EditorComponentMode } from '@rhemlet/editor';
 import { getDemoHost } from '../settings/component-mode';
 import { toCapabilityGrants } from '../settings/html-options';
 import { imagePolicy, resolveDocumentImages, validateImageManifest, type ImageAsset } from '../images/image-assets';
 
-export const DEMO_GENERATOR_NAME = 'reactive-md-demo';
-export const FALLBACK_DOCUMENT_TITLE = 'Reactive MD document';
+export const DEMO_GENERATOR_NAME = 'rhemlet-demo';
+export const FALLBACK_DOCUMENT_TITLE = 'Rhemlet document';
 const FALLBACK_PACKAGE_VERSION = '0.0.0';
 
 export type ShareableHtmlMode = 'interactive' | 'static';
@@ -175,24 +175,24 @@ function cachedLoader<T>(load: () => Promise<T>): () => Promise<T> {
 
 const cssLoader = (importer: () => Promise<{ default: string }>, emptyMessage: string) =>
   cachedLoader(async () => {
-    const [css, printCss] = await Promise.all([importer(), import('virtual:reactive-md-assets/print-css')]);
+    const [css, printCss] = await Promise.all([importer(), import('virtual:rhemlet-assets/print-css')]);
     if (!css.default.trim()) throw new ShareableAssetsError(emptyMessage);
     return `${css.default}\n${printCss.default}`;
   });
 
 const loadPackageMetadata = cachedLoader(async () => ({
-  packageVersion: readPackageVersion((await import('virtual:reactive-md-assets/package-json')).default),
+  packageVersion: readPackageVersion((await import('virtual:rhemlet-assets/package-json')).default),
 }));
-const loadBaseCss = cssLoader(() => import('virtual:reactive-md-assets/base-css'), 'The generated document stylesheet is empty.');
-const loadMinimalCss = cssLoader(() => import('virtual:reactive-md-assets/minimal-css'), 'The generated minimal stylesheet is empty.');
-const loadNotices = cachedLoader(async () => (await import('virtual:reactive-md-assets/notices')).default);
+const loadBaseCss = cssLoader(() => import('virtual:rhemlet-assets/base-css'), 'The generated document stylesheet is empty.');
+const loadMinimalCss = cssLoader(() => import('virtual:rhemlet-assets/minimal-css'), 'The generated minimal stylesheet is empty.');
+const loadNotices = cachedLoader(async () => (await import('virtual:rhemlet-assets/notices')).default);
 const loadRuntimeScript = cachedLoader(async () => {
-  const { default: script } = await import('virtual:reactive-md-assets/runtime');
+  const { default: script } = await import('virtual:rhemlet-assets/runtime');
   if (!script.trim()) throw new ShareableAssetsError('The generated standalone runtime is empty.');
   return script;
 });
-const loadMinimalBundle = cachedLoader<HostBundleModule>(() => import('virtual:reactive-md-minimal-bundle'));
-const loadDefaultBundle = cachedLoader<HostBundleModule>(() => import('virtual:reactive-md/bundle'));
+const loadMinimalBundle = cachedLoader<HostBundleModule>(() => import('virtual:rhemlet-minimal-bundle'));
+const loadDefaultBundle = cachedLoader<HostBundleModule>(() => import('virtual:rhemlet/bundle'));
 
 /** Route-selected stylesheet; preparation and build share this function. */
 export const loadShareableStyles = (styles: ShareableStyleSet): Promise<string> =>
@@ -287,7 +287,7 @@ export async function buildShareableHtml(options: ShareableHtmlBuildOptions): Pr
       capabilityGrants: toCapabilityGrants(compileOptions), mode, staticFirst: mode === 'interactive', locale, colorScheme,
     };
     if (usesExtensions) {
-      const { renderLocalStaticDocument } = await import('reactive-md/react/server');
+      const { renderLocalStaticDocument } = await import('@rhemlet/engine/react/server');
       const rendered = renderLocalStaticDocument({ ...viewProps, resources });
       if (!rendered.ok) throw new ShareableHtmlBuildError('Extension static rendering failed.', rendered.diagnostics);
       staticMarkup = rendered.markup;

@@ -6,7 +6,7 @@ export type Language = 'en' | 'zh';
 export const DEFAULT_LANGUAGE: Language = 'en';
 
 /** Persisted choice shared by the Playground and the embed page. */
-export const LANGUAGE_STORAGE_KEY = 'reactive-md:language';
+export const LANGUAGE_STORAGE_KEY = 'rhemlet:language';
 
 const compiledStatus = (zh: boolean) => (diagnostics: number, duration: number | null, fallback: boolean) => {
   const status = zh ? (duration === null ? '已复用' : '已编译') : (duration === null ? 'Cached' : 'Compiled');
@@ -22,7 +22,7 @@ const compiledStatus = (zh: boolean) => (diagnostics: number, duration: number |
  */
 const MESSAGES = {
   htmlLang: ['en', 'zh-CN'],
-  documentTitle: ['Reactive MD · Interactive Document Lab', 'Reactive MD · 交互文档实验室'],
+  documentTitle: ['Rhemlet · Interactive Document Lab', 'Rhemlet · 交互文档实验室'],
   languageToggle: {
     label: ['中', 'EN'],
     labelLang: ['zh-CN', 'en'],
@@ -129,8 +129,8 @@ const MESSAGES = {
     exportMarkdown: ['Download Markdown', '下载 Markdown'],
     exportState: ['Save current state', '保存当前状态'],
     exportStateHint: [
-      'Download the current preview parameters as a reactive-md-state/v1 file for a CLI build.',
-      '把当前预览参数下载为 reactive-md-state/v1 文件，供 CLI 构建使用。',
+      'Download the current preview parameters as a rhemlet-state/v1 file for a CLI build.',
+      '把当前预览参数下载为 rhemlet-state/v1 文件，供 CLI 构建使用。',
     ],
     exportStateUnavailable: [
       'Open a running preview to save its current parameters.',
@@ -149,7 +149,7 @@ const MESSAGES = {
       (count: number) => `${count.toLocaleString('en')} ${count === 1 ? 'character' : 'characters'}`,
       (count: number) => `${count.toLocaleString('zh')} 字`,
     ],
-    sourceLabel: ['Reactive MD source', 'Reactive MD 源码'],
+    sourceLabel: ['Rhemlet source', 'Rhemlet 源码'],
     loadFailure: ['The full editor could not load. You can keep typing here.', '完整编辑器加载失败，你可以继续在这里编辑。'],
     retry: ['Retry editor', '重试加载编辑器'],
     diagnosticsRegion: ['Compile and runtime diagnostics', '编译与运行诊断'],

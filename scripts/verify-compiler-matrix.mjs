@@ -9,7 +9,7 @@ import { preview } from 'vite';
 // intentionally change the V3 IR, so semantic parity runs with htmlIslands
 // disabled while the production options verify island compilation and .rmdc restore.
 const docs = [];
-for await (const file of glob('content/examples/*/*/{zh,en}.reactive.md')) {
+for await (const file of glob('content/examples/*/*/{zh,en}.rmd')) {
   docs.push({ id: 'example:' + basename(dirname(file)) + ':' + basename(file).slice(0, 2),
     source: (await readFile(file, 'utf8')).replace(/\r\n?/g, '\n') });
 }
@@ -46,7 +46,7 @@ try {
     const run = (worker, doc, id, options) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Timeout: ' + doc.id)), 10000);
       worker.onmessage = ({ data }) => {
-        if (data?.kind === 'rmd-demo:code-hints') return;
+        if (data?.kind === 'rhm-demo:code-hints') return;
         clearTimeout(timer);
         if (!data.ok || !data.result || data.id !== id) return reject(new Error('Invalid full response for ' + doc.id));
         resolve({ result: data.result, analysis: data.analysis, backend: data.incremental?.backend,

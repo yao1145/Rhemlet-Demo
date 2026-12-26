@@ -33,8 +33,8 @@ const GAMES_SOURCE = devOrBuilt('src/content/games-source.ts', 'games-source');
 
 function isExampleSource(url) {
   const path = pathOf(url);
-  return /\/content\/examples\/[^/]+\/[^/]+\/(?:en|zh)\.reactive\.md$/.test(path)
-    || /\/assets\/(?:en|zh)\.reactive-[^/]+\.js$/.test(path);
+  return /\/content\/examples\/[^/]+\/[^/]+\/(?:en|zh)\.rmd$/.test(path)
+    || /\/assets\/(?:en|zh)\.rmd-[^/]+\.js$/.test(path);
 }
 
 // Production example chunks keep only the language and a hash in their names,
@@ -134,7 +134,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
       welcomeHold.release.resolve();
       if (welcomeHold.seen) await welcomeHold.done.promise;
     }
-    await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    await expect(preview.getByRole('heading', { name: 'Welcome to Rhemlet!' })).toBeVisible();
     expect(tracker.loaded.has('welcome:en')).toBe(true);
     expect(tracker.urls.has('welcome:en')).toBe(true);
     await expect(page.locator('#source-editor, .developer-tools')).toHaveCount(0);
@@ -165,9 +165,9 @@ export async function verifyOnDemandContent(browser, baseURL) {
       await expect(preview).toContainText('What shall we learn this weekend?');
       proposalHold.release.resolve();
       await proposalHold.done.promise;
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:survey')))
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:survey')))
         .toContain('What shall we learn this weekend?');
-      expect(await page.evaluate(() => localStorage.getItem('reactive-md:local:source:en:proposal'))).toBeNull();
+      expect(await page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:proposal'))).toBeNull();
       await expect(preview).toContainText('What shall we learn this weekend?');
       expect(compileWorkers).toHaveLength(1);
     } finally {
@@ -179,7 +179,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     const beforeSwitch = await compileRequests();
     expect(beforeSwitch).toContain('example:survey:en');
     await page.locator('[data-tree-id="welcome"]').click();
-    await expect(preview.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    await expect(preview.getByRole('heading', { name: 'Welcome to Rhemlet!' })).toBeVisible();
     await page.locator('[data-tree-id="survey"]').click();
     await expect(preview).toContainText('What shall we learn this weekend?');
     expect(await compileRequests()).toEqual(beforeSwitch);
@@ -196,18 +196,18 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(loading).toBeVisible();
     await expect(loading).toContainText('Loading the user guide…');
     releaseGuide();
-    await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
     await expect(loading).toHaveCount(0);
     await nav.getByRole('button', { name: 'Playground' }).click();
     await expect(preview).toContainText('What shall we learn this weekend?');
     expect(compileWorkers).toHaveLength(1);
     expect(await compileRequests()).toEqual(beforeSwitch);
     await nav.getByRole('button', { name: 'User Guide' }).click();
-    await expect(page.getByRole('heading', { name: 'Reactive MD beginner guide' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
     expect(requested(GUIDE_EN)).toBe(true);
     expect(requested(GUIDE_ZH)).toBe(false);
     await switchWorkbenchLanguage(page);
-    await expect(page.getByRole('heading', { name: 'Reactive MD 新用户指南' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rhemlet 新用户指南' })).toBeVisible();
     expect(requested(GUIDE_ZH)).toBe(true);
     expect(tracker.loaded.has('survey:zh')).toBe(false);
 
@@ -238,7 +238,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
   try {
     const savedTracker = createExampleTracker(saved);
     await saved.addInitScript(() => {
-      localStorage.setItem('reactive-md:local:source:welcome', '# Saved draft');
+      localStorage.setItem('rhemlet:local:source:welcome', '# Saved draft');
     });
     await saved.goto(entry.href);
     await expect(saved.getByRole('heading', { name: 'Saved draft' })).toBeVisible();
@@ -252,15 +252,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
         timeout: 15_000,
       }).toBe(true);
       const drafts = await saved.evaluate(() => [
-        localStorage.getItem('reactive-md:local:source:welcome'),
-        localStorage.getItem('reactive-md:local:source:en:welcome'),
+        localStorage.getItem('rhemlet:local:source:welcome'),
+        localStorage.getItem('rhemlet:local:source:en:welcome'),
       ]);
       expect(drafts).toEqual([null, null]);
     } finally {
       welcomeHold.release.resolve();
     }
     await welcomeHold.done.promise;
-    await expect(saved.getByRole('heading', { name: 'Welcome to Reactive MD!' })).toBeVisible();
+    await expect(saved.getByRole('heading', { name: 'Welcome to Rhemlet!' })).toBeVisible();
     expect(savedTracker.loaded.has('welcome:en')).toBe(true);
     expect(savedTracker.unknown).toEqual([]);
   } finally {

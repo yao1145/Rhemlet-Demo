@@ -2,9 +2,9 @@ import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
 
-const SOURCE_PREFIX = 'reactive-md:local:source:';
-export const SELECTION_KEY = 'reactive-md:selection';
-export const THEME_STORAGE_KEY = 'reactive-md:theme';
+const SOURCE_PREFIX = 'rhemlet:local:source:';
+export const SELECTION_KEY = 'rhemlet:selection';
+export const THEME_STORAGE_KEY = 'rhemlet:theme';
 
 /** An explicit light/dark choice wins; otherwise follow the browser preference. */
 export type ThemeMode = 'light' | 'dark' | 'system';

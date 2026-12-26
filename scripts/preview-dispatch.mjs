@@ -19,7 +19,7 @@ export function dispatchRows(events, rows, goal) {
   const marks = new Map(), handled = new Map(), displays = new Map();
   const posts = [], paints = [], layouts = [], begins = [], ends = [];
   for (const e of events) {
-    if (e.name.startsWith('rmd-key:')) marks.set(e.name, e);
+    if (e.name.startsWith('rhm-key:')) marks.set(e.name, e);
     if (e.name === 'SchedulePostMessage' && e.ph === 'I' && messageId(e)) posts.push(e);
     if (e.name === 'HandlePostMessage' && e.ph === 'X' && messageId(e)) {
       const id = messageId(e);
@@ -37,7 +37,7 @@ export function dispatchRows(events, rows, goal) {
   return rows.map(row => {
     const meta = { index: row.index, status: row.status, documentId: row.documentId,
       revision: row.revision, traceId: row.traceId, requestId: row.requestId };
-    const key = marks.get('rmd-key:' + row.index);
+    const key = marks.get('rhm-key:' + row.index);
     if (!key || row.calls !== 1 || !Number.isFinite(row.received)) return { ...meta, missing: 'request-or-listener' };
     const send = key.ts + 1000 * (row.sent - row.observed);
     const listener = key.ts + 1000 * (row.received - row.observed);

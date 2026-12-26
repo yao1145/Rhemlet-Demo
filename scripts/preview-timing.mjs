@@ -12,7 +12,7 @@ export function presentation(events, rows) {
   const byTime = [...events].sort((a, b) => a.ts - b.ts);
   const presentations = new Map(), marks = new Map(), threads = new Map();
   for (const e of byTime) {
-    if (e.name.startsWith('rmd-')) marks.set(e.name, e);
+    if (e.name.startsWith('rhm-')) marks.set(e.name, e);
     if (e.name === 'AnimationFrame::Presentation' && e.args?.id) {
       presentations.set(e.pid + ':' + e.args.id, e);
     }
@@ -22,9 +22,9 @@ export function presentation(events, rows) {
     threads.get(id).push(e);
   }
   for (const row of rows) {
-    const key = marks.get('rmd-key:' + row.index);
-    const dom = marks.get('rmd-dom:' + row.index);
-    const raf = marks.get('rmd-raf:' + row.index);
+    const key = marks.get('rhm-key:' + row.index);
+    const dom = marks.get('rhm-dom:' + row.index);
+    const raf = marks.get('rhm-raf:' + row.index);
     const missing = reason => { row.status = reason; };
     if (!row.calls) { missing(row.supersededBy != null ? 'merged-before-send' : 'missing-request'); continue; }
     if (row.dom == null) { missing(row.supersededBy != null ? 'merged-before-dom' : 'missing-dom'); continue; }
@@ -37,7 +37,7 @@ export function presentation(events, rows) {
     if (!frame || !paint || !end || (next && next.ts < paint.ts)) { missing('missing-paint-frame'); continue; }
     // A newer correct DOM in this frame supersedes the old one. This is distinct
     // from losing a trace event, even if both revisions had an rAF callback.
-    const later = rows.find(other => other.index > row.index && marks.get('rmd-dom:' + other.index)?.ts <= paint.ts);
+    const later = rows.find(other => other.index > row.index && marks.get('rhm-dom:' + other.index)?.ts <= paint.ts);
     if (later) { row.supersededBy = later.index; missing('merged-before-paint'); continue; }
     if (!row.visible) { missing('missing-visibility'); continue; }
     const elapsed = ts => (ts - key.ts) / 1000 + row.observed - row.start;

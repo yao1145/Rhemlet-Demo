@@ -1,4 +1,4 @@
-import type { ChannelValidator, Json, SubscribeAdapter, SubscribeAdapterContext } from 'reactive-md/runtime';
+import type { ChannelValidator, Json, SubscribeAdapter, SubscribeAdapterContext } from '@rhemlet/engine/runtime';
 import { isBitcoinQuote, type BitcoinQuote } from '../src/quote';
 
 const TICKER_EVENT = '24hrTicker';

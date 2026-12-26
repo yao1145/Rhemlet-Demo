@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { compileLocal, type LocalCompileOptions, type LocalRuntime } from 'reactive-md';
-import { LocalDocumentView } from 'reactive-md/react';
+import { compileLocal, type LocalCompileOptions, type LocalRuntime } from '@rhemlet/engine';
+import { LocalDocumentView } from '@rhemlet/engine/react';
 import { PreviewStateSession } from '../../compilation/preview-state';
 import type { LocalCompiledDocument } from '../../compilation/use-local-compilation';
 import { getDemoHost } from '../../settings/component-mode';
@@ -12,7 +12,7 @@ import { tokenizeIntroLine } from './intro-tokens';
 import { useIntroTimeline } from './use-intro';
 
 const INTRO_BOOT_ID = 'intro-boot';
-const INTRO_FILE = 'welcome.reactive.md';
+const INTRO_FILE = 'welcome.rmd';
 const MIN_SCALE = 0.72;
 const { config: hostConfig, reactConfig } = getDemoHost();
 const COMPILE_OPTIONS: LocalCompileOptions = {
@@ -117,7 +117,7 @@ export function SplashIntro({ colorScheme }: { colorScheme: 'light' | 'dark' }) 
     <div className="intro" data-phase={phase} data-skipping={skipping || undefined} role="presentation"
       onClick={e => { if (!(e.target instanceof Element && e.target.closest('.intro-page'))) skip(); }}>
       <div className="intro-brand">
-        <span className="intro-mark">Reactive MD</span>
+        <span className="intro-mark">Rhemlet</span>
         <span className="intro-tagline">{copy.tagline}</span>
       </div>
 

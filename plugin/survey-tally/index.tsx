@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { defineReactComponentPackage, type LocalComponentContext } from 'reactive-md/react';
+import { defineReactComponentPackage, type LocalComponentContext } from '@rhemlet/engine/react';
 import { isSurveyCounts, type SurveyCounts } from '../../src/network/survey-contract';
 
 function SurveyTally({ locale, props, services, visible, mode }: LocalComponentContext) {
@@ -37,7 +37,7 @@ function SurveyTally({ locale, props, services, visible, mode }: LocalComponentC
 }
 
 export default defineReactComponentPackage({
-  id: 'reactive-md-demo/survey-tally',
+  id: 'rhemlet-demo/survey-tally',
   name: 'survey-tally',
   version: '1.0.0',
   props: { label: { kind: 'string' } },

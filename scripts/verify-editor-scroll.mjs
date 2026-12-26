@@ -16,7 +16,7 @@ try {
     const editor = page.locator('#source-editor');
     const position = () => editor.evaluate((element) => ({
       page: window.scrollY,
-      editor: window.rmdEditorProbe.scrollElement(element).scrollTop,
+      editor: window.rhmEditorProbe.scrollElement(element).scrollTop,
     }));
     const stable = async (before, label, preserveEditor = true) => {
       await expect(editor).toBeFocused();
@@ -32,7 +32,7 @@ try {
         // Native CM history reveals its restored selection. An offscreen caret
         // may legitimately move the editor scroller without moving the page.
         const visible = await editor.evaluate(element => {
-          const view = window.rmdEditorProbe.view(element);
+          const view = window.rhmEditorProbe.view(element);
           const caret = view.coordsAtPos(view.state.selection.main.head);
           const bounds = view.scrollDOM.getBoundingClientRect();
           return caret && caret.top >= bounds.top - 2 && caret.bottom <= bounds.bottom + 2;
@@ -44,8 +44,8 @@ try {
       await fillEditor(editor,source);
       await editor.evaluate((element, selected) => {
         element.focus();
-        window.rmdEditorProbe.select(element,150, selected ? 156 : 150);
-        window.rmdEditorProbe.scrollElement(element).scrollTop = 100;
+        window.rhmEditorProbe.select(element,150, selected ? 156 : 150);
+        window.rhmEditorProbe.scrollElement(element).scrollTop = 100;
         document.querySelector('.editor-toolbar').scrollIntoView({ block: 'start' });
         window.scrollBy(0, -160);
       }, selected);
@@ -76,7 +76,7 @@ try {
       await stable(before, item);
       // The collapsed caret or placeholder selection belongs to the insertion,
       // rather than the temporary end-of-document caret.
-      const selection = await editor.evaluate((element) => ({ start: window.rmdEditorProbe.selection(element).start, end: window.rmdEditorProbe.selection(element).end }));
+      const selection = await editor.evaluate((element) => ({ start: window.rhmEditorProbe.selection(element).start, end: window.rhmEditorProbe.selection(element).end }));
       expect(selection.start).toBeLessThan(500);
       expect(selection.end).toBeLessThan(500);
       await editor.press('Control+z');

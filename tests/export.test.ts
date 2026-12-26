@@ -6,8 +6,8 @@ import {
   type Diagnostic,
   type LocalCompileOptions,
   type LocalDocument,
-} from 'reactive-md';
-import { createDiagnosticReport, emitLocalDiagnostic, emitLocalTrace } from 'reactive-md/observability';
+} from '@rhemlet/engine';
+import { createDiagnosticReport, emitLocalDiagnostic, emitLocalTrace } from '@rhemlet/engine/observability';
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from 'parse5';
 import { host } from '../extensions';
 import {
@@ -76,7 +76,7 @@ describe('shareable HTML helpers', () => {
   });
 
   it('falls back to the stable title when no heading exists', () => {
-    expect(deriveDocumentTitle(compileDoc('Just prose.'))).toBe('Reactive MD document');
+    expect(deriveDocumentTitle(compileDoc('Just prose.'))).toBe('Rhemlet document');
   });
 
   it('counts image nodes throughout the compiled tree', () => {
@@ -247,7 +247,7 @@ describe('Demo component profiles', () => {
       expect(html).toContain('data-discount-static');
       expect(html).not.toContain('Unknown component &quot;discount-selector&quot;');
       expect(html.includes('data-discount-previous')).toBe(mode === 'interactive');
-      expect(html.includes('data-reactive-md-auto')).toBe(mode === 'interactive');
+      expect(html.includes('data-rhemlet-auto')).toBe(mode === 'interactive');
     }
     // A different preset profile cannot silently stand in for the installed host.
     await expect(buildShareableHtml({
@@ -292,7 +292,7 @@ describe('Demo component profiles', () => {
       expect(body).toContain('data-local-anchor');
       expect(body).toContain('&lt;counter');
       expect(body).not.toMatch(/class="[^"]*local-counter/);
-      expect(body.includes('data-reactive-md-auto')).toBe(mode === 'interactive');
+      expect(body.includes('data-rhemlet-auto')).toBe(mode === 'interactive');
     }
   }, 30_000);
 });
@@ -303,7 +303,7 @@ describe('registered Demo extensions in static export', () => {
     const state = stateFile(compileDoc(source, { config: host.config }));
     const exported = await buildShareableHtml({ source, state, mode: 'static' });
     expect(exported.html).toContain('data-tetris-static');
-    expect(exported.html).toContain('.local-document .rmd-tetris');
+    expect(exported.html).toContain('.local-document .rhm-tetris');
     expect(exported.html).toContain('original code written for this example');
     expect(exported.html).not.toMatch(/<script\b/);
   });
@@ -620,14 +620,14 @@ describe('export attempt lifecycle and diagnostics', () => {
 
 describe('export asset preparation', () => {
   const MOCKED_VIRTUAL_ASSETS = [
-    'virtual:reactive-md-assets/base-css',
-    'virtual:reactive-md-assets/minimal-css',
-    'virtual:reactive-md-assets/print-css',
-    'virtual:reactive-md-assets/notices',
-    'virtual:reactive-md-assets/package-json',
-    'virtual:reactive-md-assets/runtime',
-    'virtual:reactive-md-minimal-bundle',
-    'virtual:reactive-md/bundle',
+    'virtual:rhemlet-assets/base-css',
+    'virtual:rhemlet-assets/minimal-css',
+    'virtual:rhemlet-assets/print-css',
+    'virtual:rhemlet-assets/notices',
+    'virtual:rhemlet-assets/package-json',
+    'virtual:rhemlet-assets/runtime',
+    'virtual:rhemlet-minimal-bundle',
+    'virtual:rhemlet/bundle',
   ] as const;
 
   const loads: string[] = [];
@@ -640,14 +640,14 @@ describe('export asset preparation', () => {
   beforeEach(() => {
     vi.resetModules();
     loads.length = 0;
-    vi.doMock('virtual:reactive-md-assets/base-css', () => asset('base-css', '.base{}'));
-    vi.doMock('virtual:reactive-md-assets/minimal-css', () => asset('minimal-css', '.minimal{}'));
-    vi.doMock('virtual:reactive-md-assets/print-css', () => asset('print-css', '@media print{}'));
-    vi.doMock('virtual:reactive-md-assets/notices', () => asset('notices', 'notices'));
-    vi.doMock('virtual:reactive-md-assets/package-json', () => asset('package-json', JSON.stringify({ version: '9.9.9' })));
-    vi.doMock('virtual:reactive-md-assets/runtime', () => asset('runtime', '/* standalone runtime */'));
-    vi.doMock('virtual:reactive-md-minimal-bundle', () => asset('minimal-bundle', { script: '/* minimal bundle */' }));
-    vi.doMock('virtual:reactive-md/bundle', () => asset('default-bundle', { script: '/* default bundle */' }));
+    vi.doMock('virtual:rhemlet-assets/base-css', () => asset('base-css', '.base{}'));
+    vi.doMock('virtual:rhemlet-assets/minimal-css', () => asset('minimal-css', '.minimal{}'));
+    vi.doMock('virtual:rhemlet-assets/print-css', () => asset('print-css', '@media print{}'));
+    vi.doMock('virtual:rhemlet-assets/notices', () => asset('notices', 'notices'));
+    vi.doMock('virtual:rhemlet-assets/package-json', () => asset('package-json', JSON.stringify({ version: '9.9.9' })));
+    vi.doMock('virtual:rhemlet-assets/runtime', () => asset('runtime', '/* standalone runtime */'));
+    vi.doMock('virtual:rhemlet-minimal-bundle', () => asset('minimal-bundle', { script: '/* minimal bundle */' }));
+    vi.doMock('virtual:rhemlet/bundle', () => asset('default-bundle', { script: '/* default bundle */' }));
   });
 
   afterEach(() => {
@@ -725,8 +725,8 @@ describe('shareable HTML build option propagation', () => {
     vi.doMock('react-dom/server', () => ({
       renderToString: () => '<article data-test="static"></article>',
     }));
-    vi.doMock('reactive-md', async () => {
-      const actual = await vi.importActual<typeof import('reactive-md')>('reactive-md');
+    vi.doMock('@rhemlet/engine', async () => {
+      const actual = await vi.importActual<typeof import('@rhemlet/engine')>('@rhemlet/engine');
       return {
         ...actual,
         compileLocal: (source: string, options?: Parameters<typeof actual.compileLocal>[1]) => {
@@ -743,7 +743,7 @@ describe('shareable HTML build option propagation', () => {
 
   afterEach(() => {
     vi.doUnmock('react-dom/server');
-    vi.doUnmock('reactive-md');
+    vi.doUnmock('@rhemlet/engine');
     vi.resetModules();
   });
 
@@ -769,7 +769,7 @@ describe('shareable HTML build option propagation', () => {
     expect(createShareableHtmlSpy).toHaveBeenCalledTimes(1);
     const envelope = createShareableHtmlSpy.mock.calls[0][0] as { compileOptions?: LocalCompileOptions };
     expect(envelope.compileOptions).toEqual(expected);
-    expect(result.html).toContain('reactive-md-html-format');
+    expect(result.html).toContain('rhemlet-html-format');
   });
 
   it('supplies the installed config without granting extra HTML capabilities', async () => {

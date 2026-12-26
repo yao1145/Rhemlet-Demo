@@ -39,7 +39,7 @@ try {
       await expect(content).toBeFocused();
       await expect(content.locator('.cm-line').first()).toHaveCSS('font-size', '16px');
     }
-    assert.ok((await page.locator('.reactive-md-editor').boundingBox()).height >= 720);
+    assert.ok((await page.locator('.rhemlet-editor').boundingBox()).height >= 720);
 
     await fillEditor(editor,'# Compact workbench\n\nImages go here.');
     const png = await page.evaluate(() => {

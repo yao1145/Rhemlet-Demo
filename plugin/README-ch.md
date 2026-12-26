@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-本目录是站点的组件运行时。`vite.config.ts` 中的 `reactiveMd()` 会扫描每个子目录，因此 `npm run dev`、`npm run preview`、`npm run build` 和离线导出都直接运行这里的文件。在此编辑，站点正常构建即可发布结果。
+本目录是站点的组件运行时。`vite.config.ts` 中的 `rhemlet()` 会扫描每个子目录，因此 `npm run dev`、`npm run preview`、`npm run build` 和离线导出都直接运行这里的文件。在此编辑，站点正常构建即可发布结果。
 
 从 `vendor/` 安装的游戏包是兼容性测试夹具，站点从不导入它们。版本、哈希和覆盖范围见 [vendor/README-ch.md](../vendor/README-ch.md)。
 
@@ -18,8 +18,8 @@
 ## 添加组件
 
 1. 新建 `plugin/<名称>/index.ts`。默认导出 `defineReactComponentPackage` 创建的包；目录包含第三方材料时同时导出 `notices`。
-2. 用 `reactive-md/sdk` 的 `defineLocalComponent` 声明属性，参照 `manifests.ts` 或 `manifest.ts`。
-3. 使用 `reactive-md/react` 实现 React 视图，样式放入 `component.css`。
+2. 用 `@rhemlet/engine/sdk` 的 `defineLocalComponent` 声明属性，参照 `manifests.ts` 或 `manifest.ts`。
+3. 使用 `@rhemlet/engine/react` 实现 React 视图，样式放入 `component.css`。
 4. 启动 `npm run dev`。扫描会发现该目录，编辑器插入菜单会读取 manifest 的 `authoring` 块，无需额外注册。
 5. 编写使用该标签的示例并运行 `npm test`。
 

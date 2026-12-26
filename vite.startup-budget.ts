@@ -20,7 +20,7 @@ export function recordStartupOwnership(): Plugin {
         if (item.type!=='chunk') continue;
         // Zero-byte re-exports do not put the owning implementation on the path.
         const compiled=Object.entries(item.modules).filter(([id,module])=>
-          module.renderedLength>0 && /\/reactive-md\/dist-library\//.test(id.replaceAll('\\','/')),
+          module.renderedLength>0 && /\/@rhemlet\/engine\/dist-library\//.test(id.replaceAll('\\','/')),
         ).map(([id])=>basename(id.replaceAll('\\','/')).split('?')[0]).sort();
         const metadata=(item as typeof item & {viteMetadata?: {importedCss?: Set<string>}}).viteMetadata;
         chunks[item.fileName]={compiled,stylesheets:[...(metadata?.importedCss||[])].sort()};

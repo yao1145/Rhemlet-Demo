@@ -85,7 +85,7 @@
 .dev-card-chevron, .dev-api-group-head svg { flex: 0 0 auto; transition: transform var(--motion-fast) var(--ease-standard); }
 .dev-card-chevron { color: var(--ink-muted); }
 .dev-card.is-open .dev-card-chevron, .dev-api-group-head svg.is-open { transform: rotate(90deg); }
-.dev-card-body { padding: 4px 6px 6px; border-top: 1px solid var(--line); animation: rmd-ui-dev-card-body-in var(--motion-fast) var(--ease-standard) both; }
+.dev-card-body { padding: 4px 6px 6px; border-top: 1px solid var(--line); animation: rhm-ui-dev-card-body-in var(--motion-fast) var(--ease-standard) both; }
 
 .dev-switch {
   position: relative;
@@ -177,7 +177,7 @@
 .developer-tools .image-assets { margin: 0; padding: 4px; }
 .developer-tools .image-assets-head h3 { font-size: 11px; }
 
-@keyframes rmd-ui-dev-card-body-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes rhm-ui-dev-card-body-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 
 .dev-trace-events { margin: 12px 0 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; }
 .dev-trace-events li { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--border-subtle, #d8dee8); font-size: 12px; }

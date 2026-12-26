@@ -100,7 +100,7 @@ try {
     'Current {{ gain * 2 }}.',
   ].join('\n\n');
   await page.evaluate(text => {
-    const editor = window.rmdEditorProbe.view(document.querySelector('#source-editor'));
+    const editor = window.rhmEditorProbe.view(document.querySelector('#source-editor'));
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } });
   }, original);
   const settled = text => page.waitForFunction(needle => {
@@ -110,7 +110,7 @@ try {
   await settled('Current 4.');
   const start = original.indexOf('sample');
   await selectEditorRange(page, start, start + 6);
-  const selection = () => page.evaluate(() => window.rmdEditorProbe.selection(document.querySelector('#source-editor')));
+  const selection = () => page.evaluate(() => window.rhmEditorProbe.selection(document.querySelector('#source-editor')));
   const before = await selection();
   assert.deepEqual(before, { start, end: start + 6 });
   await page.setViewportSize({ width: 844, height: 390 });
@@ -125,7 +125,7 @@ try {
     text, selectionStart: text.length, selectionEnd: text.length,
   });
   await cdp.send('Input.insertText', { text: '中文' });
-  await page.waitForFunction(() => !window.rmdEditorProbe.view(document.querySelector('#source-editor')).composing);
+  await page.waitForFunction(() => !window.rhmEditorProbe.view(document.querySelector('#source-editor')).composing);
   await page.keyboard.press('x');
   const final = original.replace('sample', '中文x');
   await settled('中文x');

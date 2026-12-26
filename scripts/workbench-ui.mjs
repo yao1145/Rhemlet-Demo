@@ -5,7 +5,7 @@ import {installEditorProbe,readEditorSource} from './editor-probe.mjs';
 export async function openWorkbench(page,value) {
   const url=new URL(value);url.searchParams.delete('editor');url.searchParams.set('intro','0');
   if (!url.searchParams.has('example')) await page.addInitScript(() => {
-    if (!localStorage.getItem('reactive-md:selection')) localStorage.setItem('reactive-md:selection', 'sci-fi-theme');
+    if (!localStorage.getItem('rhemlet:selection')) localStorage.setItem('rhemlet:selection', 'sci-fi-theme');
   });
   await page.goto(url.href);
   await installEditorProbe(page);
@@ -108,7 +108,7 @@ export async function replaceWorkbenchSource(page, text) {
 
 export async function readEditor(locator) {
   await installEditorProbe(locator.page());
-  return locator.evaluate(element=>window.rmdEditorProbe.read(element));
+  return locator.evaluate(element=>window.rhmEditorProbe.read(element));
 }
 export async function fillEditor(locator,text) {await replaceWorkbenchSource(locator.page(),text);}
 export async function expectEditorSource(locator,expected,negated=false) {

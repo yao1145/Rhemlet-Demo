@@ -39,11 +39,11 @@ async function run(kind, browser) {
     await page.locator('#source-editor').waitFor({ state: 'visible' });
     await page.waitForFunction(() => window.measure.replies > 0 &&
       document.querySelector('.preview-stage')?.getAttribute('aria-busy') === 'false');
-    const original = await page.evaluate(() => window.rmdEditorProbe.read(document.querySelector('#source-editor')));
+    const original = await page.evaluate(() => window.rhmEditorProbe.read(document.querySelector('#source-editor')));
     assert.ok(original.includes(title));
     const source = fixture(original, kind);
     await page.evaluate(src => {
-      const editor = window.rmdEditorProbe.view(document.querySelector('#source-editor'));
+      const editor = window.rhmEditorProbe.view(document.querySelector('#source-editor'));
       window.measure.replies = 0;
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: src } });
     }, source);
@@ -51,7 +51,7 @@ async function run(kind, browser) {
       kind === 'table' ? 'Observation 0' : marker;
     await page.waitForFunction(text => window.measure.replies && !window.measure.pending &&
       document.querySelector('.preview-stage')?.getAttribute('aria-busy') === 'false' &&
-      document.querySelector('.local-document:not([data-rmd-progressive])')?.textContent.includes(text), initial,
+      document.querySelector('.local-document:not([data-rhm-progressive])')?.textContent.includes(text), initial,
     { timeout: 20000 }).catch(async error => { throw Error(error + ' ' + JSON.stringify(await page.evaluate(() =>
       [window.measure, document.querySelector('.preview-stage')?.innerText.slice(0, 280)]))); });
     const system = await environment(page);
@@ -66,7 +66,7 @@ async function run(kind, browser) {
     const typing = kind === 'ordinary' || kind === 'complex';
     const select = async (from, to) => page.evaluate(({ from, to }) => {
       const el = document.querySelector('#source-editor');
-      window.rmdEditorProbe.select(el, from, to);
+      window.rhmEditorProbe.select(el, from, to);
       document.querySelector('.editor-preview').scrollTop = 0;
     }, { from, to });
     if (typing) await select(begin + code.length, begin + code.length);
@@ -105,7 +105,7 @@ async function run(kind, browser) {
       } catch (e) {
         throw Error(e + ' ' + JSON.stringify(await page.evaluate(() =>
           [window.measure.errors, window.measure.rows.at(-1), document.querySelector('.preview-stage')?.innerText.slice(0, 350),
-            window.rmdEditorProbe.read(document.querySelector('#source-editor')).slice(0, 200)])));
+            window.rhmEditorProbe.read(document.querySelector('#source-editor')).slice(0, 200)])));
       }
     };
     const step = async i => {
@@ -155,7 +155,7 @@ async function run(kind, browser) {
     assert.equal(data.pending, 0);
     assert.equal(data.stale, 0);
     assert.equal(data.plan.length, 0);
-    assert.equal(await page.evaluate(() => window.rmdEditorProbe.read(document.querySelector('#source-editor'))), current);
+    assert.equal(await page.evaluate(() => window.rhmEditorProbe.read(document.querySelector('#source-editor'))), current);
     const rows = data.rows.slice(warm);
     for (const row of rows) {
       if (!streaming || row === rows.at(-1)) {

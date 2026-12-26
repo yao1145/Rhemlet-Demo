@@ -1,5 +1,5 @@
-import type { LocalDocument, LocalNode, LocalRuntime, SourceRange } from 'reactive-md';
-import { createLocalRuntime } from 'reactive-md/react/prepared';
+import type { LocalDocument, LocalNode, LocalRuntime, SourceRange } from '@rhemlet/engine';
+import { createLocalRuntime } from '@rhemlet/engine/react/prepared';
 
 export interface OutlineHeading {
   key: string;

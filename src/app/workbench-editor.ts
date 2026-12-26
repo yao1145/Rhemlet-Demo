@@ -1,1 +1,1 @@
-export { ReactiveMarkdownEditor as WorkbenchEditor } from 'reactive-md-editor';
+export { ReactiveMarkdownEditor as WorkbenchEditor } from '@rhemlet/editor';

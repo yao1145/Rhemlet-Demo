@@ -37,11 +37,11 @@ try {
   for (const [language, viewport] of [
     ['en', { width:1440, height:1000 }], ['zh', { width:390, height:844 }],
   ]) {
-    const {p, release, errors} = await frozen({ viewport, storage: { 'reactive-md:language': language,
-      'reactive-md:theme': language === 'zh' ? 'dark' : 'light' } });
-    const article = p.locator('#rmd-first-document article[data-rmd-startup]');
+    const {p, release, errors} = await frozen({ viewport, storage: { 'rhemlet:language': language,
+      'rhemlet:theme': language === 'zh' ? 'dark' : 'light' } });
+    const article = p.locator('#rhm-first-document article[data-rhm-startup]');
     await expect(article).toBeVisible();
-    const title = language === 'zh' ? '欢迎来到 Reactive MD!' : 'Welcome to Reactive MD!';
+    const title = language === 'zh' ? '欢迎来到 Rhemlet!' : 'Welcome to Rhemlet!';
     await expect(article.locator('h1')).toHaveText(title);
     const body = await article.innerText();
     assert(body.includes(language === 'zh' ? '轻巧便携' : 'Portable'));
@@ -50,9 +50,9 @@ try {
     await expect(p.locator('#intro-boot, .intro')).toHaveCount(0);
     assert.equal(await p.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('.woff2')).length), 0);
     release();
-    const live = p.locator('#root .workbench article.local-document:not([data-rmd-startup])');
+    const live = p.locator('#root .workbench article.local-document:not([data-rhm-startup])');
     await expect(live.locator('h1')).toHaveText(title);
-    await expect(p.locator('#rmd-first-document, article[data-rmd-startup]')).toHaveCount(0);
+    await expect(p.locator('#rhm-first-document, article[data-rhm-startup]')).toHaveCount(0);
     assert.equal((await live.innerText()).trim(), body.trim());
     const after = await live.locator('h1').evaluate(rect);
     console.log('Welcome handoff', language, JSON.stringify({ before, after }));
@@ -63,7 +63,7 @@ try {
       await editorGate; await r.continue().catch(() => {});
     });
     await p.locator('[data-editor-view-option="edit"]:visible, [data-mobile-view-option="edit"]:visible').first().click();
-    const native = p.locator('[data-rmd-native-editor]');
+    const native = p.locator('[data-rhm-native-editor]');
     await expect(native).toBeEditable();
     await native.focus();
     await native.press('Control+End');
@@ -96,13 +96,13 @@ try {
   }
   {
     const {p,release,errors} = await frozen({ path:'/?example=inputs&intro=0' });
-    const reading = p.locator('#rmd-first-document [data-rmd-startup]');
+    const reading = p.locator('#rhm-first-document [data-rhm-startup]');
     await expect(reading.locator('h1')).toHaveText('Intake form');
     const opening = await reading.locator('p').first().innerText();
     assert(opening.includes('One form feeds the welcome desk'));
     await expect(reading.locator('input,button,textarea,select')).toHaveCount(0);
     release();
-    const live = p.locator('#root .local-document:not([data-rmd-startup])');
+    const live = p.locator('#root .local-document:not([data-rhm-startup])');
     await expect(live.locator('h1')).toHaveText('Intake form');
     await expect(live.locator('p').first()).toHaveText(opening);
     const name = live.getByRole('textbox', {name:'Visitor name'});
@@ -116,7 +116,7 @@ try {
     // A key immediately after the rich editor attaches must land at the end.
     const {p,release} = await frozen();
     release();
-    const live = p.locator('#root .local-document:not([data-rmd-startup])');
+    const live = p.locator('#root .local-document:not([data-rhm-startup])');
     await expect(live).toBeVisible();
     let ready;
     const hold = new Promise(resolve => { ready=resolve; });
@@ -124,7 +124,7 @@ try {
       await hold; await r.continue().catch(() => {});
     });
     await p.locator('[data-editor-view-option=edit]:visible').first().click();
-    const plain = p.locator('[data-rmd-native-editor]');
+    const plain = p.locator('[data-rhm-native-editor]');
     await expect(plain).toBeVisible();
     await plain.evaluate(el => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
     ready();
@@ -138,28 +138,28 @@ try {
     const groups=await readdir('content/examples');
     let official;
     for(const group of groups){
-      try { official=(await readFile('content/examples/'+group+'/welcome/en.reactive.md','utf8')).replace(/\r\n?/g,'\n');break; }
+      try { official=(await readFile('content/examples/'+group+'/welcome/en.rmd','utf8')).replace(/\r\n?/g,'\n');break; }
       catch { /* not this group */ }
     }
     assert(official);
     for(const [saved,expected] of [[official,true],[official+' ',false],['',false]]) {
-      const {p,release}=await frozen({storage:{'reactive-md:local:source:en:welcome':saved}});
-      if(expected) await expect(p.locator('#rmd-first-document article h1')).toHaveText('Welcome to Reactive MD!');
-      else await expect(p.locator('[data-rmd-startup]')).toHaveCount(0);
+      const {p,release}=await frozen({storage:{'rhemlet:local:source:en:welcome':saved}});
+      if(expected) await expect(p.locator('#rhm-first-document article h1')).toHaveText('Welcome to Rhemlet!');
+      else await expect(p.locator('[data-rhm-startup]')).toHaveCount(0);
       release();await p.close();
     }
   }
   for (const options of [
      {path:'/?intro=1'}, {path:'/?example=unknown'},
-    {storage:{'reactive-md:local:source:en:welcome':'# my private draft'}},
-    {storage:{'reactive-md:local:source:welcome':''}},
-    {storage:{'reactive-md:documents:mode':'documents'}},
-    {storage:{'reactive-md:selection':'unrecognised'}},
+    {storage:{'rhemlet:local:source:en:welcome':'# my private draft'}},
+    {storage:{'rhemlet:local:source:welcome':''}},
+    {storage:{'rhemlet:documents:mode':'documents'}},
+    {storage:{'rhemlet:selection':'unrecognised'}},
   ]) {
     const {p,release} = await frozen(options);
-    await expect(p.locator('[data-rmd-startup]')).toHaveCount(0);
+    await expect(p.locator('[data-rhm-startup]')).toHaveCount(0);
     release();
-    if (options.storage?.['reactive-md:local:source:en:welcome']) {
+    if (options.storage?.['rhemlet:local:source:en:welcome']) {
       await expect(p.locator('#root .local-document h1')).toHaveText('my private draft');
     }
     await p.close();
@@ -184,7 +184,7 @@ try {
     await page.locator('[data-editor-view-option=edit]:visible').first().click();
     const retry = page.getByRole('button', { name: 'Retry editor' });
     await expect(retry).toBeVisible();
-    const plain = page.locator('[data-rmd-native-editor]');
+    const plain = page.locator('[data-rhm-native-editor]');
     await plain.fill('Retry draft');
     await plain.evaluate(node => node.setSelectionRange(0, 5));
     await page.unroute(editor);

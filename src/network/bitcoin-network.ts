@@ -1,4 +1,4 @@
-import type { NetworkConfig } from 'reactive-md/runtime';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
 import { binanceTickerChannel } from '../../plugin/bitcoin/host/binance';
 
 let network: NetworkConfig | undefined;

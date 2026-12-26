@@ -14,7 +14,7 @@ exampleURL.searchParams.set('intro', '0');
 // Public ranges address the raw document source. The demo normalizes imported
 // example sources to LF before compiling, and CodeMirror stores LF, so raw
 // offsets and view positions are the same number. Read the fixture the same way.
-const exampleSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.reactive.md', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
+const exampleSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.rmd', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 function toViewOffset(_raw, offset) { return offset; }
 function rawSlice(raw, range) {
   return raw.slice(range.start, range.end);
@@ -25,7 +25,7 @@ async function selection(page) {
   return page.evaluate(() => {
     const editor = document.querySelector('#source-editor');
     if (!editor) return {start: -1, end: -1, value: '', focused: false};
-    const snapshot = window.rmdEditorProbe.snapshot(editor);
+    const snapshot = window.rhmEditorProbe.snapshot(editor);
     return {start: snapshot.start, end: snapshot.end, value: snapshot.value.slice(snapshot.start, snapshot.end), focused: editor === document.activeElement || editor.contains(document.activeElement)};
   });
 }
@@ -66,7 +66,7 @@ try {
     await expect(interpolation).toBeVisible();
     // Preview mode is read-only for source navigation: no source ranges are
     // emitted and a click must not open the editor or select anything.
-    await expect(preview.locator('[data-rmd-source-start]')).toHaveCount(0);
+    await expect(preview.locator('[data-rhm-source-start]')).toHaveCount(0);
     await interpolation.click();
     await page.waitForTimeout(100);
     await expect(source).toBeHidden();
@@ -82,9 +82,9 @@ try {
       // `.local-interpolation` spans and map to the component tag instead.
       const linked = preview.locator('.md-document p .local-interpolation').first();
       const sourceRange = await linked.evaluate((node) => ({
-        start: Number(node.dataset.rmdSourceStart),
-        end: Number(node.dataset.rmdSourceEnd),
-        type: node.dataset.rmdSourceType,
+        start: Number(node.dataset.rhmSourceStart),
+        end: Number(node.dataset.rhmSourceEnd),
+        type: node.dataset.rhmSourceType,
       }));
       expect(sourceRange.type).toBe('interpolation');
       await linked.click();
@@ -98,14 +98,14 @@ try {
       expect(afterText.focused).toBe(true);
 
       // Clicking a control label targets the component tag, not its input.
-      // The shipped slider renders its label as a `data-rmd-part` span, so
+      // The shipped slider renders its label as a `data-rhm-part` span, so
       // address the part rather than the native `label` element.
-      const label = preview.locator('[data-rmd-component="slider"] [data-rmd-part="label"]').first();
+      const label = preview.locator('[data-rhm-component="slider"] [data-rhm-part="label"]').first();
       const labelRange = await label.evaluate((node) => {
-        const target = node.closest('[data-rmd-source-start]');
+        const target = node.closest('[data-rhm-source-start]');
         return {
-          start: Number(target?.dataset.rmdSourceStart),
-          end: Number(target?.dataset.rmdSourceEnd),
+          start: Number(target?.dataset.rhmSourceStart),
+          end: Number(target?.dataset.rhmSourceEnd),
         };
       });
       await label.click();
@@ -119,7 +119,7 @@ try {
       const before = await selection(page);
       // The shipped slider is a custom ARIA slider, not a native range input,
       // so drive its thumb from the keyboard instead of filling a form field.
-      const thumb = preview.locator('[data-rmd-component="slider"] [data-rmd-part="thumb"]').first();
+      const thumb = preview.locator('[data-rhm-component="slider"] [data-rhm-part="thumb"]').first();
       const thumbValue = async () => Number(await thumb.getAttribute('aria-valuenow'));
       await thumb.focus();
       for (let step = 0; step < 40; step += 1) {
@@ -142,21 +142,21 @@ try {
       expect(at).toBeGreaterThan(0);
       const originalHeading = await preview.locator('h2').first().getAttribute('id');
       await page.evaluate(at => {
-        window.rmdEditorProbe.select(document.querySelector('#source-editor'), at);
+        window.rhmEditorProbe.select(document.querySelector('#source-editor'), at);
         window.holdPreview = true;
       }, at);
       await page.keyboard.press('x');
       await page.waitForFunction(() => typeof window.releasePreview === 'function', undefined, { timeout: 4000 });
       await expect(preview.locator('.preview-stage')).toHaveAttribute('aria-busy', 'true');
-      await expect(linked).toHaveAttribute('data-rmd-source-start', String(sourceRange.start));
+      await expect(linked).toHaveAttribute('data-rhm-source-start', String(sourceRange.start));
       await linked.click();
       const stale = await selection(page);
       expect(stale.start).toBe(at + 1);
       expect(stale.end).toBe(at + 1);
       await page.evaluate(() => window.releasePreview());
       await expect(preview.locator('.preview-stage')).toHaveAttribute('aria-busy', 'false');
-      await expect(linked).toHaveAttribute('data-rmd-source-start', String(sourceRange.start + 1));
-      await expect(linked).toHaveAttribute('data-rmd-source-end', String(sourceRange.end + 1));
+      await expect(linked).toHaveAttribute('data-rhm-source-start', String(sourceRange.start + 1));
+      await expect(linked).toHaveAttribute('data-rhm-source-end', String(sourceRange.end + 1));
       await expect(preview.locator('h2').first()).toHaveAttribute('id', originalHeading);
       await linked.click();
       await expect.poll(async () => (await selection(page)).start).toBe(sourceRange.start + 1);
@@ -185,7 +185,7 @@ try {
   const diagnosticPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const brokenSource = '# Draft\n\n<panel>\ntext';
   await diagnosticPage.addInitScript(source => {
-    localStorage.setItem('reactive-md:local:source:en:sci-fi-theme', source);
+    localStorage.setItem('rhemlet:local:source:en:sci-fi-theme', source);
   }, brokenSource);
   await diagnosticPage.goto(exampleURL.href);
   const locate = diagnosticPage.locator('.preview-error .diagnostic-item');

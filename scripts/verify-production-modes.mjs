@@ -21,15 +21,15 @@ try{
    const js=new Set(),errors=[];
    p.on('response',r=>{const file=new URL(r.url()).pathname;if(file.endsWith('.js'))js.add(file);});
    p.on('pageerror',e=>errors.push(e.message));
-   await p.addInitScript(()=>localStorage.setItem('reactive-md:local:source:en:welcome','# Plain ownership probe\n\nOrdinary prose.'));
+   await p.addInitScript(()=>localStorage.setItem('rhemlet:local:source:en:welcome','# Plain ownership probe\n\nOrdinary prose.'));
    await p.goto('http://127.0.0.1:'+port+'/?intro=0',{waitUntil:'commit'});
-   const h1=p.locator('#root article.local-document:not([data-rmd-startup]) h1').first();
+   const h1=p.locator('#root article.local-document:not([data-rhm-startup]) h1').first();
    await expect(h1).toHaveText('Plain ownership probe',{timeout:20000});await p.waitForLoadState('networkidle');
    const publicPath=new URL(owners.base||'/',p.url()).pathname;
    for(const url of js){
      const file=url.startsWith(publicPath)?url.slice(publicPath.length):url.replace(/^\/+/, '');
      const sources=owners.chunks[file]?.compiled||[];
-     const heavy=sources.filter(n=>/^(?:rmd-(?:math|html|highlight)-|standard-views-|default-preset-)/.test(n));
+     const heavy=sources.filter(n=>/^(?:rhm-(?:math|html|highlight)-|standard-views-|default-preset-)/.test(n));
      assert.deepEqual(heavy,[],'unexpected renderer in actual plain-reader request: '+file);
    }
    assert([...js].some(n=>/local-compile-worker-v3-/.test(n)),'plain probe must compile in the real V3 Worker');
@@ -37,7 +37,7 @@ try{
    // Hold the *actual* optional math response and keep the cheap editor alive.
    // A real later edit must win, even after the older prepared Promise resolves.
    const mathFiles=new Set(Object.entries(owners.chunks).filter(([,owner])=>
-     owner.compiled.some(x=>x.startsWith('rmd-math-'))).map(([name])=>new URL(name,new URL(owners.base||'/',p.url())).pathname));
+     owner.compiled.some(x=>x.startsWith('rhm-math-'))).map(([name])=>new URL(name,new URL(owners.base||'/',p.url())).pathname));
    assert(mathFiles.size>0);
    let releaseMath,releaseRich,blocked=false;
    const mathHold=new Promise(done=>releaseMath=done),richHold=new Promise(done=>releaseRich=done);
@@ -45,7 +45,7 @@ try{
      await p.route(/\/(?:workbench-editor|ReactiveMarkdownCodeEditor)-[^/]+\.js$/,async r=>{await richHold;await r.continue().catch(()=>{});});
      await p.route(u=>mathFiles.has(u.pathname),async r=>{blocked=true;await mathHold;await r.continue().catch(()=>{});});
      await p.locator('[data-editor-view-option="split"]:visible').click();
-     const source=p.locator('textarea[data-rmd-native-editor]');
+     const source=p.locator('textarea[data-rhm-native-editor]');
      await expect(source).toBeEditable();
      await p.evaluate(()=>{
        window.__olderTitlePublished=false;
@@ -75,7 +75,7 @@ try{
   try {p.on('pageerror',e=>errors.push(e.message));p.on('worker',w=>workers.push(new URL(w.url()).pathname));
    if(mode==='no-worker')await p.addInitScript(()=>{Object.defineProperty(window,'Worker',{value:undefined,configurable:true});});
    await p.goto('http://127.0.0.1:'+port+'/?example=inputs&intro=0'+(mode==='v2'?'&compiler=v2':''),{waitUntil:'commit'});
-   const live=p.locator('#root article.local-document:not([data-rmd-startup])').first();
+   const live=p.locator('#root article.local-document:not([data-rhm-startup])').first();
    await expect(live.locator('h1')).toHaveText('Intake form',{timeout:20000});
    const slider=live.getByRole('slider',{name:'Bench minutes needed',exact:true}).first();
    await expect(live.locator('p').filter({hasText:/about\s+30\s+minutes per item/}).first()).toBeVisible();

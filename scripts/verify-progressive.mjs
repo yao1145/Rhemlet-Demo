@@ -33,7 +33,7 @@ async function run(test, width = 1440) {
   page.on('pageerror', error => errors.push(error.message));
   if (test === 'corrupt') await context.route('**/*.rmdc', route => route.fulfill({ body: 'damaged' }));
   await page.addInitScript(({ draft, test }) => {
-    if (draft) localStorage.setItem('reactive-md:local:source:en:welcome', draft);
+    if (draft) localStorage.setItem('rhemlet:local:source:en:welcome', draft);
     const record = window.probe = {};
     const Native = window.Worker;
     window.Worker = class extends Native {
@@ -55,7 +55,7 @@ async function run(test, width = 1440) {
       if (!article || !article.textContent.includes('Budget')) return;
       if (!record.first) {
         record.first = performance.now() - record.start;
-        record.pending = article.hasAttribute('data-rmd-progressive');
+        record.pending = article.hasAttribute('data-rhm-progressive');
         record.h1 = article.querySelector('h1')?.textContent;
         record.late = article.textContent.includes('Late control');
         record.initialCount = article.children.length;
@@ -63,24 +63,24 @@ async function run(test, width = 1440) {
         record.control = control;
         record.interactive = !!control;
         requestAnimationFrame(() => { record.frame = performance.now() - record.start; });
-        if (test === 'jump') article.querySelector('[data-rmd-deferred="608"]')?.scrollIntoView({block:'center'});
+        if (test === 'jump') article.querySelector('[data-rhm-deferred="608"]')?.scrollIntoView({block:'center'});
         if (test === 'anchor') article.querySelector('a[href^="#"]')?.click();
         if (test === 'print' || test === 'outline' || test === 'anchor') {
           if (test === 'print') window.dispatchEvent(new Event('beforeprint'));
           else if (test === 'outline') article.dispatchEvent(new Event('rmd:reveal'));
-          record.flushed = article.textContent.includes('Topic 179') && !article.querySelector('[data-rmd-deferred]');
+          record.flushed = article.textContent.includes('Topic 179') && !article.querySelector('[data-rhm-deferred]');
         }
       }
-      if (test === 'jump' && article.hasAttribute('data-rmd-progressive') && article.textContent.includes('Topic 152')) {
+      if (test === 'jump' && article.hasAttribute('data-rhm-progressive') && article.textContent.includes('Topic 152')) {
         record.prioritized = true;
       }
-      if (!article.hasAttribute('data-rmd-progressive')) {
+      if (!article.hasAttribute('data-rhm-progressive')) {
         record.end = performance.now() - record.start;
         record.kept = record.control === article.querySelector('[role=slider],input[type=range]');
         delete record.control;
         observer.disconnect();
       }
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-rmd-progressive'] });
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-rhm-progressive'] });
   }, { draft: ['valid','corrupt'].includes(test) ? null : long, test });
   await page.goto(url);
   const article = page.locator('.preview-stage > .local-document');
@@ -109,7 +109,7 @@ async function run(test, width = 1440) {
     if (test === 'print' || test === 'outline' || test === 'anchor') expect(record.flushed).toBe(true);
     await expect(article).toContainText('Topic 179');
     await expect(page.getByRole('slider', { name: 'Last', exact: true })).toHaveCount(1);
-    await expect(article.locator('[data-rmd-deferred]')).toHaveCount(0);
+    await expect(article.locator('[data-rhm-deferred]')).toHaveCount(0);
     expect(await article.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThan(3);
   }
   if (test === 'export') {
@@ -129,7 +129,7 @@ async function run(test, width = 1440) {
       await offline.goto(pathToFileURL(file).href);
       const document = offline.locator('.local-document');
       await expect(document).toContainText('Topic 179');
-      await expect(document.locator('[data-rmd-deferred]')).toHaveCount(0);
+      await expect(document.locator('[data-rhm-deferred]')).toHaveCount(0);
       if (javaScriptEnabled) {
         const slider = offline.getByRole('slider', {name: 'Last', exact: true});
         await expect(slider).toBeVisible();

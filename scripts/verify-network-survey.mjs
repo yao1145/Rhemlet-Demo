@@ -13,7 +13,7 @@ try {
   const page = await browser.newPage();
   const requests = [];
   const closed = new Set();
-  const path = '/__reactive-md/survey/results';
+  const path = '/__rhemlet/survey/results';
   page.on('request', request => {
     if (new URL(request.url()).pathname === path) requests.push(request);
   });
@@ -24,7 +24,7 @@ try {
   }
 
   const replies = [];
-  await page.route('**/__reactive-md/survey/answers', async route => {
+  await page.route('**/__rhemlet/survey/answers', async route => {
     const response = await route.fetch();
     replies.push({ key: route.request().headers()['idempotency-key'], body: await response.json() });
     if (replies.length === 1) await route.abort('failed');
@@ -33,7 +33,7 @@ try {
   await page.goto(url.href);
   const tallies = page.locator('[data-survey-tally]:visible output');
   const send = page.getByRole('button', { name: 'Send response' });
-  const status = page.locator('[data-rmd-component="submit-button"]').getByRole('status');
+  const status = page.locator('[data-rhm-component="submit-button"]').getByRole('status');
   await expect(tallies).toHaveCount(2);
   await expect(tallies.first()).toHaveText(/^Yes \d+ · No \d+$/);
   const before = await tallies.first().textContent();

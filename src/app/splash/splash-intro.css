@@ -171,13 +171,13 @@
   transition: opacity 140ms var(--ease-standard);
 }
 .intro-page .local-document { width: calc(100% / var(--intro-scale)); margin-inline: 0; transform: scale(var(--intro-scale)); transform-origin: top left; }
-.intro-page .local-document :is([data-rmd-component="slider"], [data-rmd-component="toggle"]) {
+.intro-page .local-document :is([data-rhm-component="slider"], [data-rhm-component="toggle"]) {
   border-radius: var(--radius-control);
   box-shadow: 0 0 0 2px transparent, 0 0 10px transparent;
   transition: box-shadow 120ms var(--ease-standard);
 }
-.intro-page[data-drive="pages"] .local-document [data-rmd-component="slider"],
-.intro-page[data-drive="zh"] .local-document [data-rmd-component="toggle"] {
+.intro-page[data-drive="pages"] .local-document [data-rhm-component="slider"],
+.intro-page[data-drive="zh"] .local-document [data-rhm-component="toggle"] {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 60%, transparent), 0 0 10px color-mix(in srgb, var(--blue) 15%, transparent);
 }
 .intro-page[data-complete] .local-progress-value::after {

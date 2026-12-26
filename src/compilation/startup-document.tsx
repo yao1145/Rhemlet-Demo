@@ -10,8 +10,8 @@ export interface StartupDocument {
 
 /** Read the build-rendered example handoff; App still resolves authoritative state. */
 export function readStartupDocument(): StartupDocument | null {
-  const shell = document.querySelector<HTMLElement>('#rmd-first-document[data-active]');
-  const article = shell?.querySelector<HTMLElement>('article[data-rmd-startup]');
+  const shell = document.querySelector<HTMLElement>('#rhm-first-document[data-active]');
+  const article = shell?.querySelector<HTMLElement>('article[data-rhm-startup]');
   const encoded = shell?.querySelector('script[data-source]');
   if (!shell || !article || !shell.dataset.example || !shell.dataset.active) return null;
   try {

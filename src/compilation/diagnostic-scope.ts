@@ -1,5 +1,5 @@
-import type { Diagnostic, LocalDocument } from 'reactive-md';
-import type { LocalObserver, LocalTraceEvent } from 'reactive-md/observability';
+import type { Diagnostic, LocalDocument } from '@rhemlet/engine';
+import type { LocalObserver, LocalTraceEvent } from '@rhemlet/engine/observability';
 import { dedupeDiagnostics } from './diagnostics';
 
 export type DiagnosticOrigin = 'compile' | 'export';

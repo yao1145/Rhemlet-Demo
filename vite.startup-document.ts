@@ -9,7 +9,7 @@ export function firstDocumentTemplates(records: Partial<Record<Language, FirstDo
     const record = records[lang];
     if (!record) return '';
     const source = JSON.stringify(record.source).replace(/</g, '\\u003c');
-    return '<template id="rmd-first-' + lang + '">' + record.markup
+    return '<template id="rhm-first-' + lang + '">' + record.markup
       + '<script type="application/json" data-source>' + source + '</script></template>';
   }).join('');
 }
@@ -30,7 +30,7 @@ export async function staticOpening(html: string, title: string): Promise<Static
     if (!('tagName' in node)) return;
     if (top ? !['h1','h2','h3','p'].includes(node.tagName) : !inline.has(node.tagName)) return;
     // Live headings get their own document-global namespace during takeover.
-    if (node.attrs.some(a => !(node.tagName.startsWith('h') && a.name === 'id' && a.value.startsWith('__RMD_NS__')))) return;
+    if (node.attrs.some(a => !(node.tagName.startsWith('h') && a.name === 'id' && a.value.startsWith('__RHM_NS__')))) return;
     const children: PrefixRun[] = [];
     for (const child of node.childNodes) {
       const result = read(child, false);

@@ -7,8 +7,8 @@ import {
   type LocalCompileOptions,
   type LocalCompileResult,
   type LocalSourcePhase,
-} from 'reactive-md';
-import { createDiagnosticReport, emitLocalDiagnostic, type LocalTraceEvent } from 'reactive-md/observability';
+} from '@rhemlet/engine';
+import { createDiagnosticReport, emitLocalDiagnostic, type LocalTraceEvent } from '@rhemlet/engine/observability';
 import { INTRO_DOCUMENT } from '../src/app/splash/intro-document';
 import {
   INTRO_DURATIONS,
@@ -298,7 +298,7 @@ describe('character-paced fake stream', () => {
 
   it('only marks version errors as failed in a streaming snapshot', () => {
     const { controller } = setup();
-    const source = '<!-- reactive-md: local-draft-99 -->';
+    const source = '<!-- rhemlet: local-draft-99 -->';
     controller.editSource(source);
     const budget = { ...warning('local.budget'), severity: 'error' as const };
     const version = { ...warning('local.version.unsupported'), severity: 'error' as const };
@@ -412,7 +412,7 @@ describe('intro splash document, timeline and tokens', () => {
     it('ends every block on a block boundary', () => {
       expect(blockEnds).toHaveLength(4);
       expect(blockEnds.at(-1)).toBe(source.length);
-      expect(source.slice(0, blockEnds[0])).toBe('# Reactive MD');
+      expect(source.slice(0, blockEnds[0])).toBe('# Rhemlet');
       expect(blockLines[0]).toEqual({ from: 0, to: 0 });
       // Blocks are separated by one blank line.
       expect(blockLines[1].from).toBe(2);
@@ -514,7 +514,7 @@ describe('intro splash document, timeline and tokens', () => {
     });
 
     it('colours interpolations and headings', () => {
-      const heading = tokenizeIntroLine('# Reactive MD')[0];
+      const heading = tokenizeIntroLine('# Rhemlet')[0];
       expect([heading.kind, heading.text]).toEqual(['marker', '# ']);
       const tokens = tokenizeIntroLine('**{{ readers }}**');
       expect(tokens.map(token => [token.kind, token.text])).toEqual([

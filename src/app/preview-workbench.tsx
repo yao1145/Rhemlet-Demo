@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import type { EditorViewMode, EditorSelection } from 'reactive-md-editor';
+import type { EditorViewMode, EditorSelection } from '@rhemlet/editor';
 import { FileIcon, PencilIcon, SplitViewIcon, PreviewViewIcon } from '../ui/icons';
 import { useCopy, useLanguage } from '../ui/i18n';
 
@@ -67,12 +67,12 @@ export function PreviewWorkbenchFrame({ sourceReady, source, theme, preview, loa
     while (pairs.test(source)) length--;
     return length;
   }, [source]);
-  return <div className="reactive-md-editor rmd-cm6" data-mobile-bar="" data-editor-theme={theme}
+  return <div className="rhemlet-editor rhm-cm6" data-mobile-bar="" data-editor-theme={theme}
     lang={language === 'zh' ? 'zh-CN' : 'en'} role="group" aria-label={copy.editor.region}>
     <div className="editor-frame" data-editor-view={mode} style={{ height: WORKBENCH_HEIGHT }} aria-busy={loading && mode === 'preview' || undefined}>
       <div className="editor-workspace" data-view={mode}>
         {mode === 'preview' ? <div id="source-editor-source" hidden /> :
-          <textarea ref={nativeRef} id="source-editor-source" data-rmd-native-editor="" data-rmd-native-key={documentKey} aria-label={copy.editor.sourceLabel}
+          <textarea ref={nativeRef} id="source-editor-source" data-rhm-native-editor="" data-rhm-native-key={documentKey} aria-label={copy.editor.sourceLabel}
             disabled={!sourceReady} autoFocus={focusOnOpen} spellCheck={false} value={source}
             onCompositionStart={() => onComposing(true)} onCompositionEnd={e => {
               onSourceChange(e.currentTarget.value);

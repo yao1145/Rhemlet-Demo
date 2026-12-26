@@ -1,6 +1,6 @@
 export const SURVEY_EXAMPLE_ID = 'network-questionnaire';
-export const SURVEY_ANSWERS_PATH = '/__reactive-md/survey/answers';
-export const SURVEY_RESULTS_PATH = '/__reactive-md/survey/results';
+export const SURVEY_ANSWERS_PATH = '/__rhemlet/survey/answers';
+export const SURVEY_RESULTS_PATH = '/__rhemlet/survey/results';
 export const SURVEY_PARTICIPANT_HEADER = 'X-Survey-Participant';
 
 export interface SurveyAnswer { readonly choice: 'yes' | 'no'; readonly comment: string; }

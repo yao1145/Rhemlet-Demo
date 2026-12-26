@@ -1,5 +1,5 @@
-import type { Diagnostic, SourceRange } from 'reactive-md';
-import { formatLocalDiagnostic } from 'reactive-md/observability';
+import type { Diagnostic, SourceRange } from '@rhemlet/engine';
+import { formatLocalDiagnostic } from '@rhemlet/engine/observability';
 import { useCopy, useLanguage } from '../ui/i18n';
 
 export function DiagnosticList({ diagnostics, focusDiagnostic, emptyText }: {

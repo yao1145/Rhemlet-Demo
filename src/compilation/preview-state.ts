@@ -3,8 +3,8 @@ import {
   createLocalRuntime,
   planLocalStateRetention,
   updateLocalRuntime,
-} from 'reactive-md/react/prepared';
-import type { LocalDocument, LocalRuntimeOptions, LocalValue } from 'reactive-md';
+} from '@rhemlet/engine/react/prepared';
+import type { LocalDocument, LocalRuntimeOptions, LocalValue } from '@rhemlet/engine';
 
 /** Single Playground trial session; never writes to browser storage. */
 export class PreviewStateSession {

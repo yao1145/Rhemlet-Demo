@@ -66,7 +66,7 @@ try {
       await dialog.getByRole('radio', { name: 'PDF', exact: true }).check();
       const pdfButton = dialog.getByRole('button', { name: /^(Download PDF|Print or save PDF)$/ });
       const pdfAction = (await pdfButton.textContent())?.trim();
-      // The dev server renders the PDF through /__reactive-md/pdf, while the
+      // The dev server renders the PDF through /__rhemlet/pdf, while the
       // production build prints the static HTML and saves it through the
       // browser. Exercise whichever path this target actually offers.
       const devPdf = pdfAction === 'Download PDF';
@@ -77,19 +77,19 @@ try {
         const pdfGate = new Promise(resolve => { releasePdf = resolve; });
         let markPdfRequested;
         const pdfRequested = new Promise(resolve => { markPdfRequested = resolve; });
-        await page.route('**/__reactive-md/pdf', async route => {
+        await page.route('**/__rhemlet/pdf', async route => {
           markPdfRequested();
           await pdfGate;
           await route.fulfill({ status: 500, body: 'PDF test failure' }).catch(() => {});
         });
-        const cancelledResponse = page.waitForResponse('**/__reactive-md/pdf');
+        const cancelledResponse = page.waitForResponse('**/__rhemlet/pdf');
         await pdfButton.click();
         await pdfRequested;
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
         await expect(dialog).toBeHidden();
         releasePdf();
         await cancelledResponse;
-        await page.unroute('**/__reactive-md/pdf');
+        await page.unroute('**/__rhemlet/pdf');
 
         // A late result from the cancelled attempt must not write back into
         // the reopened dialog either.
@@ -97,11 +97,11 @@ try {
         await expect(dialog).toBeVisible();
         await expect(dialog.locator('[role=alert]')).toHaveCount(0);
         await dialog.getByRole('radio', { name: 'PDF', exact: true }).check();
-        await page.route('**/__reactive-md/pdf', route => route.fulfill({ status: 500, body: 'PDF test failure' }));
+        await page.route('**/__rhemlet/pdf', route => route.fulfill({ status: 500, body: 'PDF test failure' }));
         await pdfButton.click();
         await expect(dialog.locator('[role=alert]')).toContainText('PDF test failure');
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-        await page.unroute('**/__reactive-md/pdf');
+        await page.unroute('**/__rhemlet/pdf');
       } else {
         // Headless printing is a no-op, so a successful print attempt closes the
         // dialog; the export-end status records that the print interaction ended.
@@ -128,7 +128,7 @@ try {
       await traceCard.getByRole('button', { name: 'Copy diagnostic report', exact: true }).click();
       await expect(traceCard.getByRole('status')).toHaveText('Copied');
       const report = await page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()));
-      expect(report.schema).toBe('reactive-md-diagnostic/v1');
+      expect(report.schema).toBe('rhemlet-diagnostic/v1');
       expect(report.environment.runtime).toBe('browser');
       expect(report.package.editor).toBeTruthy();
       expect(report.package.react).toBeTruthy();

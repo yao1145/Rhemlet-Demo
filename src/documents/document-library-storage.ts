@@ -1,7 +1,7 @@
 import { parseLibraryText, serializeLibrary, type LibraryLoadResult, type LibraryState } from './document-library-codec';
 import { applyLibraryChange, type LibraryChange } from './document-library-merge';
 
-export const LIBRARY_STORAGE_KEY = 'reactive-md:documents:v1';
+export const LIBRARY_STORAGE_KEY = 'rhemlet:documents:v1';
 const JOURNAL_PREFIX = `${LIBRARY_STORAGE_KEY}:write:`;
 
 export interface LibraryStorage {
@@ -114,7 +114,7 @@ let checkpointDatabase: Promise<IDBDatabase> | undefined;
 
 async function scheduleIndexedDbCompaction(compactLibrary: () => void): Promise<void> {
   checkpointDatabase ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('reactive-md-document-library', 1);
+    const request = indexedDB.open('rhemlet-document-library', 1);
     request.onupgradeneeded = () => { request.result.createObjectStore('checkpoint'); };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

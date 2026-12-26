@@ -8,7 +8,7 @@ const baseURL = process.env.DEMO_URL ?? server.resolvedUrls.local[0];
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge';
 let hasHighlights = false;
 try {
-  import.meta.resolve('reactive-md/react/code-highlights');
+  import.meta.resolve('@rhemlet/engine/react/code-highlights');
   hasHighlights = true;
 } catch (error) {
   if (error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error;
@@ -20,7 +20,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     let denied = 0;
     if (blockGrammars) {
-      await context.route('**/assets/reactive-md-code-highlights-*.js', route => {
+      await context.route('**/assets/rhemlet-code-highlights-*.js', route => {
         denied++;
         return route.abort('failed');
       });
@@ -48,7 +48,7 @@ async function verifyImport(page, blockGrammars) {
         observed.add(this);
         // The Demo consumes hint packets before the ordinary compiler listener.
         this.addEventListener('message', event => {
-          if (event.data?.kind === 'rmd-demo:code-hints') window.hintParts.push(event.data.part);
+          if (event.data?.kind === 'rhm-demo:code-hints') window.hintParts.push(event.data.part);
         }, { capture: true });
       }
       if (message?.source?.startsWith?.('# First file')) {
@@ -60,7 +60,7 @@ async function verifyImport(page, blockGrammars) {
   await page.goto(new URL('/?intro=0', baseURL).href);
   await page.locator('.preview-stage .local-document h1').first().waitFor();
   await page.getByRole('tab', { name: /^(Developer tools|开发者工具)$/ }).click();
-  const input = page.locator('input[type=file][accept*=".reactive.md"]');
+  const input = page.locator('input[type=file][accept*=".rmd"]');
   await input.waitFor({ state: 'attached' });
   page.on('request', request => {
     if (/\/workbench-editor-[^/]+\.js/.test(request.url())) redundant.push(request.url());
@@ -69,7 +69,7 @@ async function verifyImport(page, blockGrammars) {
   for (const heading of ['First file', 'Second file']) {
     const code = '~~~py\nprint("<tag>' + heading + '")\n~~~';
     const text = '# ' + heading + '\n\n' + Array.from({ length: 215 }, () => code).join('\n\n');
-    await input.setInputFiles({ name: 'sample.reactive.md', mimeType: 'text/plain', buffer: Buffer.from(text) });
+    await input.setInputFiles({ name: 'sample.rmd', mimeType: 'text/plain', buffer: Buffer.from(text) });
     await expect(article.locator('h1')).toHaveText(heading);
     await expect(article.locator('.md-code-block')).toHaveCount(215);
     await expect(article.locator('.md-code-block').last().locator('code')).toContainText('print("<tag>' + heading + '")');

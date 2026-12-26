@@ -45,7 +45,7 @@ Billing is **{{ annual ? 'annual' : 'monthly' }}**. Switching the app theme also
 
 <tabs label="Console views">
 <tab label="Overview">
-Every control on this page is a normal Reactive MD component. The theme declaration changes presentation only; the document keeps the same bindings and calculations.
+Every control on this page is a normal Rhemlet component. The theme declaration changes presentation only; the document keeps the same bindings and calculations.
 </tab>
 <tab label="Controls">
 <accordion>

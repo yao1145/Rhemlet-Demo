@@ -89,7 +89,7 @@ for (const plan of plans) {
   const { browser, channel, viewport, machine, harness, build, warm } = report;
   assert.equal(report.rounds, rounds);
   assert.equal(build.diagnostic, false);
-  assert.ok(build.lock && build.packages['reactive-md']?.integrity && build.packages['reactive-md-editor']?.integrity);
+  assert.ok(build.lock && build.packages['@rhemlet/engine']?.integrity && build.packages['@rhemlet/editor']?.integrity);
   builds[variant] ??= build;
   assert.deepStrictEqual(builds[variant], build, 'Build changed during the comparison');
   const shared = { browser, channel, viewport, machine, harness, warm };

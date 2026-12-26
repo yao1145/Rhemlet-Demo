@@ -1,9 +1,9 @@
-@layer rmd.reset, rmd.defaults, rmd.components, rmd.themes, rmd.overrides;
+@layer rhm.reset, rhm.defaults, rhm.components, rhm.themes, rhm.overrides;
 
-@layer rmd.themes {
+@layer rhm.themes {
 /* SCI-FI / SF-01 — design tokens (L1 primitives, L2 semantics, L3 components). */
 
-[data-rmd-theme="sci-fi"] {
+[data-rhm-theme="sci-fi"] {
   color-scheme: light;
 
   /* L1 primitives */
@@ -124,17 +124,17 @@
   --chart-8: #8a63c9;
   --chart-grid: #d3dde6;
   --chart-axis: #5a6f80;
-  --rmd-chart-bar-radius: 0px;
-  --rmd-chart-line-width: 1.6;
-  --rmd-chart-line-highlight-width: 2.4;
-  --rmd-chart-point-stroke-width: 1.5;
-  --rmd-chart-area-opacity: 0.1;
-  --rmd-chart-dim-opacity: 0.45;
-  --rmd-chart-mark-stroke: var(--surface);
-  --rmd-chart-grid: var(--chart-grid);
-  --rmd-chart-axis: var(--chart-axis);
-  --rmd-chart-axis-title: var(--ink-soft);
-  --rmd-chart-guide: var(--accent);
+  --rhm-chart-bar-radius: 0px;
+  --rhm-chart-line-width: 1.6;
+  --rhm-chart-line-highlight-width: 2.4;
+  --rhm-chart-point-stroke-width: 1.5;
+  --rhm-chart-area-opacity: 0.1;
+  --rhm-chart-dim-opacity: 0.45;
+  --rhm-chart-mark-stroke: var(--surface);
+  --rhm-chart-grid: var(--chart-grid);
+  --rhm-chart-axis: var(--chart-axis);
+  --rhm-chart-axis-title: var(--ink-soft);
+  --rhm-chart-guide: var(--accent);
 
   --coordinate-surface: #e8f0f5;
   --coordinate-grid: #ccd9e4;
@@ -249,51 +249,51 @@
   --sf-chart-frame: var(--surface);
   --sf-chart-head: var(--surface-subtle);
 
-  --rmd-slider-thumb-width: 14px;
-  --rmd-slider-thumb-height: 14px;
-  --rmd-slider-thumb-radius: 0px;
-  --rmd-slider-track-height: 4px;
-  --rmd-slider-track-radius: 0px;
-  --rmd-slider-thumb-border-width: 2px;
-  --rmd-slider-thumb-background: var(--accent);
-  --rmd-slider-thumb-border-color: var(--surface);
-  --rmd-slider-thumb-shadow: 0 0 0 1px var(--accent);
-  --rmd-slider-track-background: var(--control-track);
-  --rmd-slider-fill-background: var(--accent);
-  --rmd-native-range-thumb-width: var(--rmd-slider-thumb-width);
-  --rmd-native-range-thumb-height: var(--rmd-slider-thumb-height);
-  --rmd-native-range-thumb-radius: var(--rmd-slider-thumb-radius);
-  --rmd-native-range-thumb-border-width: var(--rmd-slider-thumb-border-width);
-  --rmd-native-range-thumb-background: var(--rmd-slider-thumb-background);
-  --rmd-native-range-thumb-border-color: var(--rmd-slider-thumb-border-color);
-  --rmd-native-range-thumb-shadow: var(--rmd-slider-thumb-shadow);
-  --rmd-native-range-track-height: var(--rmd-slider-track-height);
-  --rmd-native-range-track-radius: var(--rmd-slider-track-radius);
-  --rmd-native-range-track-background: var(--rmd-slider-track-background);
-  --rmd-native-range-fill-background: var(--rmd-slider-fill-background);
+  --rhm-slider-thumb-width: 14px;
+  --rhm-slider-thumb-height: 14px;
+  --rhm-slider-thumb-radius: 0px;
+  --rhm-slider-track-height: 4px;
+  --rhm-slider-track-radius: 0px;
+  --rhm-slider-thumb-border-width: 2px;
+  --rhm-slider-thumb-background: var(--accent);
+  --rhm-slider-thumb-border-color: var(--surface);
+  --rhm-slider-thumb-shadow: 0 0 0 1px var(--accent);
+  --rhm-slider-track-background: var(--control-track);
+  --rhm-slider-fill-background: var(--accent);
+  --rhm-native-range-thumb-width: var(--rhm-slider-thumb-width);
+  --rhm-native-range-thumb-height: var(--rhm-slider-thumb-height);
+  --rhm-native-range-thumb-radius: var(--rhm-slider-thumb-radius);
+  --rhm-native-range-thumb-border-width: var(--rhm-slider-thumb-border-width);
+  --rhm-native-range-thumb-background: var(--rhm-slider-thumb-background);
+  --rhm-native-range-thumb-border-color: var(--rhm-slider-thumb-border-color);
+  --rhm-native-range-thumb-shadow: var(--rhm-slider-thumb-shadow);
+  --rhm-native-range-track-height: var(--rhm-slider-track-height);
+  --rhm-native-range-track-radius: var(--rhm-slider-track-radius);
+  --rhm-native-range-track-background: var(--rhm-slider-track-background);
+  --rhm-native-range-fill-background: var(--rhm-slider-fill-background);
 
-  --rmd-calendar-day-radius: 0px;
-  --rmd-calendar-nav-radius: 0px;
-  --rmd-date-picker-radius: 0px;
-  --rmd-date-picker-popover-radius: 0px;
-  --rmd-date-picker-action-radius: 0px;
-  --rmd-select-radius: 0px;
-  --rmd-select-menu-radius: 0px;
-  --rmd-select-item-radius: 0px;
-  --rmd-select-menu-radius-offset: 0px;
-  --rmd-select-item-radius-offset: 0px;
-  --rmd-slider-bubble-radius: 0px;
-  --rmd-slider-tick-radius: 0px;
-  --rmd-uiarc-checkbox-size: 16px;
-  --rmd-uiarc-checkbox-radius: 0px;
-  --rmd-switch-shadow: 0 0 0 1px var(--line);
-  --rmd-switch-press-shadow: 0 0 0 1px var(--line-strong);
+  --rhm-calendar-day-radius: 0px;
+  --rhm-calendar-nav-radius: 0px;
+  --rhm-date-picker-radius: 0px;
+  --rhm-date-picker-popover-radius: 0px;
+  --rhm-date-picker-action-radius: 0px;
+  --rhm-select-radius: 0px;
+  --rhm-select-menu-radius: 0px;
+  --rhm-select-item-radius: 0px;
+  --rhm-select-menu-radius-offset: 0px;
+  --rhm-select-item-radius-offset: 0px;
+  --rhm-slider-bubble-radius: 0px;
+  --rhm-slider-tick-radius: 0px;
+  --rhm-uiarc-checkbox-size: 16px;
+  --rhm-uiarc-checkbox-radius: 0px;
+  --rhm-switch-shadow: 0 0 0 1px var(--line);
+  --rhm-switch-press-shadow: 0 0 0 1px var(--line-strong);
   --sf-glow: 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
   --sf-hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 1px, transparent 1px 6px);
 }
 
 /* L2/L3 semantics: dark (inherits unchanged var() aliases from light block) */
-[data-rmd-theme="sci-fi"][data-color-scheme="dark"] {
+[data-rhm-theme="sci-fi"][data-color-scheme="dark"] {
   color-scheme: dark;
   --paper: #0c121a;
   --surface: #141f2b;

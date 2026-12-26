@@ -61,12 +61,12 @@ try {
     'The Playground did not render the Bitcoin questionnaire document.',
   ).toBeVisible({ timeout: 60_000 });
 
-  const card = page.locator('.rmd-bitcoin').first();
+  const card = page.locator('.rhm-bitcoin').first();
   await expect(
     card,
-    'No .rmd-bitcoin card appeared; check that the Bitcoin questionnaire uses the plugin and discovery is current.',
+    'No .rhm-bitcoin card appeared; check that the Bitcoin questionnaire uses the plugin and discovery is current.',
   ).toBeVisible({ timeout: 60_000 });
-  await expect(card).toHaveAttribute('data-rmd-component', 'bitcoin');
+  await expect(card).toHaveAttribute('data-rhm-component', 'bitcoin');
   await card.scrollIntoViewIfNeeded();
 
   await expect.poll(() => sockets, {
@@ -80,16 +80,16 @@ try {
   ).toHaveAttribute('data-status', 'open', { timeout: 30_000 });
   console.log('PASS the mocked Binance socket drives the card to data-status="open"');
 
-  await expect(card.locator('[data-rmd-part="status"]')).toHaveText('Live', { timeout: 15_000 });
+  await expect(card.locator('[data-rhm-part="status"]')).toHaveText('Live', { timeout: 15_000 });
   console.log('PASS the card reports the Live status');
 
-  await expect(card.locator('[data-rmd-part="price"]')).toContainText('97,000.12', { timeout: 15_000 });
+  await expect(card.locator('[data-rhm-part="price"]')).toContainText('97,000.12', { timeout: 15_000 });
   console.log('PASS the mocked price is formatted for en-US');
 
-  await expect(card.locator('[data-rmd-part="change"]')).toContainText('+2.34%', { timeout: 15_000 });
+  await expect(card.locator('[data-rhm-part="change"]')).toContainText('+2.34%', { timeout: 15_000 });
   console.log('PASS the 24h change is displayed');
 
-  const stats = card.locator('[data-rmd-part="stats"] dd');
+  const stats = card.locator('[data-rhm-part="stats"] dd');
   await expect(stats.nth(0)).toHaveText('98,250.50', { timeout: 15_000 });
   await expect(stats.nth(1)).toHaveText('94,100.25', { timeout: 15_000 });
   console.log('PASS the 24h high and low are displayed');

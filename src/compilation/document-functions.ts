@@ -1,9 +1,9 @@
-import type { LocalCompileOptions } from 'reactive-md';
+import type { LocalCompileOptions } from '@rhemlet/engine';
 import {
   LOCAL_DOCUMENT_EXPRESSIONS_PROTOCOL_V2,
   negotiateLocalDocumentExpressions,
   type LocalDocumentExpressionContractV2,
-} from 'reactive-md/sdk';
+} from '@rhemlet/engine/sdk';
 
 export const DISCOUNT_FUNCTIONS_EXAMPLE = 'discount-functions';
 let discount: LocalDocumentExpressionContractV2 | undefined;

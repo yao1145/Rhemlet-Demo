@@ -1,4 +1,4 @@
-import type { NetworkConfig } from 'reactive-md/runtime';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
 import { getBitcoinNetwork } from './bitcoin-network';
 import { getSurveyNetwork } from './survey-network';
 

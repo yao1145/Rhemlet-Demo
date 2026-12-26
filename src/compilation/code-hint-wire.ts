@@ -1,7 +1,7 @@
-import type { LocalCompileResponse } from 'reactive-md';
+import type { LocalCompileResponse } from '@rhemlet/engine';
 import type { LocalCompiledDocument } from './use-local-compilation';
 
-export const CODE_HINTS = 'rmd-demo:code-hints';
+export const CODE_HINTS = 'rhm-demo:code-hints';
 
 /** Share the highlight filter with the Worker without pulling in the renderer. */
 export function codeSnapshot(message: LocalCompileResponse): LocalCompiledDocument['nodes'] | undefined {

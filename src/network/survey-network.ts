@@ -1,5 +1,5 @@
-import type { NetworkConfig } from 'reactive-md/runtime';
-import { httpSubmit, sseStream } from 'reactive-md/runtime/browser';
+import type { NetworkConfig } from '@rhemlet/engine/runtime';
+import { httpSubmit, sseStream } from '@rhemlet/engine/runtime/browser';
 import { isSurveyAnswer, isSurveyCounts, SURVEY_ANSWERS_PATH, SURVEY_PARTICIPANT_HEADER, SURVEY_RESULTS_PATH } from './survey-contract';
 
 let network: NetworkConfig | undefined;

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import {
   LocalCompileScheduler, formatLocalDiagnostic,
   type Diagnostic, type LocalCompileOptions, type LocalCompileWorker,
-} from 'reactive-md';
-import { LocalReactiveDocument } from 'reactive-md/react';
+} from '@rhemlet/engine';
+import { LocalReactiveDocument } from '@rhemlet/engine/react';
 import { useCopy, useLanguage } from '../ui/i18n';
 import { dedupeDiagnostics } from '../compilation/diagnostics';
 import {

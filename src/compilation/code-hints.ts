@@ -1,9 +1,9 @@
 import { CODE_HINTS, codeSnapshot } from './code-hint-wire';
 import type { LocalCompiledDocument } from './use-local-compilation';
 
-type Receiver = typeof import('reactive-md/react/code-highlights').acceptLocalCodeHighlights;
+type Receiver = typeof import('@rhemlet/engine/react/code-highlights').acceptLocalCodeHighlights;
 type Hint = Parameters<Receiver>[1];
-const loadReceiver = () => import('reactive-md/react/code-highlights').then(m => m.acceptLocalCodeHighlights);
+const loadReceiver = () => import('@rhemlet/engine/react/code-highlights').then(m => m.acceptLocalCodeHighlights);
 
 /** Best-effort code highlight hints for the active Worker snapshot (lazy-loaded, max 8 queued). */
 export function listenForCodeHints(worker: Worker, load: () => Promise<Receiver> = loadReceiver): void {

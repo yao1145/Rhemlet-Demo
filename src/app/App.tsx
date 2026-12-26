@@ -16,17 +16,17 @@ import {
   lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import type { Diagnostic, LocalCompileEditHint, SourceRange } from 'reactive-md';
-import { localCompileOptionsKey } from 'reactive-md/worker-client';
-import type { LocalObserver } from 'reactive-md/observability';
-import { host as standardReaderHost } from 'virtual:reactive-md/prepared-host';
-import type { LocalReactHost, LocalSourceTarget } from 'reactive-md/react';
+import type { Diagnostic, LocalCompileEditHint, SourceRange } from '@rhemlet/engine';
+import { localCompileOptionsKey } from '@rhemlet/engine/worker-client';
+import type { LocalObserver } from '@rhemlet/engine/observability';
+import { host as standardReaderHost } from 'virtual:rhemlet/prepared-host';
+import type { LocalReactHost, LocalSourceTarget } from '@rhemlet/engine/react';
 import { getQuestionnaireNetwork } from '../network/questionnaire-network';
 import { SURVEY_EXAMPLE_ID } from '../network/survey-contract';
 import type {
   EditorComponentMode, EditorImageInsertRequest, EditorSelection,
   EditorTransaction, EditorViewMode, ReactiveMarkdownEditorHandle,
-} from 'reactive-md-editor';
+} from '@rhemlet/editor';
 import {
   DocumentLibrary, LIBRARY_MODE_STORAGE_KEY, activeDocuments, documentFileStem,
   scheduleBrowserLibraryCompaction, trashedRoots, uniqueDocumentName, type LibraryMode,
@@ -64,7 +64,7 @@ const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(
 const DeveloperTools = lazy(() => import('../developer/developer-tools').then(m => ({ default: m.DeveloperTools })));
 
 const EDITOR_PRELOAD_SELECTOR = '[data-editor-view-option="edit"],[data-editor-view-option="split"],[data-mobile-view-option="edit"]';
-const REPO_URL = 'https://github.com/yao1145/ReactiveMD';
+const REPO_URL = 'https://github.com/yao1145/Rhemlet';
 
 type WorkbenchEditorComponent = typeof import('./workbench-editor').WorkbenchEditor;
 type EditorAction = (editor: ReactiveMarkdownEditorHandle) => void;
@@ -127,7 +127,7 @@ export default function App() {
     if (seed && seed.source === null) seed.source = earlyExampleSource(seed.id, seed.language);
     return seed;
   });
-  useLayoutEffect(() => { document.getElementById('rmd-first-document')?.remove(); }, []);
+  useLayoutEffect(() => { document.getElementById('rhm-first-document')?.remove(); }, []);
 
   const [exampleDraft, setExampleDraft] = useState(() => ({
     source: initial.mode === 'example'
@@ -186,8 +186,8 @@ export default function App() {
     const Editor = native.current.pendingRichEditor;
     if (!Editor || native.current.composing) return;
     native.current.pendingRichEditor = null;
-    const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-key]');
-    native.current.beforePromotion = node?.isConnected ? { ...readNativeEditor(node), key: node.dataset.rmdNativeKey! } : null;
+    const node = document.querySelector<HTMLTextAreaElement>('textarea[data-rhm-native-key]');
+    native.current.beforePromotion = node?.isConnected ? { ...readNativeEditor(node), key: node.dataset.rhmNativeKey! } : null;
     try { flushSync(() => { setPlainComposing(false); setWorkbenchEditor(() => Editor); }); }
     finally { native.current.beforePromotion = null; }
   }, []);
@@ -246,7 +246,7 @@ export default function App() {
   const modeGeneration = useRef(0);
   const [minimalReader, setMinimalReader] = useState<{
     host: LocalReactHost;
-    View: typeof import('reactive-md/react/worker-render').LocalDocumentView;
+    View: typeof import('@rhemlet/engine/react/worker-render').LocalDocumentView;
   } | null>(null);
   const [editorToolbar, setEditorToolbar] = useState(true);
   const [editorAuthoring, setEditorAuthoring] = useState(true);
@@ -525,13 +525,13 @@ export default function App() {
   }, [flushSourceWrite, library, treeCopy.importedName, createLibraryDocument]);
 
   const exportSource = useCallback(() => {
-    if (activeSource !== null) download(`${exportBaseName}.reactive.md`, activeSource, 'text/markdown;charset=utf-8');
+    if (activeSource !== null) download(`${exportBaseName}.rmd`, activeSource, 'text/markdown;charset=utf-8');
   }, [exportBaseName, activeSource]);
 
   const changeComponentMode = useCallback((mode: EditorComponentMode) => {
     const generation = ++modeGeneration.current;
     if (mode !== 'minimal' || minimalReader) { setRuntimeDiagnostics([]); setComponentMode(mode); return; }
-    void Promise.all([import('virtual:reactive-md-minimal-host'), import('reactive-md/react/worker-render')])
+    void Promise.all([import('virtual:rhemlet-minimal-host'), import('@rhemlet/engine/react/worker-render')])
       .then(([minimal, rich]) => {
         if (generation !== modeGeneration.current) return;
         setMinimalReader({ host: minimal.host, View: rich.LocalDocumentView });
@@ -780,7 +780,7 @@ export default function App() {
         className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
         <header className="masthead">
           <div className="masthead-lead">
-            <h1>Reactive MD</h1>
+            <h1>Rhemlet</h1>
             {!editorToolbar && sidebarToggle(sidebarOpen)}
             <nav className="view-switch" aria-label={copy.masthead.viewSwitcher}>
               {views.map(([id, label]) => (
@@ -907,7 +907,7 @@ export default function App() {
                   {editorLoadFailed && editorView !== 'preview' && <div className="content-load-error" role="alert">
                     <span>{copy.editor.loadFailure}</span>{' '}
                     <button type="button" className="button" onClick={() => {
-                      document.querySelector<HTMLTextAreaElement>('textarea[data-rmd-native-editor]')?.focus();
+                      document.querySelector<HTMLTextAreaElement>('textarea[data-rhm-native-editor]')?.focus();
                       setEditorLoadFailed(false);
                     }}>{copy.editor.retry}</button>
                   </div>}
