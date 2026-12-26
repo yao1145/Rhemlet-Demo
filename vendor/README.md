@@ -6,8 +6,8 @@ The Demo currently pins content-addressed candidate archives for the engine and 
 
 These candidates use @rhemlet/engine 0.12.2 and @rhemlet/editor 0.5.2 (Rhemlet rebrand). Build and pack the engine first, update the editor’s dependency and lockfile, then install and pack the editor.
 
-- `rhemlet-engine-0.12.2-c6d718a3184e.tgz` · @rhemlet/engine@0.12.2: `c6d718a3184e215bdbf9ae37113e50a35478454f6af80307f744d8dda39c06c8`
-- `rhemlet-editor-0.5.2-c186596fff53.tgz` · @rhemlet/editor@0.5.2: `c186596fff53d67afca3cc9149448a6abb316195be2611e29e5aec5c5b232aba`
+- `rhemlet-engine-0.12.2-d74d2f8f8b3f.tgz` · @rhemlet/engine@0.12.2: `d74d2f8f8b3ff2dc158a126f5c91557e7eb089074b4b0ba2535f4fe2f2fcf64a`
+- `rhemlet-editor-0.5.2-a821751741c9.tgz` · @rhemlet/editor@0.5.2: `a821751741c9641ac73d6f711f047aeb405e870f965a93b670886797e3f72486`
 
 ## Private fixtures
 

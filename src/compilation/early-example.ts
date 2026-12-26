@@ -5,16 +5,22 @@ let loaded: { id: string; language: string; source: string } | undefined;
 export const earlyExampleSource = (id: string, language: string): string | null =>
   loaded?.id === id && loaded.language === language ? loaded.source : null;
 
+function readSetting(suffix: string): string | null {
+  const current = localStorage.getItem(`rhemlet:${suffix}`);
+  if (current !== null || localStorage.getItem('rhemlet:legacy-migration:v1') === '1') return current;
+  return localStorage.getItem(`reactive-md:${suffix}`);
+}
+
 export function prefetchExample(worker?: Worker): void {
   if (!import.meta.env.PROD) return;
   try {
     const requested = new URLSearchParams(location.search).get('example');
-    if (!requested && localStorage.getItem('rhemlet:documents:mode') === 'documents') return;
-    const id = requested || localStorage.getItem('rhemlet:selection') || 'welcome';
+    if (!requested && readSetting('documents:mode') === 'documents') return;
+    const id = requested || readSetting('selection') || 'welcome';
     if (!/^[a-z0-9-]+$/.test(id)) return;
-    const language = localStorage.getItem('rhemlet:language') === 'zh' ? 'zh' : 'en';
-    if (localStorage.getItem(`rhemlet:local:source:${language}:${id}`) !== null
-      || (language === 'en' && localStorage.getItem(`rhemlet:local:source:${id}`) !== null)) return;
+    const language = readSetting('language') === 'zh' ? 'zh' : 'en';
+    if (readSetting(`local:source:${language}:${id}`) !== null
+      || (language === 'en' && readSetting(`local:source:${id}`) !== null)) return;
     const seed = document.getElementById('rhm-first-document');
     if (id === 'welcome' && seed?.dataset.example === id && seed.dataset.active === language) {
       worker?.postMessage({ prefetchExample: `example:${id}:${language}` });

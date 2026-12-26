@@ -44,8 +44,8 @@
     "gpt-tokenizer": "^4.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@rhemlet/engine": "file:vendor/rhemlet-engine-0.12.2-c6d718a3184e.tgz",
-    "@rhemlet/editor": "file:vendor/rhemlet-editor-0.5.2-c186596fff53.tgz"
+    "@rhemlet/engine": "file:vendor/rhemlet-engine-0.12.2-d74d2f8f8b3f.tgz",
+    "@rhemlet/editor": "file:vendor/rhemlet-editor-0.5.2-a821751741c9.tgz"
   },
   "devDependencies": {
     "@codemirror/view": "6.43.15",

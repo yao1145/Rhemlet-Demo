@@ -1,7 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
+import { migrateLegacyStorage } from './documents/legacy-storage-migration';
+import { browserStorage } from './documents/workspace-storage';
 import '@rhemlet/engine/styles.css';
 import '@rhemlet/editor/styles.css';
 import './app/styles.css';
 import './app/author.css';
+migrateLegacyStorage(browserStorage());
 createRoot(document.getElementById('root')!).render(<App />);

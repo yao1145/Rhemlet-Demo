@@ -1,6 +1,7 @@
 import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
+import { migrateLegacyStorage } from './legacy-storage-migration';
 
 const SOURCE_PREFIX = 'rhemlet:local:source:';
 export const SELECTION_KEY = 'rhemlet:selection';
@@ -14,7 +15,12 @@ export function browserStorage(): Storage | undefined {
 }
 
 export function savedItem(key: string) {
-  try { return browserStorage()?.getItem(key); } catch { return undefined; }
+  try {
+    const storage = browserStorage();
+    if (!storage) return undefined;
+    migrateLegacyStorage(storage);
+    return storage.getItem(key);
+  } catch { return undefined; }
 }
 
 export const initialLanguage = (): Language => savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;

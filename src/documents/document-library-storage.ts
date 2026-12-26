@@ -1,8 +1,13 @@
 import { parseLibraryText, serializeLibrary, type LibraryLoadResult, type LibraryState } from './document-library-codec';
 import { applyLibraryChange, type LibraryChange } from './document-library-merge';
+import {
+  CURRENT_JOURNAL_PREFIX,
+  CURRENT_LIBRARY_STORAGE_KEY,
+  migrateLegacyLibraryStorage,
+} from './legacy-storage-migration';
 
-export const LIBRARY_STORAGE_KEY = 'rhemlet:documents:v1';
-const JOURNAL_PREFIX = `${LIBRARY_STORAGE_KEY}:write:`;
+export const LIBRARY_STORAGE_KEY = CURRENT_LIBRARY_STORAGE_KEY;
+const JOURNAL_PREFIX = CURRENT_JOURNAL_PREFIX;
 
 export interface LibraryStorage {
   getItem(key: string): string | null;
@@ -50,11 +55,15 @@ function readJournal(storage: LibraryStorage): Map<string, JournalEntry> {
 }
 
 function read(storage: LibraryStorage, now: number) {
+  // Probe the primary key first so blocked reads throw instead of looking empty.
+  storage.getItem(LIBRARY_STORAGE_KEY);
+  const { fallbackLibraryText } = migrateLegacyLibraryStorage(storage);
   // Verify the checkpoint stayed unchanged across enumeration.
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const text = storage.getItem(LIBRARY_STORAGE_KEY);
+    const rawText = storage.getItem(LIBRARY_STORAGE_KEY);
+    const text = rawText ?? fallbackLibraryText;
     const entries = readJournal(storage);
-    if (text !== storage.getItem(LIBRARY_STORAGE_KEY)) continue;
+    if (rawText !== storage.getItem(LIBRARY_STORAGE_KEY)) continue;
     const checkpoint = readCheckpoint(text);
     const loaded = parseLibraryText(text, now);
     let state: LibraryState = loaded;

@@ -172,9 +172,14 @@
       // Apply the saved theme and language, and decide before first paint whether the intro plays.
       (function () {
         var root = document.documentElement;
+        function readPref(suffix) {
+          var v = localStorage.getItem('rhemlet:' + suffix);
+          if (v !== null || localStorage.getItem('rhemlet:legacy-migration:v1') === '1') return v;
+          return localStorage.getItem('reactive-md:' + suffix);
+        }
         var savedTheme = null;
         try {
-          savedTheme = localStorage.getItem('rhemlet:theme');
+          savedTheme = readPref('theme');
         } catch (error) {}
         // Light/dark choices are explicit; missing or 'system' follows the browser preference.
         root.dataset.theme = savedTheme === 'dark'
@@ -182,7 +187,7 @@
         var themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) themeColor.setAttribute('content', root.dataset.theme === 'dark' ? '#141517' : '#f5f3f1');
         try {
-          root.lang = localStorage.getItem('rhemlet:language') === 'zh' ? 'zh-CN' : 'en';
+          root.lang = readPref('language') === 'zh' ? 'zh-CN' : 'en';
         } catch (error) {}
         try {
           var asked = new URLSearchParams(location.search).get('intro');
@@ -227,13 +232,18 @@
       // document, another example, or the explicitly requested introduction.
       (function () {
         var host = document.getElementById('rhm-first-document');
+        function readPref(suffix) {
+          var v = localStorage.getItem('rhemlet:' + suffix);
+          if (v !== null || localStorage.getItem('rhemlet:legacy-migration:v1') === '1') return v;
+          return localStorage.getItem('reactive-md:' + suffix);
+        }
         function current() {
           var qs = new URLSearchParams(location.search), requested = qs.get('example');
-          var id = requested || localStorage.getItem('rhemlet:selection') || 'welcome';
-          var lang = localStorage.getItem('rhemlet:language') === 'zh' ? 'zh' : 'en';
-          if (qs.get('intro') === '1' || (!requested && localStorage.getItem('rhemlet:documents:mode') === 'documents')) return null;
-          var saved = localStorage.getItem('rhemlet:local:source:' + lang + ':' + id);
-          if (saved === null && lang === 'en') saved = localStorage.getItem('rhemlet:local:source:' + id);
+          var id = requested || readPref('selection') || 'welcome';
+          var lang = readPref('language') === 'zh' ? 'zh' : 'en';
+          if (qs.get('intro') === '1' || (!requested && readPref('documents:mode') === 'documents')) return null;
+          var saved = readPref('local:source:' + lang + ':' + id);
+          if (saved === null && lang === 'en') saved = readPref('local:source:' + id);
           if (saved !== null) {
             // A previous build saved even pristine examples as drafts. Only
             // welcome already contains the exact official source; compare it
