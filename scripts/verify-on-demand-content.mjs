@@ -24,22 +24,22 @@ function devOrBuilt(path, name) {
   return url => dev(url) || built(url);
 }
 
-const GUIDE_EN = devOrBuilt('content/guides/user-guide/en.md', 'en');
-const GUIDE_ZH = devOrBuilt('content/guides/user-guide/zh.md', 'zh');
 const STREAMING_SAMPLE = devOrBuilt('src/streaming/streaming-sample.tsx', 'streaming-sample');
 const WORKBENCH_EDITOR = devOrBuilt('src/app/workbench-editor.ts', 'workbench-editor');
 const DEVELOPER_TOOLS = devOrBuilt('src/developer/developer-tools.tsx', 'developer-tools');
 const GAMES_SOURCE = devOrBuilt('src/content/games-source.ts', 'games-source');
 
-function isExampleSource(url) {
+function isContentSource(url) {
   const path = pathOf(url);
   return /\/content\/examples\/[^/]+\/[^/]+\/(?:en|zh)\.rmd$/.test(path)
-    || /\/assets\/(?:en|zh)\.rmd-[^/]+\.js$/.test(path);
+    || /\/content\/guides\/user-guide\/(?:en|zh)\.md$/.test(path)
+    || /\/assets\/(?:en|zh)(?:\.rmd)?-[^/]+\.js$/.test(path);
 }
 
-// Production example chunks keep only the language and a hash in their names,
-// so identify each chunk by text unique to its source file.
-const EXAMPLE_MARKERS = [
+// Production guides and examples share the same language-hash filenames.
+const CONTENT_MARKERS = [
+  ['guide:en', 'Rhemlet beginner guide'],
+  ['guide:zh', 'Rhemlet 新用户指南'],
   ['welcome:en', 'Welcome to <text size='],
   ['welcome:zh', '欢迎来到 <text size='],
   ['proposal:en', 'A reading corner for the community room'],
@@ -50,11 +50,11 @@ const EXAMPLE_MARKERS = [
   ['classroom:zh', '用正弦波拼出一个方波'],
 ];
 
-function classifyExample(body) {
-  return EXAMPLE_MARKERS.find(([, marker]) => body.includes(marker))?.[0] ?? null;
+function classifyContent(body) {
+  return CONTENT_MARKERS.find(([, marker]) => body.includes(marker))?.[0] ?? null;
 }
 
-function createExampleTracker(page) {
+function createContentTracker(page) {
   const loaded = new Set();
   const urls = new Map();
   const unknown = [];
@@ -68,10 +68,10 @@ function createExampleTracker(page) {
     holds.set(key, entry);
     return entry;
   };
-  page.route(isExampleSource, async route => {
+  page.route(isContentSource, async route => {
     const response = await route.fetch();
     const body = await response.text();
-    const key = classifyExample(body);
+    const key = classifyContent(body);
     if (key) {
       loaded.add(key);
       urls.set(key, route.request().url());
@@ -105,7 +105,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
       return post.call(this, message, ...args);
     };
   });
-  const tracker = createExampleTracker(page);
+  const tracker = createContentTracker(page);
   const compileRequests = () => page.evaluate(() => window.exampleCompiles);
   const errors = [];
   page.on('request', request => requests.push(request.url()));
@@ -142,8 +142,6 @@ export async function verifyOnDemandContent(browser, baseURL) {
     expect(tracker.unknown).toEqual([]);
     for (const [name, matcher] of [
       ['games source', GAMES_SOURCE],
-      ['guide en', GUIDE_EN],
-      ['guide zh', GUIDE_ZH],
       ['streaming sample', STREAMING_SAMPLE],
       ['workbench editor', WORKBENCH_EDITOR],
       ['developer tools', DEVELOPER_TOOLS],
@@ -187,15 +185,15 @@ export async function verifyOnDemandContent(browser, baseURL) {
     // Entering a view plays the loading animation for exactly as long as its
     // resources take to arrive.
     const loading = page.locator('.view-loading');
-    const { promise: guideGate, resolve: releaseGuide } = Promise.withResolvers();
-    await page.route(GUIDE_EN, async route => {
-      await guideGate;
-      await route.continue();
-    }, { times: 1 });
-    await nav.getByRole('button', { name: 'User Guide' }).click();
-    await expect(loading).toBeVisible();
-    await expect(loading).toContainText('Loading the user guide…');
-    releaseGuide();
+    const guideHold = tracker.hold('guide:en');
+    try {
+      await nav.getByRole('button', { name: 'User Guide' }).click();
+      await expect.poll(() => guideHold.seen).toBe(true);
+      await expect(loading).toBeVisible();
+      await expect(loading).toContainText('Loading the user guide…');
+    } finally {
+      guideHold.release.resolve();
+    }
     await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
     await expect(loading).toHaveCount(0);
     await nav.getByRole('button', { name: 'Playground' }).click();
@@ -204,11 +202,11 @@ export async function verifyOnDemandContent(browser, baseURL) {
     expect(await compileRequests()).toEqual(beforeSwitch);
     await nav.getByRole('button', { name: 'User Guide' }).click();
     await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
-    expect(requested(GUIDE_EN)).toBe(true);
-    expect(requested(GUIDE_ZH)).toBe(false);
+    expect(tracker.loaded.has('guide:en')).toBe(true);
+    expect(tracker.loaded.has('guide:zh')).toBe(false);
     await switchWorkbenchLanguage(page);
     await expect(page.getByRole('heading', { name: 'Rhemlet 新用户指南' })).toBeVisible();
-    expect(requested(GUIDE_ZH)).toBe(true);
+    expect(tracker.loaded.has('guide:zh')).toBe(true);
     expect(tracker.loaded.has('survey:zh')).toBe(false);
 
     const { promise: streamingGate, resolve: releaseStreaming } = Promise.withResolvers();
@@ -236,7 +234,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
 
   const saved = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
-    const savedTracker = createExampleTracker(saved);
+    const savedTracker = createContentTracker(saved);
     await saved.addInitScript(() => {
       localStorage.setItem('rhemlet:local:source:welcome', '# Saved draft');
     });
