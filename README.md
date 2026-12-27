@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the exact vendored Engine (`@rhemlet/engine@0.12.2`) and Editor (`@rhemlet/editor@0.5.2`) tarballs in `vendor/`, verified together by the cross-repository release matrix. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins `@rhemlet/engine@0.12.2` and `@rhemlet/editor@0.5.2` from npm. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -44,12 +44,12 @@ and a downloaded file as `ok`.
 | Path | Role | Loaded by |
 | --- | --- | --- |
 | `plugin/`, `theme/` | Product runtime extension source | `npm run dev`, `npm run build`, preview and export |
-| `vendor/rhemlet-engine-<version>-<hash>.tgz`, `vendor/rhemlet-editor-<version>-<hash>.tgz` | Candidate engine and editor snapshots | every build, test and preview |
+| `@rhemlet/engine`, `@rhemlet/editor` | Pinned npm releases | every build, test and preview |
 | `vendor/rhemlet-tetris-package-*.tgz`, `vendor/rhemlet-game-2048-package-*.tgz`, `vendor/rhemlet-sci-fi-theme-*.tgz` | Compatibility fixtures | `tests/installed-tetris.test.ts`, `tests/extension-host.test.tsx`, `tests/directory-discovery.test.ts` |
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
 
-The engine, editor and private fixtures use the archives in `vendor/`. See the [dependency inventory](vendor/README.md) and [dependency update guide](docs/candidate-package-updates-en.md).
+The four private test fixtures use content-addressed archives in `vendor/`. See the [dependency inventory](vendor/README.md) and [dependency update guide](docs/candidate-package-updates-en.md).
 
 The sci-fi theme is discovered from `theme/sci-fi/theme.css`, so documents that declare
 `<theme name="sci-fi">` render in the preview, the editor and the offline export.

@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-Rhemlet 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。本仓库的 lockfile 锁定 `vendor/` 中随仓保存的引擎（`@rhemlet/engine@0.12.2`）和编辑器（`@rhemlet/editor@0.5.2`）tarball，两者已通过跨仓库 release-matrix 联合验证。[默认编译器](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
+Rhemlet 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。锁文件固定了 npm 上的 `@rhemlet/engine@0.12.2` 和 `@rhemlet/editor@0.5.2`。[默认编译器](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
 在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
 
@@ -40,7 +40,7 @@ npm run dev
 
 `npm ci` 需要 `package-lock.json`。在没有 lockfile 的全新检出中，先运行一次 `npm install --strict-peer-deps`，然后提交结果。
 
-引擎、编辑器和私有测试夹具均使用 `vendor/` 中的归档。参阅[依赖清单](vendor/README-ch.md)和[依赖更新指南](docs/candidate-package-updates-ch.md)。
+四个私有测试夹具使用 `vendor/` 中按内容寻址的归档。参阅[依赖清单](vendor/README-ch.md)和[依赖更新指南](docs/candidate-package-updates-ch.md)。
 
 科幻主题从 `theme/sci-fi/theme.css` 自动发现，因此声明 `<theme name="sci-fi">` 的文档可以在预览、编辑器与离线导出中正常渲染。
 
@@ -51,7 +51,7 @@ npm run dev
 | 路径 | 角色 | 加载方 |
 | --- | --- | --- |
 | `plugin/`、`theme/` | 产品运行时扩展源码 | `npm run dev`、`npm run build`、预览与导出 |
-| `vendor/rhemlet-<版本>-<哈希>.tgz`、`vendor/rhemlet-editor-<版本>-<哈希>.tgz` | 锁定的引擎和编辑器包 | 所有构建、测试与预览 |
+| `@rhemlet/engine`、`@rhemlet/editor` | 锁定的 npm 正式版 | 所有构建、测试与预览 |
 | `vendor/rhemlet-tetris-package-*.tgz`、`vendor/rhemlet-game-2048-package-*.tgz`、`vendor/rhemlet-sci-fi-theme-*.tgz` | 兼容性测试夹具 | `tests/installed-tetris.test.ts`、`tests/extension-host.test.tsx`、`tests/directory-discovery.test.ts` |
 
 站点渲染的游戏与主题来自 `plugin/` 与 `theme/` 中的目录。安装的游戏与主题 tarball 用于验证 npm 消费者能发现并编译这些包，站点不导入它们。

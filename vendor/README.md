@@ -2,12 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Demo currently pins content-addressed candidate archives for the engine and editor in `vendor/`. The editor analysis Worker was built against the same engine archive.
-
-These candidates use @rhemlet/engine 0.12.2 and @rhemlet/editor 0.5.2 (Rhemlet rebrand). Build and pack the engine first, update the editor’s dependency and lockfile, then install and pack the editor.
-
-- `rhemlet-engine-0.12.2-8843d8e069e1.tgz` · @rhemlet/engine@0.12.2: `8843d8e069e1c3dea9a1467aa8d2b1009ad9e0642d7801469203530085d5a957`
-- `rhemlet-editor-0.5.2-e099b2ef63ea.tgz` · @rhemlet/editor@0.5.2: `e099b2ef63ea6b9b90b036c1aae18abd06a16a8bd03aea882d24f1f8e90f4f2d`
+The production build installs `@rhemlet/engine@0.12.2` and `@rhemlet/editor@0.5.2` from npm. [package-lock.json](../package-lock.json) records both tarball URLs and their SHA-512 integrity values.
 
 ## Private fixtures
 

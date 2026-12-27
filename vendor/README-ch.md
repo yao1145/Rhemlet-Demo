@@ -2,12 +2,7 @@
 
 **中文** · [English](README.md)
 
-当前 Demo 在 `vendor/` 中固定按内容寻址的引擎与编辑器候选归档。编辑器分析 Worker 使用同一份引擎归档构建。
-
-引擎候选包基于 @rhemlet/engine 0.12.2，编辑器候选包基于 @rhemlet/editor 0.5.2（Rhemlet 品牌更名构建）。先构建并打包引擎，更新编辑器的依赖和锁文件，再安装依赖并打包编辑器。
-
-- `rhemlet-engine-0.12.2-8843d8e069e1.tgz` · @rhemlet/engine@0.12.2: `8843d8e069e1c3dea9a1467aa8d2b1009ad9e0642d7801469203530085d5a957`
-- `rhemlet-editor-0.5.2-e099b2ef63ea.tgz` · @rhemlet/editor@0.5.2: `e099b2ef63ea6b9b90b036c1aae18abd06a16a8bd03aea882d24f1f8e90f4f2d`
+生产构建从 npm 安装 `@rhemlet/engine@0.12.2` 和 `@rhemlet/editor@0.5.2`。[锁文件](../package-lock.json)记录了两个压缩包的下载地址和 SHA-512 完整性值。
 
 ## 私有夹具
 
