@@ -91,7 +91,7 @@ describe('installed vendor candidates and lockfile integrity', () => {
       for (const inventory of inventories) {
         const digest = digestPattern.exec(inventory)?.[1];
         expect(digest).toBeDefined();
-        expect(builtWith).toBe(`file:vendor/rhemlet-${engine.version}-${digest?.slice(0, 12)}.tgz`);
+        expect(builtWith).toBe(`file:vendor/rhemlet-engine-${engine.version}-${digest?.slice(0, 12)}.tgz`);
       }
     }
     expect(editor.peerDependencies['@rhemlet/engine']).toBe('^' + engine.version);
@@ -117,7 +117,7 @@ describe('installed vendor candidates and lockfile integrity', () => {
         expect(section).toBe('dependencies');
         expect(['@rhemlet/engine', '@rhemlet/editor']).toContain(name);
         expect(spec).toBe(metadata.version);
-        const resolved = `https://registry.npmjs.org/${name}/-/${name}-${spec}.tgz`;
+        const resolved = `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-${spec}.tgz`;
         const integrity = lock[dir].integrity;
         expect(integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/);
         for (const inventory of inventories) {

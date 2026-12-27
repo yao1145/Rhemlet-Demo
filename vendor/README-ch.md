@@ -4,6 +4,11 @@
 
 生产构建从 npm 安装 `@rhemlet/engine@0.12.2` 和 `@rhemlet/editor@0.5.2`。[锁文件](../package-lock.json)记录了两个压缩包的下载地址和 SHA-512 完整性值。
 
+- @rhemlet/engine@0.12.2 SHA-256: `8843d8e069e1c3dea9a1467aa8d2b1009ad9e0642d7801469203530085d5a957`
+- @rhemlet/engine@0.12.2 npm SRI: `sha512-a0RY0c5qVAlcuETke8VW4sFdh61MQqBVk+TDgI5usuZaTLZsd0W32xdLmK1Lc352LIXQjOQp7sTPF60MzojSTQ==`
+- @rhemlet/editor@0.5.2 SHA-256: `e099b2ef63ea6b9b90b036c1aae18abd06a16a8bd03aea882d24f1f8e90f4f2d`
+- @rhemlet/editor@0.5.2 npm SRI: `sha512-Te0Fvl2XeTnhrFLkRSo4aZ7Js84vBMsf2JEaIKTvNKu9YVLb9bOAD8zJuLG5pj1lbKJqzajkM08RPzfJI85pVA==`
+
 ## 私有夹具
 
 这些按内容寻址的归档用于验证已安装的折扣选择器、示例主题与游戏。生产站点从 [plugin/](../plugin/README-ch.md) 与 [theme/](../theme/README-ch.md) 发现本地扩展源码。夹具归档用于检查，不发布为 npm 包。
