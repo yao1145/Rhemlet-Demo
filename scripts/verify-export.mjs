@@ -1,4 +1,5 @@
 import { clickWorkbenchAction } from './workbench-ui.mjs';
+import { verifyExportProfiles } from './export-profiles-check.mjs';
 import { chromium, expect } from '@playwright/test';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -226,6 +227,7 @@ try {
     await rangePage.close();
   });
 
+  await verifyExportProfiles({ browser, baseURL, artifacts, check });
   await writeFile(path.join(artifacts, 'demo-export-results.json'), JSON.stringify({
     baseURL, checks, errors,
   }, null, 2));

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gunzipSync } from 'node:zlib';
 import {
   compileLocal,
   createLocalStateFile,
@@ -27,6 +28,7 @@ import {
   documentUsesExtensionBundle,
   readPackageVersion,
   resolveShareableAssetPlan,
+  supportsExportProfiles,
 } from '../src/export/export-html';
 import { createImageAsset } from '../src/images/image-assets';
 import { getDemoHost } from '../src/settings/component-mode';
@@ -127,6 +129,71 @@ describe('browser export of HTML tables', () => {
     expect(elementsByTag(tree, 'th')[0].attrs).toContainEqual({ name: 'colspan', value: '2' });
     expect(result.html.includes('>5</span>')).toBe(true);
   }, 30_000);
+});
+
+describe('HTML delivery profiles', () => {
+  it('keeps old engines honest, or serves the same pre-rendered formula with two asset policies', async () => {
+    const source = '# Identity\n\n$$ x^2 + y^2 $$';
+    const options = { source, state: stateFile(compileDoc(source)), mode: 'static' } as const;
+    if (!supportsExportProfiles) {
+      await expect(buildShareableHtml({ ...options, profile: 'simplify' })).rejects.toThrow('Choose Full');
+      expect((await buildShareableHtml(options)).html).not.toContain('<link rel="stylesheet"');
+      return;
+    }
+    const full = await buildShareableHtml(options);
+    const slim = await buildShareableHtml({ ...options, profile: 'simplify' });
+    expect(full.resolvedProfile).toMatchObject({ profile: 'full', assembly: 'static', requiresNetwork: false });
+    expect(slim.resolvedProfile).toMatchObject({ profile: 'simplify', assembly: 'static', requiresNetwork: true });
+    for (const document of [full, slim]) {
+      const tree = parse(document.html);
+      expect(elementsByTag(tree, 'math')).toHaveLength(1);
+      expect(elementsByTag(tree, 'script')).toHaveLength(0);
+    }
+    expect(elementsByTag(parse(full.html), 'link')).toHaveLength(0);
+    const links = elementsByTag(parse(slim.html), 'link');
+    expect(links.filter(link => link.attrs.some(a => a.name === 'href' && /\/katex@\d+\.\d+\.\d+\/dist\/katex\.min\.css$/.test(a.value)))).toHaveLength(1);
+    for (const link of links) expect(link.attrs.some(a => a.name === 'integrity' && a.value.startsWith('sha384-'))).toBe(true);
+    expect(slim.html.length).toBeLessThan(full.html.length);
+  });
+  it.runIf(supportsExportProfiles)('does not link math for an ordinary form, or substitute the stock renderer for a site plugin', async () => {
+    const source = '<slider bind="n" label="N" min="1" max="9" initial="3">\n\nValue: {{ n }}';
+    const form = await buildShareableHtml({ source, state: stateFile(compileDoc(source), { n: 5 }), profile: 'simplify', mode: 'interactive' });
+    expect(form.resolvedProfile).toMatchObject({ profile: 'simplify', assembly: 'basic' });
+    expect(elementsByTag(parse(form.html), 'link').some(link => link.attrs.some(a => a.name === 'href' && a.value.includes('katex')))).toBe(false);
+    const offline = await buildShareableHtml({ source, state: stateFile(compileDoc(source), { n: 5 }), mode: 'interactive' });
+    expect(offline.resolvedProfile).toMatchObject({ profile: 'full', assembly: 'basic', requiresNetwork: false });
+    expect(offline.html).not.toMatch(/@font-face\s*\{[^}]*font-family:\s*['"]?KaTeX_/i);
+    const custom = '<discount-selector bind="rate" label="Rate" state-key="quote" initial="15">';
+    const customDoc = compileWithMode(custom, 'default');
+    const extension = await buildShareableHtml({ source: custom, state: stateFile(customDoc, customDoc.initialState),
+      profile: 'simplify', mode: 'interactive' });
+    expect(extension.resolvedProfile).toMatchObject({ profile: 'full', assembly: 'standard', requiresNetwork: false });
+    expect(extension.resolvedProfile?.reason).toBeTruthy();
+    expect(extension.html).toContain('data-discount-static');
+  }, 30_000);
+  it.runIf(supportsExportProfiles)('retries with the full assets when a valid runtime snapshot cannot be sealed', async () => {
+    const source = `<slider bind="n" label="N" initial="3">\n\n![Inline](data:image/png;base64,${PNG_BASE64})`;
+    const doc = compileDoc(source);
+    const output = await buildShareableHtml({ source, state: stateFile(doc, doc.initialState), mode: 'interactive', profile: 'simplify' });
+    expect(output.resolvedProfile).toMatchObject({ profile: 'full', assembly: 'standard', requiresNetwork: false });
+    expect(output.resolvedProfile?.reason).toMatch(/precompiled/);
+    expect(renderedImageTags(output.html)).toHaveLength(1);
+  });
+  it.runIf(supportsExportProfiles)('keeps an interactive offline fallback if a compact asset cannot be downloaded', async () => {
+    vi.resetModules();
+    vi.doMock('virtual:rhemlet-export-profiles', async () => {
+      const actual = await vi.importActual<typeof import('virtual:rhemlet-export-profiles')>('virtual:rhemlet-export-profiles');
+      return { exportProfiles: { ...actual.exportProfiles, runtime: async () => { throw new Error('missing chunk'); } } };
+    });
+    try {
+      const { buildShareableHtml: build } = await import('../src/export/export-html');
+      const source = '<slider bind="n" label="N" initial="3">';
+      const doc = compileDoc(source);
+      const output = await build({ source, state: stateFile(doc, doc.initialState), mode: 'interactive', profile: 'simplify' });
+      expect(output.resolvedProfile).toMatchObject({ profile: 'full', assembly: 'standard', requiresNetwork: false,
+        reason: 'The smaller export assets could not be loaded.' });
+    } finally { vi.doUnmock('virtual:rhemlet-export-profiles'); vi.resetModules(); }
+  });
 });
 
 describe('browser image HTML export', () => {
@@ -246,7 +313,9 @@ describe('Demo component profiles', () => {
       const { html } = await buildShareableHtml({ source, mode, state });
       expect(html).toContain('data-discount-static');
       expect(html).not.toContain('Unknown component &quot;discount-selector&quot;');
-      expect(html.includes('data-discount-previous')).toBe(mode === 'interactive');
+      const packed = /<script type="application\/rhemlet\+gzip" data-rhemlet-runtime>([A-Za-z0-9+/=]+)<\/script>/.exec(html);
+      const runtime = packed ? gunzipSync(Buffer.from(packed[1], 'base64')).toString('utf8') : html;
+      expect(runtime.includes('data-discount-previous')).toBe(mode === 'interactive');
       expect(html.includes('data-rhemlet-auto')).toBe(mode === 'interactive');
     }
     // A different preset profile cannot silently stand in for the installed host.
@@ -640,6 +709,9 @@ describe('export asset preparation', () => {
   beforeEach(() => {
     vi.resetModules();
     loads.length = 0;
+    // Exercise the legacy manifest's per-route preparation independent of the
+    // package installed for this test run.
+    vi.doMock('virtual:rhemlet-export-profiles', () => ({ exportProfiles: null }));
     vi.doMock('virtual:rhemlet-assets/base-css', () => asset('base-css', '.base{}'));
     vi.doMock('virtual:rhemlet-assets/minimal-css', () => asset('minimal-css', '.minimal{}'));
     vi.doMock('virtual:rhemlet-assets/print-css', () => asset('print-css', '@media print{}'));
@@ -651,6 +723,7 @@ describe('export asset preparation', () => {
   });
 
   afterEach(() => {
+    vi.doUnmock('virtual:rhemlet-export-profiles');
     for (const id of MOCKED_VIRTUAL_ASSETS) vi.doUnmock(id);
     vi.resetModules();
   });
@@ -765,7 +838,7 @@ describe('shareable HTML build option propagation', () => {
     });
 
     const expected = { ...COMPILE_OPTIONS, config: activeHost.config };
-    expect(compileLocalSpy).toHaveBeenLastCalledWith(SOURCE, expected);
+    expect(compileLocalSpy).toHaveBeenCalledWith(SOURCE, expected);
     expect(createShareableHtmlSpy).toHaveBeenCalledTimes(1);
     const envelope = createShareableHtmlSpy.mock.calls[0][0] as { compileOptions?: LocalCompileOptions };
     expect(envelope.compileOptions).toEqual(expected);
@@ -788,8 +861,9 @@ describe('shareable HTML build option propagation', () => {
       colorScheme: 'light',
     });
 
-    expect(compileLocalSpy).toHaveBeenLastCalledWith('# Safe route', { config: activeHost.config });
+    expect(compileLocalSpy).toHaveBeenCalledWith('# Safe route', { config: activeHost.config });
     const envelope = createShareableHtmlSpy.mock.calls[0][0] as { compileOptions?: LocalCompileOptions };
-    expect(envelope.compileOptions).toEqual({ config: activeHost.config });
+    expect(envelope.compileOptions).toEqual(supportsExportProfiles ? {} : { config: activeHost.config });
+    expect(compileLocalSpy).toHaveBeenCalledWith('# Safe route', envelope.compileOptions);
   });
 });

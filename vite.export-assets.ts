@@ -16,7 +16,19 @@ import {
  * the same packages, preset identities and resources as the default host.
  */
 const PREFIX = 'virtual:rhemlet-assets/';
+const PROFILES = 'virtual:rhemlet-export-profiles';
 const ASSET_IDS = new Set<string>(listExportAssets().assets.map(asset => asset.id));
+const PROFILE_ASSETS = { core: 'core-css', math: 'offline-math-css', runtime: 'simplify-runtime', notices: 'adaptive-notices' };
+
+// An older published engine can still export Full. Only a matching asset
+// manifest enables the new SDK call and its lazy assets in the built Demo.
+function profileModule(): string {
+  if (!Object.values(PROFILE_ASSETS).every(id => ASSET_IDS.has(id))) return 'export const exportProfiles = null;';
+  const loaders = Object.entries(PROFILE_ASSETS).map(([key, id]) =>
+    `${key}: () => import(${JSON.stringify(PREFIX + id)}).then(m => m.default)`);
+  return `import { inspectShareableExport as inspect } from '@rhemlet/engine/export';
+    export const exportProfiles = { inspect, ${loaders.join(', ')} };`;
+}
 
 function exportAssetId(name: string): ExportAssetId {
   if (!ASSET_IDS.has(name)) throw new Error('Unknown engine export asset: ' + name);
@@ -26,8 +38,9 @@ function exportAssetId(name: string): ExportAssetId {
 export function exportAssets(): Plugin {
   return {
     name: 'rhemlet-demo-export-assets',
-    resolveId(id) { return id.startsWith(PREFIX) ? '\0' + id : null; },
+    resolveId(id) { return id === PROFILES || id.startsWith(PREFIX) ? '\0' + id : null; },
     async load(id) {
+      if (id === '\0' + PROFILES) return profileModule();
       if (!id.startsWith('\0' + PREFIX)) return null;
       const asset = id.slice(PREFIX.length + 1);
       if (asset === 'minimal-css') {

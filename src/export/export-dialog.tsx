@@ -16,7 +16,8 @@ import { IMAGE_COPY } from '../images/image-copy';
 import { ImageAssetsPanel } from '../images/image-assets-panel';
 import {
   buildShareableHtml, countParameterDifferences, documentUsesExtensionBundle, formatBuildError,
-  ShareableHtmlBuildError, prepareShareableHtmlAssets, DEMO_GENERATOR_NAME, type ShareableHtmlMode,
+  ShareableHtmlBuildError, prepareShareableHtmlAssets, supportsExportProfiles, DEMO_GENERATOR_NAME,
+  type ExportProfileResult, type ShareableHtmlMode, type ShareableProfile,
 } from './export-html';
 
 type BaselineChoice = 'initial' | 'current';
@@ -87,6 +88,8 @@ export function ExportDialog({
   const summaryId = useId();
   const [format, setFormat] = useState<ExportFormat>('interactive');
   const mode: ShareableHtmlMode = format === 'pdf' ? 'static' : format;
+  const [profile, setProfile] = useState<ShareableProfile>('full');
+  const [downloaded, setDownloaded] = useState<ExportProfileResult | null>(null);
   const [baseline, setBaseline] = useState<BaselineChoice>('initial');
   const [assets, setAssets] = useState<AssetsStatus>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -123,6 +126,8 @@ export function ExportDialog({
     cancelActiveExport();
     taskRef.current += 1;
     setFormat('interactive');
+    setProfile('full');
+    setDownloaded(null);
     setBaseline('initial');
     setAssets({ status: 'loading' });
     setBusy(false);
@@ -198,6 +203,7 @@ export function ExportDialog({
     const isCurrent = () => task === taskRef.current;
     setBusy(true);
     setBuildError(null);
+    setDownloaded(null);
     const attempt = new ExportAttempt({ scope: dialogScope, isCurrent, onObservation });
     activeAttemptRef.current = attempt;
     let state: LocalStateFile | undefined;
@@ -208,7 +214,8 @@ export function ExportDialog({
         ? createLocalMacroStateFile(compiledDocument, values)
         : undefined;
       const result = await buildShareableHtml({
-        source, state, macroState, mode, locale: language, colorScheme: dark ? 'dark' : 'light',
+        source, state, macroState, mode, profile: format === 'pdf' ? 'full' : profile,
+        locale: language, colorScheme: dark ? 'dark' : 'light',
         compileOptions: { ...compileOptions, observer: attempt.observer },
         componentMode, imageAssets, onStage: next => { attempt.setStage(next); },
       });
@@ -228,8 +235,13 @@ export function ExportDialog({
         }
       } else {
         attempt.setStage('download');
-        downloadText(`${baseName}.html`, result.html, 'text/html;charset=utf-8');
+        const isSimplified = result.resolvedProfile?.profile === 'simplify';
+        downloadText(`${baseName}${isSimplified ? '-simplify' : ''}.html`, result.html, 'text/html;charset=utf-8');
         attempt.succeed('ok');
+        if (profile === 'simplify' && result.resolvedProfile) {
+          setDownloaded(result.resolvedProfile);
+          return; // Show which resources the downloaded file actually needs.
+        }
       }
       onClose();
     } catch (error) {
@@ -295,11 +307,21 @@ export function ExportDialog({
           {formatOptions.map(opt => (
             <ExportRadio key={opt.value} name={`${titleId}-format`} value={opt.value}
               checked={format === opt.value} initialFocus={opt.initialFocus}
-              label={opt.label} onSelect={() => setFormat(opt.value)} />
+              label={opt.label} onSelect={() => { setFormat(opt.value); setDownloaded(null); }} />
           ))}
         </fieldset>
 
         {format === 'pdf' && <p className="export-status export-pdf-hint">{import.meta.env.DEV ? copy.pdfDownloadHint : copy.pdfPrintHint}</p>}
+
+        {format !== 'pdf' && <fieldset className="export-fieldset" disabled={busy}>
+          <legend>{copy.resourcesLegend}</legend>
+          <ExportRadio name={`${titleId}-profile`} value="full" checked={profile === 'full'}
+            label={copy.profileFull} hint={copy.fullHint} onSelect={() => { setProfile('full'); setDownloaded(null); }} />
+          <ExportRadio name={`${titleId}-profile`} value="simplify" checked={profile === 'simplify'}
+            disabled={!supportsExportProfiles} label={copy.profileSimplify}
+            hint={supportsExportProfiles ? copy.simplifyHint : copy.profileUnavailable}
+            onSelect={() => { setProfile('simplify'); setDownloaded(null); }} />
+        </fieldset>}
 
         <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.stateLegend}</legend>
@@ -329,6 +351,14 @@ export function ExportDialog({
         {assets.status === 'loading' && <p className="export-status" role="status">{copy.assetsLoading}</p>}
         {assets.status === 'error' && <p className="export-status is-error" role="alert">{copy.assetsFailed(assets.error)}</p>}
         {buildError && <p className="export-status is-error" role="alert">{copy.buildFailed(buildError)}</p>}
+        {downloaded && <div className="export-status" role="status" data-export-delivery={downloaded.profile}>
+          {downloaded.profile === 'full' ? copy.exportedFallback
+            : downloaded.requiresNetwork ? copy.exportedCdn : copy.exportedInline}
+          {(downloaded.reason || downloaded.note) && <details>
+            <summary>{downloaded.reason ? copy.fallbackDetails : copy.resourceDetails}</summary>
+            <span lang="en">{downloaded.reason ?? downloaded.note}</span>
+          </details>}
+        </div>}
       </div>
 
       <footer className="export-dialog-actions">

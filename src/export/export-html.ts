@@ -8,6 +8,7 @@ import { LocalDocumentView, type LocalDocumentViewProps } from '@rhemlet/engine/
 import { createLocalShareableHtml, validateLocalComponentContracts, type LocalStandaloneBundle } from '@rhemlet/engine/export';
 import { getDefaultLocalConfig } from '@rhemlet/engine/sdk';
 import type { EditorComponentMode } from '@rhemlet/editor';
+import { exportProfiles } from 'virtual:rhemlet-export-profiles';
 import { getDemoHost } from '../settings/component-mode';
 import { toCapabilityGrants } from '../settings/html-options';
 import { imagePolicy, resolveDocumentImages, validateImageManifest, type ImageAsset } from '../images/image-assets';
@@ -17,6 +18,12 @@ export const FALLBACK_DOCUMENT_TITLE = 'Rhemlet document';
 const FALLBACK_PACKAGE_VERSION = '0.0.0';
 
 export type ShareableHtmlMode = 'interactive' | 'static';
+export type ShareableProfile = 'full' | 'simplify';
+export interface ExportProfileResult {
+  readonly profile: ShareableProfile; readonly assembly: 'static' | 'basic' | 'standard';
+  readonly requiresNetwork: boolean; readonly reason?: string; readonly note?: string;
+}
+export const supportsExportProfiles = exportProfiles !== null;
 export type ShareableColorScheme = 'light' | 'dark' | 'auto';
 export type ShareableHtmlStage = 'compile' | 'assets' | 'bundle' | 'render';
 export type ShareableStyleSet = 'base' | 'minimal';
@@ -27,6 +34,8 @@ export interface ShareableHtmlBuildOptions {
   state: LocalStateFile;
   macroState?: LocalMacroStateFile;
   mode: ShareableHtmlMode;
+  /** Full is self-contained. Simplify explicitly allows version-pinned CDN styles/fonts. */
+  profile?: ShareableProfile;
   locale?: 'en' | 'zh';
   colorScheme?: ShareableColorScheme;
   compileOptions?: LocalCompileOptions;
@@ -40,6 +49,7 @@ export interface ShareableHtmlBuildResult {
   title: string;
   imageCount: number;
   document: LocalDocument;
+  resolvedProfile?: ExportProfileResult;
 }
 
 export interface PreparedShareableAssets { version: string; }
@@ -185,6 +195,26 @@ const loadPackageMetadata = cachedLoader(async () => ({
 }));
 const loadBaseCss = cssLoader(() => import('virtual:rhemlet-assets/base-css'), 'The generated document stylesheet is empty.');
 const loadMinimalCss = cssLoader(() => import('virtual:rhemlet-assets/minimal-css'), 'The generated minimal stylesheet is empty.');
+const loadProfileCss = cachedLoader(async () => {
+  const [core, print] = await Promise.all([exportProfiles!.core(), import('virtual:rhemlet-assets/print-css')]);
+  if (!core.trim()) throw new ShareableAssetsError('The core export stylesheet is empty.');
+  // Exact published bytes are needed to verify that this pair can be linked by URL.
+  return `${core}\n${print.default}`;
+});
+const loadProfileNotices = cachedLoader(async (): Promise<{ reader: string; basic: string; math: string }> => {
+  const notices = JSON.parse(await exportProfiles!.notices());
+  if (!notices || !['reader', 'basic', 'math'].every(key => typeof notices[key] === 'string' && notices[key].trim())) {
+    throw new ShareableAssetsError('The notices for the selected export assets are missing.');
+  }
+  return notices;
+});
+async function loadSelectedAssets(assembly: 'static' | 'basic', hasMath: boolean, profile: ShareableProfile) {
+  const [css, runtimeScript, mathCss, notices] = await Promise.all([
+    loadProfileCss(), assembly === 'basic' ? exportProfiles!.runtime() : '',
+    hasMath && profile === 'full' ? exportProfiles!.math() : undefined, loadProfileNotices(),
+  ]);
+  return { css, runtimeScript, mathCss, notices };
+}
 const loadNotices = cachedLoader(async () => (await import('virtual:rhemlet-assets/notices')).default);
 const loadRuntimeScript = cachedLoader(async () => {
   const { default: script } = await import('virtual:rhemlet-assets/runtime');
@@ -204,9 +234,10 @@ export async function prepareShareableHtmlAssets(
   componentMode: EditorComponentMode = 'default',
   options: ShareablePrepareOptions = {},
 ): Promise<PreparedShareableAssets> {
-  const plan = resolveShareableAssetPlan(mode, componentMode, options.usesExtensionBundle ?? componentMode === 'minimal');
+  const hostBundle = options.usesExtensionBundle ?? componentMode === 'minimal';
+  const plan = resolveShareableAssetPlan(mode, componentMode, hostBundle);
   const warm: Promise<unknown>[] = [];
-  if (options.documentReady !== false) {
+  if (options.documentReady !== false && (!exportProfiles || hostBundle)) {
     warm.push(loadShareableStyles(plan.styles));
     if (plan.runtime) warm.push(loadRuntimeScript());
     else if (mode === 'interactive') warm.push((componentMode === 'minimal' ? loadMinimalBundle : loadDefaultBundle)());
@@ -230,6 +261,10 @@ export async function buildShareableHtml(options: ShareableHtmlBuildOptions): Pr
   const minimal = options.componentMode === 'minimal';
   const { config: demoConfig, reactConfig, resources, notices } = getDemoHost(options.componentMode);
   const { source, state, mode } = options;
+  const profile = options.profile ?? 'full';
+  if (profile === 'simplify' && !exportProfiles) {
+    throw new ShareableAssetsError('The installed engine does not support Simplify. Choose Full instead.');
+  }
   const locale: 'en' | 'zh' = options.locale === 'zh' ? 'zh' : 'en';
   const colorScheme: ShareableColorScheme = options.colorScheme ?? 'auto';
 
@@ -255,10 +290,7 @@ export async function buildShareableHtml(options: ShareableHtmlBuildOptions): Pr
   if (!baseline.ok) throw new ShareableHtmlBuildError('The selected state does not match this document.', baseline.diagnostics);
 
   const plan = resolveShareableAssetPlan(mode, options.componentMode, usesExtensions);
-  const [css, extensionNoticesBase, metadata] = await Promise.all([
-    loadShareableStyles(plan.styles), loadNotices(), loadPackageMetadata(),
-  ]);
-  const runtimeScript = plan.runtime ? await loadRuntimeScript() : '';
+  const metadata = await loadPackageMetadata();
   let bundle: LocalStandaloneBundle | undefined;
   let extensionNotices = usesExtensions
     ? notices.map(n => [n.id, n.license, n.text].filter(Boolean).join('\n')).join('\n\n')
@@ -300,17 +332,61 @@ export async function buildShareableHtml(options: ShareableHtmlBuildOptions): Pr
 
   const runtimeConfig = plan.runtime ? getDefaultLocalConfig() : compileOptions.config;
   const reuseCompilation = runtimeConfig.key === compileOptions.config.key;
-  const htmlOptions = {
-    title, source, compiled: reuseCompilation ? compiled : undefined, state, macroState, staticMarkup, css, mode,
-    runtimeScript: mode === 'interactive' ? runtimeScript : undefined, locale, colorScheme,
-    compileOptions: reuseCompilation ? compileOptions : { ...compileOptions, config: runtimeConfig },
+  const common = {
+    title, source, state, macroState, staticMarkup, mode, locale, colorScheme, profile,
     generator: { name: DEMO_GENERATOR_NAME, version: metadata.packageVersion },
     assets: 'inline' as const, imageCount, images: resolved.images,
-    notices: `${extensionNoticesBase}\n${extensionNotices}`,
+  };
+  const result = (html: string, resolvedProfile?: ExportProfileResult) => ({
+    html, title, imageCount, document: baseline.baseline.document, resolvedProfile,
+  });
+  let selection: ExportProfileResult | undefined;
+  let fallbackReason: string | undefined;
+  const onProfileResolved = (actual: ExportProfileResult) => { selection = actual; };
+  const stockConfig = getDefaultLocalConfig();
+  // The Demo host has additional packages installed even for plain text. Only
+  // use standard compilation after checking actual component contracts, themes
+  // and macros against that host. Never pass a bank of custom options to a
+  // smaller renderer by merely throwing away the user's capability grants.
+  if (exportProfiles && !usesExtensions && (compileOptions.config.key === demoConfig.key || compileOptions.config.key === stockConfig.key)) {
+    const { config: _host, ...stockOptions } = compileOptions;
+    const stock = compileOptions.config.key === stockConfig.key ? compiled : compileLocal(source, stockOptions);
+    const inspect = exportProfiles.inspect({ source, compiled: stock, mode, compileOptions: stockOptions, macroState });
+    fallbackReason = inspect.reason;
+    if (stock.ok && inspect.assembly !== 'standard') {
+      let simplifyAssets: Awaited<ReturnType<typeof loadSelectedAssets>> | undefined;
+      try { simplifyAssets = await loadSelectedAssets(inspect.assembly, inspect.hasMath, profile); }
+      catch { fallbackReason = 'The smaller export assets could not be loaded.'; }
+      if (simplifyAssets) {
+        try {
+          const opts = { ...common, css: simplifyAssets.css, compiled: stock, compileOptions: stockOptions, onProfileResolved, simplifyAssets };
+          const html = createShareableHtml(opts);
+          // Final SDK validation (sealed IR, formula budget) can still require
+          // the full implementation and its matching CSS.
+          if (selection?.profile === profile && selection.assembly === inspect.assembly && !selection.reason) return result(html, selection);
+        } catch (error) {
+          if (!(error && typeof error === 'object' && 'code' in error && error.code === 'RHEMLET_FULL_RUNTIME_REQUIRED')) throw error;
+          // A failed attempt need not call onProfileResolved. Preserve its
+          // explanation rather than reporting the subsequent full host as the cause.
+          fallbackReason = error instanceof Error
+            ? error.message.replace(/^Cannot use smaller playback: /, '').replace(/ Supply runtimeScript for the full offline fallback\.$/, '')
+            : 'The compact runtime cannot restore this document.';
+        }
+      }
+    }
+  }
+  const [css, runtimeScript, standardNotices] = await Promise.all([
+    loadShareableStyles(plan.styles), plan.runtime ? loadRuntimeScript() : undefined, loadNotices(),
+  ]);
+  const firstReason = selection?.reason ?? fallbackReason;
+  const opts = {
+    ...common, css, runtimeScript, onProfileResolved, notices: `${standardNotices}\n${extensionNotices}`,
+    compiled: reuseCompilation ? compiled : undefined,
+    compileOptions: reuseCompilation ? compileOptions : { ...compileOptions, config: runtimeConfig },
   };
   const html = usesExtensions
-    ? createLocalShareableHtml({ ...htmlOptions, document, config: demoConfig, resources, bundle })
-    : createShareableHtml(htmlOptions);
-
-  return { html, title, imageCount, document: baseline.baseline.document };
+    ? createLocalShareableHtml({ ...opts, document, config: demoConfig, resources, bundle })
+    : createShareableHtml(opts);
+  if (profile === 'simplify' && !selection) throw new ShareableAssetsError('The engine did not confirm the Simplify export profile.');
+  return result(html, firstReason && selection ? { ...selection, reason: firstReason } : selection);
 }
