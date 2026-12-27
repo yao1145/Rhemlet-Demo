@@ -104,8 +104,6 @@ export function GuideView({ onBack }: { onBack(): void }) {
   const language = useLanguage();
   const { guide } = useCopy();
   const Document = guides[language];
-  const walkthrough = new URL(window.location.href);
-  walkthrough.searchParams.set('intro', '1');
   const viewRef = useRef<HTMLElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -127,7 +125,6 @@ export function GuideView({ onBack }: { onBack(): void }) {
         <div><h2>{guide.title}</h2></div>
         <div className="guide-actions">
           <button type="button" className="button button-secondary" onClick={onBack}>{guide.back}</button>
-          <a className="button" href={walkthrough.href}>{language === 'zh' ? '观看开场演示' : 'Watch the walkthrough'}</a>
         </div>
       </div>
       <div className="guide-layout"><Document /></div>
