@@ -43,7 +43,7 @@
 - Imports use direct relative paths: `./name` within a group, `../group/name` across groups. There are no source barrels or re-export indexes.
 - `app/App.tsx` is the composition root and imports the feature groups it assembles. Feature groups import shared modules from `ui/` and `settings/` and the specific module they use. Feature groups do not import `app/`.
 - When a file moves inside a group, update its own relative imports and every module that points at it.
-- Engine and editor code stays behind package specifiers: `@rhemlet/engine`, `@rhemlet/engine/react`, `@rhemlet/engine/export`, `@rhemlet/engine/authoring`, `@rhemlet/engine/vite` and `@rhemlet/editor`. The production build installs both packages from npm at the exact versions in the lockfile.
+- Engine and editor code stays behind package specifiers: `@rhemlet/engine`, `@rhemlet/engine/react`, `@rhemlet/engine/export`, `@rhemlet/engine/authoring`, `@rhemlet/engine/vite` and `@rhemlet/editor`. The lockfile pins both candidate archives by path and integrity.
 
 ## Styles
 

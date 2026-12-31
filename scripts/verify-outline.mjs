@@ -135,7 +135,7 @@ try {
         '<use macro="heading" title="South">',
       ];
       await replaceWorkbenchSource(page, [
-        '<!-- rhemlet: local-draft-4 + macros -->',
+        '<!-- rhemlet: v1 + macros -->',
         '# Rooms', '', ...macroCalls, '',
         '<macro name="heading" params="title">', '## {{ title }}', '</macro>',
       ].join('\n'));

@@ -563,7 +563,7 @@ describe('document outline', () => {
   it('lists the headings for each macro call under their rendered titles', () => {
     const calls = ['<use macro="card" title="North">', '<use macro="card" title="South">'];
     const source = [
-      '<!-- rhemlet: local-draft-4 + macros -->', '# Rooms', '',
+      '<!-- rhemlet: v1 + macros -->', '# Rooms', '',
       ...calls, '<macro name="card" params="title">', '## {{ title }}', '</macro>',
     ].join('\n');
     const headings = flattenOutline(outline(source)).slice(1);

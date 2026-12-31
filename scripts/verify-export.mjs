@@ -186,7 +186,7 @@ try {
   await check('static HTML offers recovery when mixed range values are invalid', async () => {
     const rangePage = await context.newPage();
     const rangeSource = [
-      '<!-- rhemlet: local-draft-4 + macros -->',
+      '<!-- rhemlet: v1 + macros -->',
       '# Mixed range', '',
       '<use macro="band" bind-low="lowerBound">', '',
       '<macro name="band" outputs="low">',

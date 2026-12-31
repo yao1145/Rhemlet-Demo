@@ -2,12 +2,10 @@
 
 **English** · [中文](README-ch.md)
 
-The production build installs `@rhemlet/engine@0.12.2` and `@rhemlet/editor@0.5.2` from npm. [package-lock.json](../package-lock.json) records both tarball URLs and their SHA-512 integrity values.
+These engine and editor candidates support both `v1` and `local-draft-4`. The [lockfile](../package-lock.json) records their paths and SHA-512 integrity values.
 
-- @rhemlet/engine@0.12.2 SHA-256: `8843d8e069e1c3dea9a1467aa8d2b1009ad9e0642d7801469203530085d5a957`
-- @rhemlet/engine@0.12.2 npm SRI: `sha512-a0RY0c5qVAlcuETke8VW4sFdh61MQqBVk+TDgI5usuZaTLZsd0W32xdLmK1Lc352LIXQjOQp7sTPF60MzojSTQ==`
-- @rhemlet/editor@0.5.2 SHA-256: `e099b2ef63ea6b9b90b036c1aae18abd06a16a8bd03aea882d24f1f8e90f4f2d`
-- @rhemlet/editor@0.5.2 npm SRI: `sha512-Te0Fvl2XeTnhrFLkRSo4aZ7Js84vBMsf2JEaIKTvNKu9YVLb9bOAD8zJuLG5pj1lbKJqzajkM08RPzfJI85pVA==`
+- `rhemlet-engine-0.12.2-39fec4650306.tgz` · @rhemlet/engine@0.12.2: `39fec465030688605352891e37ab8b26f4796ab70a11683c2b1ac4d5fc26f505`
+- `rhemlet-editor-0.5.2-a9fb1258d7fd.tgz` · @rhemlet/editor@0.5.2: `a9fb1258d7fd90ce0f31e90fd3c4388ec694e5562b9fc9cea6596037cf8f553e`
 
 ## Private fixtures
 

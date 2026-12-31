@@ -1,4 +1,4 @@
-<!-- rhemlet: local-draft-4 + macros -->
+<!-- rhemlet: v1 + macros -->
 # Workshop macros
 
 Macros reuse one block of controls across several places. The rooms call a picker independently; the desks nest a counter inside a desk macro.

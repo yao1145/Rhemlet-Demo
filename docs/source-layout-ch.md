@@ -43,7 +43,7 @@
 - 导入使用直接的相对路径：同目录用 `./name`，跨目录用 `../group/name`。源码中没有 barrel 或再导出索引。
 - `app/App.tsx` 是组合入口，导入它装配的各功能目录。功能目录从 `ui/` 和 `settings/` 导入共享模块以及自己用到的具体模块。功能目录不导入 `app/`。
 - 文件在目录内移动时，同时更新它自身的相对导入和所有引用它的模块。
-- 引擎和编辑器代码继续通过包名导入：`@rhemlet/engine`、`@rhemlet/engine/react`、`@rhemlet/engine/export`、`@rhemlet/engine/authoring`、`@rhemlet/engine/vite` 和 `@rhemlet/editor`。生产构建按锁文件中的精确版本从 npm 安装这两个包。
+- 引擎和编辑器代码继续通过包名导入：`@rhemlet/engine`、`@rhemlet/engine/react`、`@rhemlet/engine/export`、`@rhemlet/engine/authoring`、`@rhemlet/engine/vite` 和 `@rhemlet/editor`。锁文件记录了两个候选包的路径和完整性值。
 
 ## 样式
 

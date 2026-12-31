@@ -199,8 +199,8 @@ try {
   await expect(fallback.last()).toContainText('$$ y = 1 / 0 $$');
   await expect(diagnostics.locator('li')).toHaveCount(2);
 
-  await streamSource.fill('<!-- rhemlet: local-draft-4');
-  await expect(fallback).toHaveText('<!-- rhemlet: local-draft-4');
+  await streamSource.fill('<!-- rhemlet: v1');
+  await expect(fallback).toHaveText('<!-- rhemlet: v1');
   await expect(stream.getByRole('alert')).toHaveCount(0);
   await streamSource.fill('<!-- rhemlet: local-draft-99 -->');
   await expect(stream.locator('.local-inactive')).toBeVisible();

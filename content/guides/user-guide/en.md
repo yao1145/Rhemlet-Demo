@@ -2,7 +2,7 @@
 
 Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
 
-This guide uses the current working tree with syntax revision `local-draft-4`. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Integrations group, which pairs the form with a live BTC/USDT quote. The Playground's Capabilities group demonstrates each component family.
+This guide uses the current working tree with syntax revision `v1`. Existing `local-draft-4` declarations remain valid. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Integrations group, which pairs the form with a live BTC/USDT quote. The Playground's Capabilities group demonstrates each component family.
 
 ## 1. Your first interactive document
 
@@ -58,7 +58,7 @@ Tags have two forms:
 
 Every input needs a `label`. Add `bind` when other content needs the value. When nothing reads the control, omit `bind`; for example, `<timer label="Focus" duration="60">` still works on its own.
 
-Parameter names use letters, digits and underscores, start with a letter or underscore, and are case-sensitive. `x`, `y`, `pi`, `e` and the older built-in function names are reserved. The seven draft-4 helpers (`number`, `string`, `range`, `join`, `split`, `dateAdd`, `formatDate`) may also be parameter names; `name(` calls the function and a bare name reads the parameter. Put display text in `label`.
+Parameter names use letters, digits and underscores, start with a letter or underscore, and are case-sensitive. `x`, `y`, `pi`, `e` and the older built-in function names are reserved. The seven v1 helpers (`number`, `string`, `range`, `join`, `split`, `dateAdd`, `formatDate`) may also be parameter names; `name(` calls the function and a bare name reads the parameter. Put display text in `label`.
 
 Controls that share a parameter must have the same type. Numeric controls must also match `min`, `max` and `step`, and the parameter gets only one explicit `initial`.
 
@@ -524,7 +524,7 @@ A missing row or column gives `null` from `lookup` and an empty list from `row` 
 ### Reuse a group of controls with a macro
 
 ```markdown
-<!-- rhemlet: local-draft-4 + macros -->
+<!-- rhemlet: v1 + macros -->
 
 <use macro="seat-card" title="West room" start="{{ 2 }}" bind-count="west">
 <use macro="seat-card" title="East room" start="{{ 1 }}">
@@ -538,7 +538,7 @@ A missing row or column gives `null` from `lookup` and an empty list from `row` 
 West room has **{{ west }}** seats.
 ```
 
-The prologue `<!-- rhemlet: local-draft-4 + macros -->` enables macro syntax. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
+Macros are enabled by default. Use `<!-- rhemlet: v1 + macros -->` to report conflicts with components named `macro` or `use`. Definitions sit at document level, and calls may appear before their definitions. Parameters receive plain text or one complete expression; literal values belong in static attributes such as `initial`.
 
 Each instance owns its bindings. An output listed in `outputs` is shared with the caller through `bind-<output>`. Panel Reset restores the bindings inside that panel and updates other controls that share them. Open the Workshop macros example for independent calls and for nested macros where one macro calls another and maps both outputs to document parameters.
 

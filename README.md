@@ -2,7 +2,7 @@
 
 **English** · [中文](README-ch.md)
 
-The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins `@rhemlet/engine@0.12.2` and `@rhemlet/editor@0.5.2` from npm. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
+The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the [engine and editor candidates](vendor/README.md) that support syntax `v1`. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
 Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
 
@@ -44,7 +44,7 @@ and a downloaded file as `ok`.
 | Path | Role | Loaded by |
 | --- | --- | --- |
 | `plugin/`, `theme/` | Product runtime extension source | `npm run dev`, `npm run build`, preview and export |
-| `@rhemlet/engine`, `@rhemlet/editor` | Pinned npm releases | every build, test and preview |
+| `@rhemlet/engine`, `@rhemlet/editor` | Pinned candidate archives | every build, test and preview |
 | `vendor/rhemlet-tetris-package-*.tgz`, `vendor/rhemlet-game-2048-package-*.tgz`, `vendor/rhemlet-sci-fi-theme-*.tgz` | Compatibility fixtures | `tests/installed-tetris.test.ts`, `tests/extension-host.test.tsx`, `tests/directory-discovery.test.ts` |
 
 The games and the theme that the site renders are the directories in [plugin/](plugin/README.md) and [theme/](theme/README.md). The installed game and theme tarballs verify that an npm consumer discovers and compiles those packages; the site imports none of them.
