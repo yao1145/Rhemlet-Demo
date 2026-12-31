@@ -4,16 +4,16 @@
 
 These engine and editor candidates support both `v1` and `local-draft-4`. The [lockfile](../package-lock.json) records their paths and SHA-512 integrity values.
 
-- `rhemlet-engine-0.12.2-39fec4650306.tgz` · @rhemlet/engine@0.12.2: `39fec465030688605352891e37ab8b26f4796ab70a11683c2b1ac4d5fc26f505`
-- `rhemlet-editor-0.5.2-a9fb1258d7fd.tgz` · @rhemlet/editor@0.5.2: `a9fb1258d7fd90ce0f31e90fd3c4388ec694e5562b9fc9cea6596037cf8f553e`
+- `rhemlet-engine-0.13.0-d2c02cd9cf35.tgz` · @rhemlet/engine@0.13.0: `d2c02cd9cf35cb109b2db18726069e6b93582059e68e93ce3d32ec5d4db8c47a`
+- `rhemlet-editor-0.6.0-6b7be2f04496.tgz` · @rhemlet/editor@0.6.0: `6b7be2f04496c442200ab19372e3742e0cc12f265c226abed0a0bdfc1e623601`
 
 ## Private fixtures
 
 These content-addressed archives cover the installed discount selector and the example theme and games. The production site discovers local extension source under [plugin/](../plugin/README.md) and [theme/](../theme/README.md). The fixture archives are for checks, not distribution as npm packages.
 
-- `rhemlet-discount-selector-0.1.0-507c8d2d038a.tgz` · rhemlet-discount-selector@0.1.0: `507c8d2d038a78594753ed5b13e1832a04092057abd57b94d58ab37e7fa2db83`
-- `rhemlet-game-2048-package-0.1.1-1c1982c8af38.tgz` · rhemlet-game-2048-package@0.1.1: `1c1982c8af387a4f03a16fbaebe1c659eac9bab23a6136da148a00b710c3af97`
-- `rhemlet-tetris-package-0.1.1-65b912c370a7.tgz` · rhemlet-tetris-package@0.1.1: `65b912c370a7db42f83e0768c277ace7b9bf4e05d58eb088c6438f08d9ef99c9`
-- `rhemlet-sci-fi-theme-1.0.1-f2b0870a5cdc.tgz` · rhemlet-sci-fi-theme@1.0.1: `f2b0870a5cdc8e5c08773a3ac8ffd82878ad10b0816340442467c1277bb9d6ef`
+- `rhemlet-discount-selector-0.1.0-5d8e35804e20.tgz` · rhemlet-discount-selector@0.1.0: `5d8e35804e20b589cc437ed3daa904d558a53eb9a348f81295e15d5c9cecdda1`
+- `rhemlet-game-2048-package-0.1.1-48693dc474bc.tgz` · rhemlet-game-2048-package@0.1.1: `48693dc474bcd75c6d975c1ce88eb6f229ef84e0a5ac368bf9340e0ac0ec10b4`
+- `rhemlet-tetris-package-0.1.1-647950511bce.tgz` · rhemlet-tetris-package@0.1.1: `647950511bcec2b2c85827b1560fbf536bda4771d4f86ddaf87bebaf311d8127`
+- `rhemlet-sci-fi-theme-1.0.1-855dd9f68cbf.tgz` · rhemlet-sci-fi-theme@1.0.1: `855dd9f68cbf4e641cafd0a1b1f6fb1df2e093c12bc3e54491a949e59211bddf`
 
 See the [dependency update guide](../docs/candidate-package-updates-en.md).
