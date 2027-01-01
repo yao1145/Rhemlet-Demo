@@ -1,0 +1,80 @@
+.rhm-wave-loader {
+  display: block;
+  width: 120px;
+  color: var(--site-blue, var(--blue));
+  mask-image: linear-gradient(to right, transparent, black 18% 82%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 18% 82%, transparent);
+}
+
+.rhm-wave-loader.is-feature {
+  width: min(216px, 60vw);
+}
+
+.rhm-wave-loader svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.rhm-wave-axis {
+  stroke: var(--line-strong, var(--line));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.rhm-wave-harmonic {
+  animation: rhm-wave-drift-harmonic 2.6s linear infinite;
+  will-change: transform;
+}
+
+.rhm-wave-harmonic path {
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+
+.rhm-wave-primary {
+  animation: rhm-wave-drift-primary 1.75s linear infinite;
+  will-change: transform;
+}
+
+.rhm-wave-stroke {
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes rhm-wave-drift-primary {
+  from { transform: translateX(0); }
+  to { transform: translateX(-80px); }
+}
+
+@keyframes rhm-wave-drift-harmonic {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rhm-wave-primary,
+  .rhm-wave-harmonic {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rhm-wave-loader {
+    color: Highlight;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .rhm-wave-axis {
+    stroke: CanvasText;
+  }
+  .rhm-wave-wash {
+    display: none;
+  }
+}

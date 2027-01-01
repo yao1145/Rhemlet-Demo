@@ -29,7 +29,7 @@
 | `network/` | `survey-contract.ts`, `survey-network.ts`, `bitcoin-network.ts` | Bitcoin questionnaire contract (endpoint paths, participant header and payload validation) with its development-only HTTP submit and SSE results client, plus the production Binance WebSocket grant for the same article. |
 | `streaming/` | `fake-stream.ts`, `streaming-sample.tsx`, `streaming-sample.css` | Deterministic streaming sample: tokens-per-second pacing, example or host-authored source, stale-result accounting, and a live streaming preview panel. |
 | `content/` | `examples.ts`, `guide-examples.tsx`, `guide-sources.ts`, `guide-view.tsx`, `guide-code.css` | Example catalog discovered from `content/examples/<group>/<id>/{meta.json,en.rmd,zh.rmd}`, the guide view and guide rendering, guide source loading, and guide code styles. Markdown sources stay in the top-level `content/examples/` and `content/guides/` directories. |
-| `ui/` | `Brand.tsx`, `language.ts`, `i18n.tsx`, `icons.tsx`, `night.css`, `use-editor-height.ts`, `use-scroll-container.ts` | Shared brand mark, language detection and persistence, typed copy, icon set, dark-theme tokens and layout hooks. |
+| `ui/` | `Brand.tsx`, `language.ts`, `i18n.tsx`, `icons.tsx`, `loading-wave.tsx`, `loading-wave.css`, `night.css`, `use-editor-height.ts`, `use-scroll-container.ts` | Shared brand mark, language detection and persistence, typed copy, icon set, sine-wave loading indicator, dark-theme tokens and layout hooks. |
 | `settings/` | `component-mode.ts`, `html-options.ts` | Component mode host selection and the HTML capability model. |
 | `developer/` | `developer-tools.tsx`, `developer-tools.css` | Developer tools panel for runtime diagnostics and package inspection. |
 

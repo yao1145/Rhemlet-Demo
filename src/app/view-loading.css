@@ -1,33 +1,131 @@
-/* View switch loading placeholder sized to the content area. */
+/* View switch loading card aligned with the site's editorial paper and plot language. */
 
 .view-loading {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  min-height: min(520px, 62vh);
-  margin-top: var(--space-5);
-  background: var(--paper);
+  min-height: min(500px, 60vh);
+  margin: 28px auto 48px;
+  padding: 40px 24px;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
+  border-radius: 18px;
+  box-shadow: var(--site-shadow);
   overflow: hidden;
   animation: rhm-chrome-rise var(--motion-base) var(--ease-standard) backwards;
 }
-.view-loading::before, .view-loading::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.view-loading::before {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--line-strong) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--line-strong) 55%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
-  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
-}
-.view-loading::after { background: radial-gradient(ellipse 62% 52% at 50% 46%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 72%); }
 
-.view-loading-brand { position: relative; display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
-.view-loading-mark { font-size: clamp(24px, 3.2vw, 40px); font-weight: var(--weight-bold); letter-spacing: -0.03em; line-height: var(--leading-tight); }
-.view-loading-label { color: var(--ink-soft); font-size: var(--text-sm); }
-.view-loading .loading-bar { width: min(220px, 56vw); }
+.view-loading::before,
+.view-loading::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.view-loading::before {
+  inset: 0;
+  --grid-line: color-mix(in srgb, var(--line) 68%, transparent);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 68% 66% at 50% 48%, black 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 48%, black 18%, transparent 78%);
+}
+
+.view-loading::after {
+  inset: auto 0 0;
+  height: clamp(135px, 24vw, 240px);
+  background: url('../home/alpine.webp') center bottom / cover no-repeat;
+  opacity: 0.42;
+  filter: var(--landscape-filter, none);
+  mix-blend-mode: var(--landscape-blend, multiply);
+  mask-image: linear-gradient(transparent, black 55%);
+  -webkit-mask-image: linear-gradient(transparent, black 55%);
+}
+
+.view-loading-brand {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.view-loading-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-family: var(--site-font);
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+
+.view-loading-mark svg {
+  color: var(--site-blue);
+}
+
+.view-loading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink-soft);
+  font-family: var(--site-font);
+  font-size: 13.5px;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+}
+
+.view-loading-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20b27e;
+  box-shadow: 0 0 0 4px #20b27e1c;
+  animation: rhm-loading-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes rhm-loading-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 3px #20b27e1c;
+  }
+  50% {
+    opacity: 0.65;
+    box-shadow: 0 0 0 6px #20b27e08;
+  }
+}
+
+@media (max-width: 760px) {
+  .view-loading {
+    min-height: 360px;
+    margin-top: 12px;
+    border-radius: 14px;
+  }
+  .view-loading-mark {
+    font-size: 23px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .view-loading, .view-loading * { animation-duration: 1ms !important; }
+  .view-loading,
+  .view-loading-dot {
+    animation: none;
+  }
+}
+
+@media print, (forced-colors: active) {
+  .view-loading::before,
+  .view-loading::after {
+    display: none;
+  }
 }

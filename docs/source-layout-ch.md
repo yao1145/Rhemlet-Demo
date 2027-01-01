@@ -29,7 +29,7 @@
 | `network/` | `survey-contract.ts`、`survey-network.ts`、`bitcoin-network.ts` | 比特币问卷的契约（端点路径、参与者请求头和载荷校验）与仅开发环境使用的 HTTP 提交、SSE 结果客户端，以及同一文章在正式环境使用的 Binance WebSocket 授权。 |
 | `streaming/` | `fake-stream.ts`、`streaming-sample.tsx`、`streaming-sample.css` | 确定性的流式示例：按每秒 token 数播放、示例或宿主源码、过期结果统计，并提供实时流式预览面板。 |
 | `content/` | `examples.ts`、`guide-examples.tsx`、`guide-sources.ts`、`guide-view.tsx`、`guide-code.css` | 从 `content/examples/<分组>/<id>/{meta.json,en.rmd,zh.rmd}` 自动发现的示例目录、指南页面与指南渲染、指南源加载，以及指南代码样式。Markdown 源文件仍位于顶层 `content/examples/` 和 `content/guides/`。 |
-| `ui/` | `Brand.tsx`、`language.ts`、`i18n.tsx`、`icons.tsx`、`night.css`、`use-editor-height.ts`、`use-scroll-container.ts` | 共享品牌标识、语言检测与持久化、中英文文案类型、图标集、深色主题 token 和布局 hook。 |
+| `ui/` | `Brand.tsx`、`language.ts`、`i18n.tsx`、`icons.tsx`、`loading-wave.tsx`、`loading-wave.css`、`night.css`、`use-editor-height.ts`、`use-scroll-container.ts` | 共享品牌标识、语言检测与持久化、中英文文案类型、图标集、正弦波加载指示器、深色主题 token 和布局 hook。 |
 | `settings/` | `component-mode.ts`、`html-options.ts` | 组件模式的宿主选择与 HTML 能力模型。 |
 | `developer/` | `developer-tools.tsx`、`developer-tools.css` | 用于运行时诊断和包信息查看的开发者工具面板。 |
 

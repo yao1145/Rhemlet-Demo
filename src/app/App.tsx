@@ -60,6 +60,7 @@ import {
 } from './preview-workbench';
 import { handoffEdit } from './editor-handoff';
 import { Brand } from '../ui/Brand';
+import { LoadingWave } from '../ui/loading-wave';
 import { useSiteView, type AppView } from './site-view';
 import { ViewLoading } from './view-loading';
 
@@ -779,7 +780,7 @@ export default function App() {
             onSourceNavigate={editorView === 'split' && previewDocument.source === source ? revealSource : undefined}
             includeSourceLocations={editorView === 'split' || (sidebarOpen && sidebarTab === 'outline')} />
         ) : !previewFailed && (
-          readingStartup ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>
+          readingStartup ?? <div className="preview-loading" role="status"><LoadingWave /><p>{copy.preview.preparing}</p></div>
         )}
       </div>
     </section>

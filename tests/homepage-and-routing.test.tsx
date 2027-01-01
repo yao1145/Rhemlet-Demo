@@ -4,8 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { compileLocal } from '@rhemlet/engine';
 import { resolveAppView, siteViewUrl } from '../src/app/site-view';
+import { ViewLoading } from '../src/app/view-loading';
+import { ContentLoading } from '../src/content/content-load';
 import { WaveDemo } from '../src/home/WaveDemo';
+import { LanguageProvider } from '../src/ui/i18n';
 import { initialLanguage, LANGUAGE_STORAGE_KEY, localizedLink, rememberLanguage } from '../src/ui/language';
+import { LoadingWave } from '../src/ui/loading-wave';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -198,5 +202,25 @@ describe('homepage WaveDemo snippet', () => {
     expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
     expect(result.diagnostics).toEqual([]);
     expect(markup).toContain('2.5 Hz');
+  });
+});
+
+describe('redesigned wave loading indicators', () => {
+  it('renders feature and compact travelling sine-wave loaders with unique gradient IDs', () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider language="zh">
+        <ViewLoading view="guide" />
+        <ContentLoading />
+        <LoadingWave size="compact" />
+      </LanguageProvider>,
+    );
+    expect(html).toContain('view-loading');
+    expect(html).toContain('正在加载使用指南…');
+    expect(html).toContain('正在加载内容…');
+    expect(html).toContain('rhm-wave-loader is-feature');
+    expect(html).toContain('rhm-wave-loader is-compact');
+    const gradientIds = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map(match => match[1]);
+    expect(gradientIds).toHaveLength(3);
+    expect(new Set(gradientIds).size).toBe(3);
   });
 });

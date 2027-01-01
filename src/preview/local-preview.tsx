@@ -6,6 +6,7 @@ import type { NetworkConfig } from '@rhemlet/engine/runtime';
 import { flushComponentStateOnPageHide } from '@rhemlet/engine/runtime/browser';
 import { host as preparedHost } from 'virtual:rhemlet/prepared-host';
 import { useCopy, useLanguage } from '../ui/i18n';
+import { LoadingWave } from '../ui/loading-wave';
 import { imagePolicy, type ImageAsset } from '../images/image-assets';
 import type { LocalCompiledDocument } from '../compilation/use-local-compilation';
 import type { PreviewStateSession } from '../compilation/preview-state';
@@ -211,7 +212,7 @@ export const LocalPreview = memo(function LocalPreview({
   </div> : null;
   if (!instance || instance.session !== session) {
     if (retry) return <>{retry}{startupFallback}</>;
-    return startupFallback ?? <div className="preview-loading" role="status"><p>{copy.preview.preparing}</p></div>;
+    return startupFallback ?? <div className="preview-loading" role="status"><LoadingWave /><p>{copy.preview.preparing}</p></div>;
   }
   const common = {
     progressive, network, ...imageProps, inlineImageBlobs: true, runtime: instance.runtime, colorScheme,

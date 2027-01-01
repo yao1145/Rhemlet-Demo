@@ -1,8 +1,9 @@
 import { Component, Suspense, type PropsWithChildren, type ReactNode } from 'react';
 import { useCopy } from '../ui/i18n';
+import { LoadingWave } from '../ui/loading-wave';
 
 export function ContentLoading() {
-  return <div className="preview-loading" role="status"><p>{useCopy().content.loading}</p></div>;
+  return <div className="preview-loading" role="status"><LoadingWave /><p>{useCopy().content.loading}</p></div>;
 }
 
 export function ContentLoadError() {
