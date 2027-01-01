@@ -519,3 +519,36 @@ describe('bitcoin component package and Demo host registration', () => {
     }
   });
 });
+
+describe('data-analysis component suite and Demo example', () => {
+  it('registers all three data-analysis components with CSS and renders the bilingual example statically', async () => {
+    const names = host.config.registry.map(item => item.name);
+    expect(names).toEqual(expect.arrayContaining(['calibration-report', 'scientific-chart', 'table-export']));
+    const stylesheet = host.resources.find(item => item.id === 'rhemlet-market/data-analysis.css');
+    expect(stylesheet?.css).toContain('.rhm-da-card');
+
+    const example = EXAMPLES.find(item => item.id === 'data-analysis');
+    expect(example?.section).toBe('integration');
+    for (const language of ['en', 'zh'] as const) {
+      const source = await exampleSource(example!, language);
+      const compiled = compileLocal(source, { config: host.config });
+      if (!compiled.ok) throw new Error(`${language}: ${JSON.stringify(compiled.diagnostics)}`);
+      const runtime = createLocalRuntime(compiled.document);
+      try {
+        const rendered = renderLocalStaticDocument({
+          document: compiled.document,
+          runtime,
+          reactConfig: host.reactConfig,
+          resources: host.resources,
+          locale: language,
+        });
+        if (!rendered.ok) throw new Error(`${language}: ${JSON.stringify(rendered.diagnostics)}`);
+        expect(rendered.markup).toContain('data-calibration-report');
+        expect(rendered.markup).toContain('data-scientific-chart');
+        expect(rendered.markup).toContain('data-table-export');
+      } finally {
+        runtime.dispose();
+      }
+    }
+  });
+});

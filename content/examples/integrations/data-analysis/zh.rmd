@@ -1,0 +1,39 @@
+# 标准曲线与科学数据分析
+
+基于 `data-analysis` 组件套件（`<calibration-report>`、`<scientific-chart>`、`<table-export>`）构建的交互式实验校准报告。样品 **E** 包含偏高的吸光度离群值，可在下方手动剔除观察回归变化；样品 **F** 缺少吸光度读数，已在上游自动过滤。
+
+<dataset name="samples" key="id" types="string,number,number,number,string">
+
+| id | 浓度 | 吸光度 | 误差 | 批次 |
+| --- | --- | --- | --- | --- |
+| A | 0 | 0.10 | 0.01 | I |
+| B | 1 | 0.30 | 0.02 | I |
+| C | 2 | 0.50 | 0.02 | I |
+| D | 3 | 0.70 | 0.03 | II |
+| E | 4 | 1.10 | 0.05 | II |
+| F | 5 | | 0.02 | II |
+
+</dataset>
+
+<computed name="complete" value="{{ filter(samples, item['浓度'] != null && item['吸光度'] != null) }}">
+<computed name="missing_rows" value="{{ filter(samples, item['浓度'] == null || item['吸光度'] == null) }}">
+
+<panel title="校准参数控制">
+<multi-select bind="excluded" label="剔除异常样品" options="{{ map(complete, item['id']) }}"></multi-select>
+<number bind="reading" label="未知样品吸光度读数" initial="0.60" step="0.01">
+</panel>
+
+<computed name="used" value="{{ filter(complete, !contains(excluded, item['id'])) }}">
+<computed name="concentrations" value="{{ map(used, item['浓度']) }}">
+<computed name="absorbances" value="{{ map(used, item['吸光度']) }}">
+<computed name="export_table" value="{{ select(derive(used, '状态', 'active'), 'id', '浓度', '吸光度', '误差', '批次', '状态') }}">
+
+有效样品数：**{{ len(concentrations) }}** · 上游过滤缺失行：**{{ len(missing_rows) }}** · 手动剔除：**{{ len(excluded) }}**。
+
+吸光度统计：中位数 **{{ len(absorbances) > 0 ? formatNumber(median(absorbances), 4) : '—' }}**，下四分位数 **{{ len(absorbances) > 0 ? formatNumber(quantile(absorbances, 0.25), 4) : '—' }}**，样本标准差 **{{ len(absorbances) > 1 ? formatNumber(stddev(absorbances), 4) : '—' }}**。
+
+<calibration-report rows="{{ used }}" x="浓度" y="吸光度" id-col="id" reading="{{ reading }}" title="线性校准曲线" x-label="浓度" y-label="吸光度" x-unit="mg/L" digits="4" show-residuals show-export>
+
+<scientific-chart rows="{{ used }}" x="浓度" y="吸光度" id-col="id" error-col="误差" fit="poly2" title="带误差棒的二次多项式拟合" x-label="浓度 (mg/L)" y-label="吸光度" digits="4">
+
+<table-export rows="{{ export_table }}" filename="calibration-used.csv" label="导出有效样品 CSV" spreadsheet-protect>

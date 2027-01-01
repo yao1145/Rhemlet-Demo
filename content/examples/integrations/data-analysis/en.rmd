@@ -1,0 +1,39 @@
+# Standard Curve & Scientific Data Analysis
+
+An interactive laboratory calibration workbench powered by the `data-analysis` component suite (`<calibration-report>`, `<scientific-chart>`, and `<table-export>`). Sample **E** includes an elevated absorbance outlier you can exclude interactively; sample **F** has a missing reading filtered upstream.
+
+<dataset name="samples" key="id" types="string,number,number,number,string">
+
+| id | concentration | absorbance | sd | batch |
+| --- | --- | --- | --- | --- |
+| A | 0 | 0.10 | 0.01 | I |
+| B | 1 | 0.30 | 0.02 | I |
+| C | 2 | 0.50 | 0.02 | I |
+| D | 3 | 0.70 | 0.03 | II |
+| E | 4 | 1.10 | 0.05 | II |
+| F | 5 | | 0.02 | II |
+
+</dataset>
+
+<computed name="complete" value="{{ filter(samples, item['concentration'] != null && item['absorbance'] != null) }}">
+<computed name="missing_rows" value="{{ filter(samples, item['concentration'] == null || item['absorbance'] == null) }}">
+
+<panel title="Calibration Controls">
+<multi-select bind="excluded" label="Exclude samples" options="{{ map(complete, item['id']) }}"></multi-select>
+<number bind="reading" label="Unknown absorbance reading" initial="0.60" step="0.01">
+</panel>
+
+<computed name="used" value="{{ filter(complete, !contains(excluded, item['id'])) }}">
+<computed name="concentrations" value="{{ map(used, item['concentration']) }}">
+<computed name="absorbances" value="{{ map(used, item['absorbance']) }}">
+<computed name="export_table" value="{{ select(derive(used, 'status', 'active'), 'id', 'concentration', 'absorbance', 'sd', 'batch', 'status') }}">
+
+Active samples: **{{ len(concentrations) }}** · Missing rows filtered: **{{ len(missing_rows) }}** · Excluded: **{{ len(excluded) }}**.
+
+Absorbance summary: median **{{ len(absorbances) > 0 ? formatNumber(median(absorbances), 4) : '—' }}**, lower quartile **{{ len(absorbances) > 0 ? formatNumber(quantile(absorbances, 0.25), 4) : '—' }}**, sample SD **{{ len(absorbances) > 1 ? formatNumber(stddev(absorbances), 4) : '—' }}**.
+
+<calibration-report rows="{{ used }}" x="concentration" y="absorbance" id-col="id" reading="{{ reading }}" title="Linear Calibration Curve" x-label="Concentration" y-label="Absorbance" x-unit="mg/L" digits="4" show-residuals show-export>
+
+<scientific-chart rows="{{ used }}" x="concentration" y="absorbance" id-col="id" error-col="sd" fit="poly2" title="Quadratic Reference Fit with Error Bars" x-label="Concentration (mg/L)" y-label="Absorbance" digits="4">
+
+<table-export rows="{{ export_table }}" filename="calibration-used.csv" label="Export Active Samples CSV" spreadsheet-protect>

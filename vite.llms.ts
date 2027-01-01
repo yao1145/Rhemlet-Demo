@@ -61,6 +61,7 @@ const EXAMPLE_DESCRIPTIONS: Record<string, string> = {
   'network-questionnaire': 'Playground host extension: host-granted channels for a live BTC/USDT quote, answer submission and live tallies.',
   'discount-functions': 'Playground host extension: custom expression function computing a discounted total.',
   'discount-selector': 'Playground host extension: custom discount selector component for comparing quotes.',
+  'data-analysis': 'Playground host extension: standard-curve calibration report, scientific chart with error bars, and RFC 4180 CSV export.',
   diagnostics: 'Intentionally invalid document demonstrating diagnostic messages.',
   games: 'Playground host extension: Tetris and 2048 games built from extension components.',
 };
@@ -69,6 +70,7 @@ const EXAMPLE_NOTES: Partial<Record<string, string>> = {
   'network-questionnaire': 'Uses Playground host-granted channels for the live BTC/USDT quote, answer submission and live tallies.',
   'discount-functions': 'Uses the Playground host-provided discount(price, rate) function in strict mode.',
   'discount-selector': 'Uses the Playground extension component <discount-selector>.',
+  'data-analysis': 'Uses the Playground extension components <calibration-report>, <scientific-chart> and <table-export>.',
   games: 'Uses the Playground extension components <tetris> and <game-2048>.',
   diagnostics: 'Intentionally invalid document for testing diagnostic messages.',
 };
