@@ -105,27 +105,10 @@ describe('playground local documents consumed through the public package', () =>
     });
   }
 
-  it('runs the sci-fi theme example through its public bindings', async () => {
-    const result = compileLocal(await loadExample('sci-fi-theme', 'en'), { config: host.config });
+  it('runs the merged sci-fi theme inside the author example', async () => {
+    const result = compileLocal(await loadExample('author', 'en'), { config: host.config });
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-    const runtime = createLocalRuntime(result.document);
-    try {
-      const nodes = flatten(result.document.nodes);
-      const people = nodes.find(node => node.attrs?.bind === 'people');
-      const annual = nodes.find(node => node.attrs?.bind === 'annual');
-      expect(people?.name).toBe('slider');
-      expect(annual?.name).toBe('toggle');
-      expect(runtime.get(people!)).toBe(2);
-      expect(runtime.get(annual!)).toBe(false);
-      expect(runtime.set(people!, 5)).toEqual([]);
-      expect(runtime.set(annual!, true)).toEqual([]);
-      expect(runtime.evaluate('people * (annual ? 80 : 100)')).toBe(400);
-      expect(runtime.evaluate('crewMonthly')).toBe(400);
-      expect(runtime.evaluate('crewAnnual')).toBe(4800);
-      expect(runtime.text('Monthly total: {{ crewMonthly }} USD.')).toBe('Monthly total: 400 USD.');
-    } finally {
-      runtime.dispose();
-    }
+    expect(result.document.theme).toBe('sci-fi');
   });
 });
 
@@ -174,32 +157,37 @@ describe.each(['en', 'zh'] as const)('%s author capability examples', language =
     return result.document;
   }
 
-  it('restores the built-in function example only with the preview v2 declaration', async () => {
-    const source = await loadExample(DISCOUNT_FUNCTIONS_EXAMPLE, language);
+  const discountSource = [
+    '<number bind="price" label="Price" initial="200">',
+    '<number bind="rate" label="Rate" initial="15">',
+    '<computed name="total" value="{{ discount(price, rate) }}">',
+    'Total: {{ discount(price, rate) }}',
+  ].join('\n\n');
+
+  it('restores the built-in function helper only with the preview v2 declaration', async () => {
     const declaration = exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE)!;
     expect(exampleExpressionOptions(undefined)).toEqual({});
     const options = { config: host.config, ...exampleExpressionOptions(declaration) };
     expect(options.documentExpressionsV2).toBe(declaration);
-    const result = compileLocal(source, options);
+    const result = compileLocal(discountSource, options);
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
     expect(result.document.documentExpressions).toBeUndefined();
     expect(result.document.documentExpressionsV2?.key).toBe(declaration.key);
     const file = await serializeLocalPrecompiled(result, options);
-    expect(await readLocalPrecompiled(file, source, options)).toEqual({ ok: true, result });
-    expect(await readLocalPrecompiled(file, source, { config: host.config })).toEqual({ ok: false, reason: 'options' });
+    expect(await readLocalPrecompiled(file, discountSource, options)).toEqual({ ok: true, result });
+    expect(await readLocalPrecompiled(file, discountSource, { config: host.config })).toEqual({ ok: false, reason: 'options' });
   });
 
   it('scopes signatures and live discount totals to the approved example in both backends', async () => {
-    const source = await loadExample(DISCOUNT_FUNCTIONS_EXAMPLE, language);
     expect(exampleDocumentFunctions('welcome')).toBeUndefined();
     expect(exampleDocumentFunctions(undefined)).toBeUndefined();
-    expect(compileLocal(source, { config: host.config }).ok).toBe(false);
+    expect(compileLocal(discountSource, { config: host.config }).ok).toBe(false);
     const options = { config: host.config, documentExpressionsV2: exampleDocumentFunctions(DISCOUNT_FUNCTIONS_EXAMPLE) };
-    const analysis = analyzeLocalSource(source, options);
+    const analysis = analyzeLocalSource(discountSource, options);
     expect(analysis.functions?.[0].calls).toHaveLength(2);
-    expect(localSignatureAt(analysis, source.indexOf('rate)'))?.activeParameter).toBe(1);
+    expect(localSignatureAt(analysis, discountSource.indexOf('rate)'))?.activeParameter).toBe(1);
     for (const backend of ['v2', 'v3'] as const) {
-      const result = compileLocal(source, options, { backend });
+      const result = compileLocal(discountSource, options, { backend });
       if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
       const runtime = createLocalRuntime(result.document);
       try {
@@ -300,15 +288,18 @@ describe('scenario catalog and capability coverage', () => {
   it('opens with the welcome page and groups examples by purpose', () => {
     expect(DEFAULT_EXAMPLE_ID).toBe('welcome');
     expect(EXAMPLES.find(item => item.section === 'scenario')?.id).toBe('welcome');
-    expect(EXAMPLES.find(item => item.id === 'inputs')?.section).toBe('capability');
+    expect(EXAMPLES.find(item => item.id === 'controls-and-layout')?.section).toBe('capability');
     expect(EXAMPLES.find(item => item.id === 'network-questionnaire')?.section).toBe('integration');
+    expect(EXAMPLES.find(item => item.id === 'data-analysis')?.section).toBe('integration');
     expect(EXAMPLES.find(item => item.id === 'diagnostics')?.section).toBe('debug');
     expect(EXAMPLES.some(item => item.id === 'network-survey')).toBe(false);
     expect(EXAMPLES.some(item => item.id === 'bitcoin')).toBe(false);
   });
 
-  it('spreads the old component tour across focused capability documents', () => {
-    expect(EXAMPLES.filter(example => example.section === 'capability').length).toBeGreaterThan(5);
+  it('keeps a streamlined set of capability documents without retired tours', () => {
+    expect(EXAMPLES.filter(example => example.section === 'capability').map(example => example.id)).toEqual([
+      'controls-and-layout', 'author', 'workshop-macros',
+    ]);
     expect(EXAMPLES.some(example => example.id === 'features')).toBe(false);
     expect(EXAMPLES.some(example => ['explore', 'gallery'].includes(example.id))).toBe(false);
   });
@@ -324,11 +315,20 @@ describe('scenario catalog and capability coverage', () => {
       ['game-2048', 'games'],
       ['network-survey', 'network-questionnaire'],
       ['bitcoin', 'network-questionnaire'],
-      ['minimal-budget', 'proposal'],
+      ['proposal', 'welcome'],
+      ['minimal-budget', 'welcome'],
+      ['survey', 'controls-and-layout'],
+      ['inputs', 'controls-and-layout'],
+      ['actions', 'controls-and-layout'],
+      ['layout', 'controls-and-layout'],
+      ['data', 'data-analysis'],
+      ['sci-fi-theme', 'author'],
+      ['discount-selector', 'welcome'],
+      ['discount-functions', 'welcome'],
       ['repair-desks', 'workshop-macros'],
       ['blog', 'welcome'],
-      ['feedback', 'actions'],
-      ['visuals', 'layout'],
+      ['feedback', 'controls-and-layout'],
+      ['visuals', 'controls-and-layout'],
       ['author-css', 'author'],
       ['author-javascript', 'author'],
       ['extended-html', 'author'],
@@ -339,18 +339,18 @@ describe('scenario catalog and capability coverage', () => {
   });
 
   it('reads the named dataset through lookup, row and column selectors', async () => {
-    const example = EXAMPLES.find(item => item.id === 'data');
-    if (!example) throw new Error('Missing data example');
-    expect(example.section).toBe('capability');
+    const example = EXAMPLES.find(item => item.id === 'data-analysis');
+    if (!example) throw new Error('Missing data-analysis example');
+    expect(example.section).toBe('integration');
     for (const language of ['en', 'zh'] as const) {
-      const result = compileLocal(await exampleSource(example, language));
+      const result = compileLocal(await exampleSource(example, language), { config: host.config });
       if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
       const runtime = createLocalRuntime(result.document);
-      const lead = language === 'zh' ? '负责人' : 'Lead';
+      const col = language === 'zh' ? '吸光度' : 'absorbance';
       try {
-        expect(runtime.text(`{{ lookup(stations, 'bikes', '${lead}') }}`)).toBe('Sam');
-        expect(runtime.text(`{{ join(row(stations, 'bikes'), ' · ') }}`)).toContain(language === 'zh' ? '自行车' : 'Bicycles');
-        expect(runtime.text(`{{ len(column(stations, '${lead}')) }}`)).toBe('3');
+        expect(runtime.text(`{{ lookup(samples, 'C', '${col}') }}`)).toBe('0.50');
+        expect(runtime.text(`{{ join(row(samples, 'C'), ' · ') }}`)).toContain('0.5');
+        expect(runtime.text(`{{ len(column(samples, 'id')) }}`)).toBe('6');
       } finally {
         runtime.dispose();
       }
@@ -358,9 +358,9 @@ describe('scenario catalog and capability coverage', () => {
   });
 
   for (const language of ['en', 'zh'] as const) {
-    it(`${language}: all ${COMPONENT_NAMES.length} component names work across capability documents`, async () => {
+    it(`${language}: all ${COMPONENT_NAMES.length} built-in component names work across capability and integration documents`, async () => {
       const found = new Set<string>();
-      for (const example of EXAMPLES.filter(example => example.section === 'capability')) {
+      for (const example of EXAMPLES.filter(example => example.section === 'capability' || example.section === 'integration')) {
         // Optional capabilities are compiled enabled so their author tags stay quiet.
         const result = compileLocal(await exampleSource(example, language), {
           config: host.config,
@@ -371,7 +371,9 @@ describe('scenario catalog and capability coverage', () => {
         expect(result.diagnostics, example.id).toEqual([]);
         if (result.ok) componentNames(result.document.nodes).forEach(name => found.add(name));
       }
-      expect([...found].sort()).toEqual([...COMPONENT_NAMES].sort());
+      for (const name of COMPONENT_NAMES) {
+        expect(found.has(name), `missing component <${name}>`).toBe(true);
+      }
     });
   }
 });
@@ -414,38 +416,6 @@ describe.each(['en', 'zh'] as const)('%s everyday documents', language => {
       set('probe', 0);
       set('terms', 8);
       expect(runtime.evaluate('approx')).toBe(0);
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('keeps procurement, contingency and budget decisions on the same estimate', async () => {
-    const { runtime, set } = await start('proposal');
-    try {
-      expect(runtime.evaluate('total')).toBeCloseTo(4356);
-      expect(runtime.evaluate('budget - total')).toBeCloseTo(644);
-      set('reuse', true);
-      expect(runtime.evaluate('total')).toBeCloseTo(4092);
-      set('budget', 4000);
-      expect(runtime.evaluate('total > budget')).toBe(true);
-      set('books', 70);
-      expect(runtime.evaluate('total <= budget')).toBe(true);
-    } finally {
-      runtime.dispose();
-    }
-  });
-
-  it('builds an individual survey response from preferences and handles a blank nickname', async () => {
-    const { runtime, set } = await start('survey');
-    try {
-      set('name', '  River  ');
-      set('topics', ['photos', 'writing']);
-      set('pace', 'independent');
-      expect(runtime.evaluate('displayName')).toBe('River');
-      expect(runtime.evaluate('len(topics)')).toBe(2);
-      expect(runtime.evaluate('sessionMinutes')).toBe(120);
-      set('name', '  ');
-      expect(runtime.evaluate('displayName')).toBe(language === 'zh' ? '这位同学' : 'This participant');
     } finally {
       runtime.dispose();
     }
@@ -529,8 +499,7 @@ describe('LLM-readable site index', () => {
     expect(full).not.toContain(`${SITE_ORIGIN}/llms-full.txt`);
     expect(full).toContain('## Diagnostics (intentionally invalid)');
     expect(full).toContain('Note: Uses Playground host-granted channels');
-    expect(full).toContain('Note: Uses the Playground host-provided discount(price, rate) function');
-    expect(full).toContain('Note: Uses the Playground extension component <discount-selector>.');
+    expect(full).toContain('Note: Uses the Playground extension components <calibration-report>, <scientific-chart> and <table-export>.');
     expect(full).toContain('Note: Uses the Playground extension components <tetris> and <game-2048>.');
     expect(full).toContain(byPath.get('/llms/guides/user-guide-en.md')!.source.trim());
     for (const example of EXAMPLES) {

@@ -213,7 +213,7 @@
         <div class="workspace has-editor">
           <aside class="workspace-sidebar" hidden>
             <div class="sidebar-head"><span class="sidebar-head-name" data-first-title></span></div>
-            <nav class="sidebar-body" aria-label="Examples"><a href="?example=inputs" data-first-link>Intake form</a></nav>
+            <nav class="sidebar-body" aria-label="Examples"><a href="?example=controls-and-layout" data-first-link>Controls & layout</a></nav>
           </aside>
           <section class="pane pane-editor">
             <div class="rhemlet-editor rhm-cm6" data-mobile-bar="">
@@ -300,7 +300,7 @@
           article.style.colorScheme = scheme;
           host.querySelector('.rhemlet-editor').dataset.editorTheme = scheme;
           host.querySelectorAll('[data-first-title]').forEach(function (node) { node.textContent = title; });
-          if (lang === 'zh') host.querySelector('[data-first-link]').textContent = '登记表单';
+          if (lang === 'zh') host.querySelector('[data-first-link]').textContent = '控件与版式';
           if (matchMedia('(min-width: 1100px)').matches) {
             host.querySelector('.workspace').classList.add('has-sidebar');
             host.querySelector('aside').hidden = false;

@@ -37,3 +37,41 @@
 <scientific-chart rows="{{ used }}" x="浓度" y="吸光度" id-col="id" error-col="误差" fit="poly2" title="带误差棒的二次多项式拟合" x-label="浓度 (mg/L)" y-label="吸光度" digits="4">
 
 <table-export rows="{{ export_table }}" filename="calibration-used.csv" label="导出有效样品 CSV" spreadsheet-protect>
+
+## 内置数据集视图
+
+同一份 `<dataset>` 也可以直接驱动 Rhemlet 内置的 `lookup` / `row` / `column` 选择器、`<data-table>`、`<chart>`、`<table>` 与 `<plot>`。
+
+样品 **C** 吸光度：**{{ lookup(samples, 'C', '吸光度') }}** · 完整行：{{ join(row(samples, 'C'), ' · ') }} · 样品编号：{{ join(column(samples, 'id'), '、') }}。
+
+<data-table label="样品概览" rows="{{ column(samples, 'id') }}" key="{{ item }}" searchable sortable page-size="3">
+<column label="样品" value="{{ item }}">
+<column label="未知读数" value="{{ reading }}" digits="2" summary="average">
+</data-table>
+
+<grid columns="2">
+<card title="参考柱状图">
+<chart kind="bar" title="参考吸光度" y-label="吸光度">
+| 样品 | 吸光度 |
+| --- | ---: |
+| A | 0.10 |
+| B | {{ 0.30 }} |
+| C | 0.50 |
+| D | 0.70 |
+</chart>
+</card>
+<card title="增强表格">
+<table label="批次目录" searchable sortable page-size="3">
+| 样品 | 批次 |
+| --- | --- |
+| A | {{ lookup(samples, 'A', '批次') }} |
+| B | {{ lookup(samples, 'B', '批次') }} |
+| C | {{ lookup(samples, 'C', '批次') }} |
+| D | {{ lookup(samples, 'D', '批次') }} |
+</table>
+</card>
+</grid>
+
+<plot min="0" max="5" label="理想朗伯–比尔参考线" x-label="浓度 (mg/L)" y-label="吸光度">
+$$ y = 0.2 \cdot x + 0.1 $$
+</plot>

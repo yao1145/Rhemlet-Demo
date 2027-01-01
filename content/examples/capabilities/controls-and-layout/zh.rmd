@@ -1,0 +1,172 @@
+# 控件与版式
+
+在一份文档里集中展示交互表单控件、现场工具、条件引导以及多标签与流程版式。
+
+<anchor id="layout-top">
+
+<jump to="layout-steps" appearance="button" color="#2563eb">跳到版式与动线</jump>
+
+## 登记控件
+
+<panel title="访客登记">
+<input bind="visitor" label="访客姓名" initial="Iris" placeholder="物品由谁送来？">
+<textarea bind="problem" label="需要修什么？" initial="台灯预热后会闪烁。" rows="2">
+<date bind="visitDay" label="到访日期" initial="2026-11-14">
+<input bind="email" label="邮箱" type="email" placeholder="用于发送后续说明">
+<toggle bind="dropOff" label="物品寄存一小时">
+<checkbox bind="partBrought" label="已自带配件" color="#167875">
+</panel>
+
+<panel title="物品与场次">
+<number bind="items" label="物品数量" initial="1" min="1" max="5">
+<slider bind="benchMinutes" label="所需工位时间（分钟）" initial="30" min="15" max="90" step="15">
+<select bind="category" label="类别" initial="lamp">
+<option value="lamp">台灯</option>
+<option value="kettle">电水壶</option>
+<option value="toy">玩具</option>
+</select>
+<choices bind="skill" label="志愿者技能">
+<option value="electrical">电气</option>
+<option value="mechanical">机械</option>
+</choices>
+<radio-group bind="priority" label="优先级" initial="normal">
+<option value="normal">普通</option>
+<option value="urgent">加急</option>
+</radio-group>
+<multi-select bind="parts" label="需要检查的部件" max-selected="3">
+<option value="plug">插头</option>
+<option value="cable">线缆</option>
+<option value="switch">开关</option>
+</multi-select>
+<range-slider label="期望时段" bind-start="fromHour" bind-end="toHour" initial-start="10" initial-end="12" min="9" max="17" step="1">
+<coordinate label="寄存点（米）" bind-x="dropX" bind-y="dropY" initial-x="2" initial-y="3" x-min="0" x-max="10" y-min="0" y-max="10" step="0.5">
+</panel>
+
+**{{ visitor }}** 将在 **{{ visitDay }}** 带来 **{{ items }}** 件物品：{{ problem }}。期望时段：**{{ fromHour }}:00–{{ toHour }}:00**，每件约 **{{ benchMinutes }}** 分钟，寄存点位于 ({{ dropX }}, {{ dropY }})。
+
+<validation when="{{ partBrought || !dropOff }}" message="寄存一小时的物品需要配件。请勾选“已自带配件”，或关闭寄存。" fields="partBrought dropOff">
+
+## 现场流程与引导
+
+<panel title="工位计数">
+<counter bind="repaired" label="已修好物品" initial="2" min="0" max="20">
+<progress label="当日目标" value="{{ repaired / 12 * 100 }}" color="#167875">
+</panel>
+
+<grid columns="2">
+<card title="维修时段">
+<timer label="工位计时" duration="30">
+维修开始时启动计时，接待下一位访客前重置。
+</card>
+<card title="安全检查">
+<checklist bind="checks" label="通电之前" color="#167875">
+- [x] 拔掉电源
+- [ ] 检查线缆
+- [ ] 拍下故障部位
+</checklist>
+</card>
+</grid>
+
+已修好 **{{ repaired }}** 件物品，完成 **{{ len(checks) }}** 项安全检查。
+
+<quiz type="choice" label="台灯没通过线缆检查，第一步做什么？" answer="ask" explanation="损坏的线缆要先更换，再做通电测试，因此物品会回到分诊台。">
+<option value="ask">向访客询问备用线缆</option>
+<option value="test">仍然先通电测试</option>
+</quiz>
+
+<quiz type="number" label="工位计时从 30 分钟开始倒数，过半时还剩多少分钟？" answer="15" tolerance="0">
+</quiz>
+
+<slider bind="people" label="人数" initial="6" min="1" max="30" color="#2563eb">
+
+<p align="center"><badge tone="{{ people >= 20 ? 'warning' : 'success' }}">{{ people >= 20 ? '人数较多' : '场地合适' }}</badge></p>
+
+<if when="{{ people < 5 }}">
+<alert title="小班">一位志愿者就能带完整场。</alert>
+</if>
+<else when="{{ people < 15 }}">
+<alert tone="success" title="标准教室">使用主教室，保留安静角落。</alert>
+</else>
+<else>
+<alert tone="warning" title="分组进行">开两条并行工位，并再请一位负责人。</alert>
+</else>
+
+人数达到 <tooltip text="主教室坐满 20 人，再多就需要分流。">20 人</tooltip> 时，请分组进行。
+
+<section color="#45536f">
+保持入口畅通。<text color="#a2273a">**访客应当先看到队伍，再加入队伍。**</text>
+</section>
+
+<text size="20" font="serif">前台签到</text> · 工位编号 <text font="mono">FD-01</text>
+
+<accordion label="交接问题">
+<disclosure label="来的人比预期多怎么办？" open>
+发放分时回访号，而不是把人拒之门外。
+</disclosure>
+<disclosure label="什么时候撤掉一个工位？">
+负责人来不了时，从安排里去掉该工位，并在分诊台重新分配访客。
+</disclosure>
+</accordion>
+
+<anchor id="layout-steps">
+
+## 版式与动线
+
+<tabs label="谁在读？">
+<tab label="访客">
+带上物品，以及 <tooltip text="写清已经尝试过的办法，可以节省分诊时间。">一张自助说明</tooltip>。
+</tab>
+<tab label="志愿者">
+<steps label="开场流程" bind="openingStep" initial="unlock">
+<step label="开门与布置" value="unlock">
+摆出共用工具箱，测试每一张工位。
+</step>
+<step label="团队简报" value="brief">
+走一遍动线和分诊问题。
+</step>
+</steps>
+</tab>
+<tab label="组织者">
+<grid columns="2">
+<card title="预算">
+<slider bind="budget" label="支出上限（元）" initial="900" min="100" max="2000" step="50">
+</card>
+<card title="人数">
+<number bind="expected" label="预计访客" initial="24" min="0" max="80">
+</card>
+</grid>
+</tab>
+</tabs>
+
+当前步骤：**{{ openingStep == 'unlock' ? '开门与布置' : '团队简报' }}**。支出上限 **{{ budget }} 元**，预计 **{{ expected }}** 位访客。
+
+<timeline title="周六时间表">
+| 事项 | 开始 | 时长 | 说明 |
+| --- | ---: | ---: | --- |
+| 布置与简报 | 0 | 60 | 测试工位，志愿者完成简报 |
+| 开门 | 60 | 15 | 接待台维持队伍 |
+| 上午维修 | 75 | 120 | 三条工位并行 |
+| 收尾与复盘 | 330 | 30 | 记录结果和缺失配件 |
+</timeline>
+
+<diagram bind="stop" initial="checkin" label="访客动线">
+<node id="checkin" label="接待">
+接待台核对预约，给每位访客一个编号。
+</node>
+<node id="triage" label="分诊">
+志愿者询问故障情况，以及物品能否寄存。
+</node>
+<node id="repair" label="维修">
+工位决定物品当场修好，还是需要等待配件。
+</node>
+<edge from="checkin" to="triage" label="排队">
+<edge from="triage" to="repair" label="分配">
+</diagram>
+
+当前节点：**{{ stop }}**。
+
+<if when="{{ stop == 'triage' }}">
+<alert title="问三个问题">哪里坏了、已经试过什么、能否寄存一小时？</alert>
+</if>
+
+<jump to="layout-top" appearance="link">回到顶部</jump>

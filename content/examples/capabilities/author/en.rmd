@@ -1,4 +1,5 @@
 <!-- rhemlet: v1 -->
+<theme name="sci-fi">
 <css>
 h1 {
   border-block-end: 3px solid #0f766e;
@@ -6,9 +7,11 @@ h1 {
 }
 </css>
 
-# Author extensions
+# Author extensions & theme
 
-Three optional capabilities extend the document itself: document CSS, document JavaScript and extended HTML. Each one takes effect only while the host enables it.
+Four optional capabilities customize a document's look and behavior: bundled themes (`<theme name="sci-fi">`), document CSS, document JavaScript, and extended HTML.
+
+<text size="18" font="display">Console theme active</text> · Channel <text font="telemetry">ORB-01</text>
 
 ## Author CSS
 

@@ -1,4 +1,5 @@
 <!-- rhemlet: v1 -->
+<theme name="sci-fi">
 <css>
 h1 {
   border-block-end: 3px solid #0f766e;
@@ -6,9 +7,11 @@ h1 {
 }
 </css>
 
-# 作者扩展
+# 作者扩展与主题
 
-三种可选能力扩展文档本身：作者 CSS、作者 JavaScript 和扩展 HTML。每项能力只在宿主开启时生效。
+四种可选能力定制文档的外观与行为：自定义主题（`<theme name="sci-fi">`）、作者 CSS、作者 JavaScript 与扩展 HTML。
+
+<text size="18" font="display">已启用科幻主题</text> · 频道 <text font="telemetry">ORB-01</text>
 
 ## 作者 CSS
 

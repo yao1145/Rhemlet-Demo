@@ -547,7 +547,7 @@ describe('legacy storage migration', () => {
 
       expect(initialThemeMode()).toBe('dark');
       expect(initialLanguage()).toBe('zh');
-      expect(initialExampleId()).toBe('inputs');
+      expect(initialExampleId()).toBe('controls-and-layout');
       expect(savedDraft('inputs', 'zh')).toBe('# Saved ZH');
       expect(savedDraft('welcome', 'en')).toBe('# Saved EN');
       expect(savedItem(LIBRARY_MODE_STORAGE_KEY)).toBeNull();

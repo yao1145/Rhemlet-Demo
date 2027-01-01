@@ -37,3 +37,41 @@ Absorbance summary: median **{{ len(absorbances) > 0 ? formatNumber(median(absor
 <scientific-chart rows="{{ used }}" x="concentration" y="absorbance" id-col="id" error-col="sd" fit="poly2" title="Quadratic Reference Fit with Error Bars" x-label="Concentration (mg/L)" y-label="Absorbance" digits="4">
 
 <table-export rows="{{ export_table }}" filename="calibration-used.csv" label="Export Active Samples CSV" spreadsheet-protect>
+
+## Built-in dataset views
+
+The same `<dataset>` also feeds Rhemlet's built-in selectors (`lookup`, `row`, `column`), `<data-table>`, `<chart>`, `<table>`, and `<plot>`.
+
+Sample **C** absorbance: **{{ lookup(samples, 'C', 'absorbance') }}** · Full row: {{ join(row(samples, 'C'), ' · ') }} · Sample IDs: {{ join(column(samples, 'id'), ', ') }}.
+
+<data-table label="Sample summary" rows="{{ column(samples, 'id') }}" key="{{ item }}" searchable sortable page-size="3">
+<column label="Sample" value="{{ item }}">
+<column label="Reading" value="{{ reading }}" digits="2" summary="average">
+</data-table>
+
+<grid columns="2">
+<card title="Batch chart">
+<chart kind="bar" title="Reference absorbance" y-label="Absorbance">
+| Sample | Absorbance |
+| --- | ---: |
+| A | 0.10 |
+| B | {{ 0.30 }} |
+| C | 0.50 |
+| D | 0.70 |
+</chart>
+</card>
+<card title="Enhanced table">
+<table label="Batch directory" searchable sortable page-size="3">
+| Sample | Batch |
+| --- | --- |
+| A | {{ lookup(samples, 'A', 'batch') }} |
+| B | {{ lookup(samples, 'B', 'batch') }} |
+| C | {{ lookup(samples, 'C', 'batch') }} |
+| D | {{ lookup(samples, 'D', 'batch') }} |
+</table>
+</card>
+</grid>
+
+<plot min="0" max="5" label="Ideal Beer–Lambert reference line" x-label="Concentration (mg/L)" y-label="Absorbance">
+$$ y = 0.2 \cdot x + 0.1 $$
+</plot>
