@@ -7,6 +7,8 @@ html:root, body.rhemlet-theme {
   --line: #e0e3e9;
   --surface: white;
   --surface-subtle: #f8f9fc;
+  --editor-bg: #f5f7fb;
+  --editor-gutter-bg: #edf1f7;
   --neutral-soft: #eef1f6;
   --site-blue: #194ddd;
   --site-wash: #eaf0ff;
@@ -16,6 +18,10 @@ html:root, body.rhemlet-theme {
   --landscape-blend: multiply;
   --workbench-height: max(480px, calc(100dvh - 94px));
   background: var(--paper);
+}
+.workbench .rhemlet-editor {
+  --code-bg: var(--editor-bg);
+  --code-bg-deep: var(--editor-gutter-bg);
 }
 .workbench .rhemlet-editor[data-editor-theme="dark"] {
   --surface: inherit;
@@ -28,8 +34,8 @@ html:root, body.rhemlet-theme {
   --ink: inherit;
   --ink-soft: inherit;
   --ink-muted: inherit;
-  --code-bg: var(--surface);
-  --code-bg-deep: var(--surface-subtle);
+  --code-bg: var(--editor-bg);
+  --code-bg-deep: var(--editor-gutter-bg);
   --code-ink: var(--ink);
   --code-muted: var(--ink-muted);
 }
@@ -115,7 +121,9 @@ body { font-family: var(--site-font); }
 #rhm-first-document .workbench > .pane-editor {
   animation: rhm-chrome-fade var(--motion-base) var(--ease-standard) backwards;
 }
-.app-shell .rhemlet-editor .cm-gutters { background: var(--surface-subtle); }
+.app-shell .rhemlet-editor .cm-editor,
+.app-shell [data-rhm-native-editor] { background: var(--editor-bg); }
+.app-shell .rhemlet-editor .cm-gutters { background: var(--editor-gutter-bg); border-right: 1px solid var(--line); }
 .app-shell .streaming-view { margin-top: 0; }
 .app-shell .streaming-panel-head h3 {
   font: 620 21px/1.32 var(--site-font);
@@ -128,7 +136,7 @@ body { font-family: var(--site-font); }
 .export-dialog:lang(zh) .export-dialog-head h2 { font-size: 24px; }
 .app-shell .streaming-panel-head { margin-bottom: 14px; }
 .app-shell .streaming-panel { padding: 22px; }
-.app-shell .streaming-source { background: var(--surface-subtle); }
+.app-shell .streaming-source { background: var(--editor-bg); }
 .app-shell .streaming-panel:has(.streaming-preview) .streaming-panel-head h3::before {
   content: '';
   display: inline-block;
