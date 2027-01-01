@@ -252,23 +252,16 @@ interface RowProps {
 }
 
 function TreeRow(props: RowProps) {
-  const { depth, icon, label, expanded, hasChildren, active, contextActive, muted, trailing, renaming } = props;
+  const { icon, label, expanded, hasChildren, active, contextActive, muted, trailing, renaming } = props;
   return (
     <div
-      className={`tree-row${active ? ' is-active' : ''}${contextActive ? ' is-context-target' : ''}${muted ? ' is-muted' : ''}${props.dropActive ? ' is-drop-target' : ''}`}
-      style={{ paddingLeft: 6 + depth * 14 }} role="treeitem"
+      className={`tree-row${active ? ' is-active' : ''}${contextActive ? ' is-context-target' : ''}${muted ? ' is-muted' : ''}${props.dropActive ? ' is-drop-target' : ''}${hasChildren ? ' has-children' : ''}`}
+      role="treeitem"
       data-tree-id={props.nodeId} data-tree-kind={props.nodeKind}
       aria-selected={active || undefined} aria-expanded={hasChildren ? expanded : undefined}
       draggable={props.draggable} onDragStart={props.onDragStart}
       onDragOver={props.onDragOver} onDragLeave={props.onDragLeave} onDrop={props.onDrop}
       onContextMenu={props.onContextMenu}>
-      {hasChildren ? (
-        <button type="button" className={`tree-disclosure${expanded ? ' is-open' : ''}`}
-          aria-label={expanded ? props.labels.collapse(label) : props.labels.expand(label)}
-          onClick={event => { event.stopPropagation(); props.onToggle?.(); }}>
-          <ChevronRightIcon size={14} />
-        </button>
-      ) : <span className="tree-disclosure-spacer" aria-hidden="true" />}
       <span className="tree-icon" aria-hidden="true">{icon}</span>
       {renaming ? (
         <input className="tree-rename" autoFocus value={renaming.value} maxLength={renaming.maxLength} aria-label={label}
@@ -279,6 +272,13 @@ function TreeRow(props: RowProps) {
           }} />
       ) : <button type="button" className="tree-label" title={label} onClick={props.onClick}>{label}</button>}
       {trailing && <span className="tree-trailing">{trailing}</span>}
+      {hasChildren && (
+        <button type="button" className={`tree-disclosure${expanded ? ' is-open' : ''}`}
+          aria-label={expanded ? props.labels.collapse(label) : props.labels.expand(label)}
+          onClick={event => { event.stopPropagation(); props.onToggle?.(); }}>
+          <ChevronRightIcon size={15} />
+        </button>
+      )}
     </div>
   );
 }
@@ -548,10 +548,10 @@ export function DocumentTree(props: DocumentTreeProps) {
         onToggle={() => toggle(key)}
         {...(withinTrash ? {} : dragHandlers(folder.id, folder.id))}
         renaming={withinTrash ? null : renameProps('folder', folder.id)} labels={copy} />
-      {open && <>
+      {open && (children.length > 0 || documents.length > 0) && <div className="tree-children">
         {children.map(child => folderRow(child, depth + 1, withinTrash))}
         {documents.map(doc => documentRow(doc, depth + 1, withinTrash))}
-      </>}
+      </div>}
     </div>;
   };
 
@@ -609,18 +609,22 @@ export function DocumentTree(props: DocumentTreeProps) {
       <div className="tree-branch" role="group">
         <TreeRow depth={0} icon={<FilesIcon />} label={copy.examples} expanded={expanded.has('examples')}
           hasChildren={exampleGroups.length > 0} onClick={() => toggle('examples')} onToggle={() => toggle('examples')} labels={copy} />
-        {expanded.has('examples') && exampleGroups.map(group => {
-          const key = `examples:${group.section}`;
-          const open = expanded.has(key);
-          return <div key={group.section} className="tree-branch" role="group">
-            <TreeRow depth={1} icon={<FolderIcon />} label={copy.sections[group.section]} expanded={open}
-              hasChildren onClick={() => toggle(key)} onToggle={() => toggle(key)} labels={copy} />
-            {open && group.items.map(example => <TreeRow key={example.id} depth={2} icon={<FileIcon />}
-              label={example.title} nodeId={example.id} nodeKind="example"
-              active={activeMode === 'example' && activeExampleId === example.id}
-              onClick={() => { setSelected({ kind: 'example', id: example.id }); props.onSelectExample(example.id); }} labels={copy} />)}
-          </div>;
-        })}
+        {expanded.has('examples') && <div className="tree-children">
+          {exampleGroups.map(group => {
+            const key = `examples:${group.section}`;
+            const open = expanded.has(key);
+            return <div key={group.section} className="tree-branch" role="group">
+              <TreeRow depth={1} icon={<FolderIcon />} label={copy.sections[group.section]} expanded={open}
+                hasChildren onClick={() => toggle(key)} onToggle={() => toggle(key)} labels={copy} />
+              {open && <div className="tree-children">
+                {group.items.map(example => <TreeRow key={example.id} depth={2} icon={<FileIcon />}
+                  label={example.title} nodeId={example.id} nodeKind="example"
+                  active={activeMode === 'example' && activeExampleId === example.id}
+                  onClick={() => { setSelected({ kind: 'example', id: example.id }); props.onSelectExample(example.id); }} labels={copy} />)}
+              </div>}
+            </div>;
+          })}
+        </div>}
       </div>
 
       <div className="tree-divider" role="separator" />
@@ -630,9 +634,12 @@ export function DocumentTree(props: DocumentTreeProps) {
           active={selected?.kind === 'root'} contextActive={isContextTarget('root')}
           onClick={() => setSelected({ kind: 'root' })}
           onContextMenu={event => openContextMenu(event, { kind: 'root', hasDocuments: activeDocCount > 0 })} labels={copy} />
-        {rootFolders.map(folder => folderRow(folder, 1))}
-        {rootDocuments.map(doc => documentRow(doc, 1))}
-        {rootFolders.length === 0 && rootDocuments.length === 0 && <p className="tree-empty">{copy.noDocuments}</p>}
+        {rootFolders.length > 0 || rootDocuments.length > 0 ? (
+          <div className="tree-children">
+            {rootFolders.map(folder => folderRow(folder, 1))}
+            {rootDocuments.map(doc => documentRow(doc, 1))}
+          </div>
+        ) : <p className="tree-empty">{copy.noDocuments}</p>}
       </div>
 
       <div className="tree-divider" role="separator" />
@@ -650,11 +657,12 @@ export function DocumentTree(props: DocumentTreeProps) {
               <TrashIcon size={14} />
             </button>
           ) : null} labels={copy} />
-        {expanded.has('trash') && <>
-          {trash.folders.map(folder => folderRow(folder, 1, true))}
-          {trash.documents.map(doc => documentRow(doc, 1, true))}
-          {trashCount === 0 && <p className="tree-empty">{copy.trashEmpty}</p>}
-        </>}
+        {expanded.has('trash') && (trashCount > 0 ? (
+          <div className="tree-children">
+            {trash.folders.map(folder => folderRow(folder, 1, true))}
+            {trash.documents.map(doc => documentRow(doc, 1, true))}
+          </div>
+        ) : <p className="tree-empty">{copy.trashEmpty}</p>)}
       </div>
     </div>
 
