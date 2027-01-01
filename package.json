@@ -41,7 +41,7 @@
     "check:browser-entry": "node --test scripts/report-browser-entry.test.mjs scripts/reader-fixtures.test.mjs scripts/preview-evidence.test.mjs scripts/preview-timing.test.mjs && node scripts/report-browser-entry.mjs dist --check"
   },
   "dependencies": {
-    "@rhemlet/editor": "file:vendor/rhemlet-editor-0.6.0-7b80aba4ae01.tgz",
+    "@rhemlet/editor": "file:vendor/rhemlet-editor-0.6.0-f6d6960f31ff.tgz",
     "@rhemlet/engine": "file:vendor/rhemlet-engine-0.13.0-d2c02cd9cf35.tgz",
     "gpt-tokenizer": "^4.1.2",
     "react": "19.3.1",
