@@ -61,7 +61,7 @@ import {
 import { handoffEdit } from './editor-handoff';
 import { Brand } from '../ui/Brand';
 import { LoadingWave } from '../ui/loading-wave';
-import { useSiteView, type AppView } from './site-view';
+import { playgroundDocumentUrl, useSiteView, type AppView } from './site-view';
 import { ViewLoading } from './view-loading';
 
 const ExportDialog = lazy(() => import('../export/export-dialog').then(m => ({ default: m.ExportDialog })));
@@ -486,12 +486,26 @@ export default function App() {
     beginPreviewSession();
   }, [beginPreviewSession]);
 
+  const syncDocumentUrl = useCallback((exampleId: string | null) => {
+    const next = playgroundDocumentUrl(window.location.href, exampleId);
+    if (next.href !== window.location.href) {
+      window.history.replaceState(window.history.state, '', next);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'playground' || libraryMode !== 'example') return;
+    const requested = new URLSearchParams(window.location.search).get('example');
+    if (requested && requested !== selectedExample) syncDocumentUrl(selectedExample);
+  }, [view, libraryMode, selectedExample, syncDocumentUrl]);
+
   const enterLibraryMode = useCallback((mode: LibraryMode, openSplit = false) => {
     if (openSplit) setEditorView('split');
     setLibraryMode(mode);
     writeLibraryMode(mode);
+    if (mode === 'documents') syncDocumentUrl(null);
     resetPreviewSession();
-  }, [resetPreviewSession, setEditorView]);
+  }, [resetPreviewSession, setEditorView, syncDocumentUrl]);
 
   const createLibraryDocument = useCallback((name: string, docSource: string, folderId?: string | null, Editor?: WorkbenchEditorComponent) => {
     const doc = library.createDocument(folderId === undefined ? { name, source: docSource } : { name, source: docSource, folderId });
@@ -594,8 +608,9 @@ export default function App() {
     setSelectedExample(target.id);
     setExampleSource(savedDraft(target.id, language));
     enterLibraryMode('example', target.section === 'debug');
+    syncDocumentUrl(target.id);
     safeSetStorage(SELECTION_KEY, target.id);
-  }, [flushSourceWrite, language, setExampleSource, enterLibraryMode]);
+  }, [flushSourceWrite, language, setExampleSource, enterLibraryMode, syncDocumentUrl]);
 
   const restoreExample = useCallback(() => {
     imageTask.current += 1;
@@ -610,9 +625,12 @@ export default function App() {
   const refreshAfterRemoval = useCallback(() => {
     const snap = library.getSnapshot();
     const hasDoc = Boolean(snap.selectedId && library.getDocument(snap.selectedId));
-    if (!hasDoc) setExampleSource(savedDraft(selectedExample, language));
+    if (!hasDoc) {
+      setExampleSource(savedDraft(selectedExample, language));
+      syncDocumentUrl(selectedExample);
+    }
     enterLibraryMode(hasDoc ? 'documents' : 'example');
-  }, [library, selectedExample, language, setExampleSource, enterLibraryMode]);
+  }, [library, selectedExample, language, setExampleSource, enterLibraryMode, syncDocumentUrl]);
 
   const createDocument = useCallback((folderId: string | null) => {
     flushSourceWrite();

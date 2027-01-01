@@ -36,6 +36,13 @@ try {
   await expect(home.locator('html')).toHaveAttribute('lang', 'en');
   await home.goto(new URL('/?example=classroom', baseURL).href);
   await expect(home.locator('.workbench .local-document h1')).toHaveText('Building a square wave from sine waves');
+  await home.locator('.preview-controls-reveal').click();
+  await home.locator('#sidebar-toggle').click();
+  await home.getByRole('button', { name: 'Integrations', exact: true }).click();
+  await home.getByRole('button', { name: 'Data analysis', exact: true }).click();
+  await expect(home).toHaveURL(new URL('/playground/?example=data-analysis', baseURL).href);
+  await home.getByRole('button', { name: 'New document', exact: true }).click();
+  await expect(home).toHaveURL(new URL('/playground/', baseURL).href);
   await home.goto(new URL('/?view=guide#section-2', baseURL).href);
   await expect(home).toHaveURL(new URL('/docs/#section-2', baseURL).href);
   await expect(home.locator('.guide-paper')).toBeVisible();

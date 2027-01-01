@@ -24,6 +24,14 @@ export function siteViewUrl(currentHref: string, next: AppView, workbenchHref: s
   return url;
 }
 
+export function playgroundDocumentUrl(currentHref: string, exampleId: string | null): URL {
+  const url = new URL(currentHref);
+  if (exampleId) url.searchParams.set('example', exampleId);
+  else url.searchParams.delete('example');
+  url.hash = '';
+  return url;
+}
+
 function currentView(): AppView {
   return resolveAppView(location.pathname, location.search);
 }

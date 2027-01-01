@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { compileLocal } from '@rhemlet/engine';
-import { resolveAppView, siteViewUrl } from '../src/app/site-view';
+import { playgroundDocumentUrl, resolveAppView, siteViewUrl } from '../src/app/site-view';
 import { ViewLoading } from '../src/app/view-loading';
 import { ContentLoading } from '../src/content/content-load';
 import { WaveDemo } from '../src/home/WaveDemo';
@@ -145,6 +145,23 @@ describe('site view routing between Playground, Streaming and Docs', () => {
       'https://yaozi.raricy.com/playground/?example=classroom',
     );
     expect(streaming.href).toBe('https://yaozi.raricy.com/playground/?example=classroom&view=streaming');
+  });
+
+  it('updates or clears ?example= in the Playground URL while preserving other query parameters', () => {
+    expect(playgroundDocumentUrl(
+      'https://yaozi.raricy.com/playground/?example=classroom&lang=zh#section-2',
+      'data-analysis',
+    ).href).toBe('https://yaozi.raricy.com/playground/?example=data-analysis&lang=zh');
+
+    expect(playgroundDocumentUrl(
+      'https://yaozi.raricy.com/playground/?compiler=v2',
+      'controls-and-layout',
+    ).href).toBe('https://yaozi.raricy.com/playground/?compiler=v2&example=controls-and-layout');
+
+    expect(playgroundDocumentUrl(
+      'https://yaozi.raricy.com/playground/?example=classroom&lang=en#top',
+      null,
+    ).href).toBe('https://yaozi.raricy.com/playground/?lang=en');
   });
 });
 
