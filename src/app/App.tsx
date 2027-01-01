@@ -59,12 +59,10 @@ import {
   readNativeEditor, type NativeEditorSnapshot,
 } from './preview-workbench';
 import { handoffEdit } from './editor-handoff';
-import { introRequested } from './splash/intro-timeline';
 import { Brand } from '../ui/Brand';
 import { useSiteView, type AppView } from './site-view';
 import { ViewLoading } from './view-loading';
 
-const SplashIntro = lazy(() => import('./splash/splash-intro').then(m => ({ default: m.SplashIntro })));
 const ExportDialog = lazy(() => import('../export/export-dialog').then(m => ({ default: m.ExportDialog })));
 const GuideView = lazy(() => import('../content/guide-view').then(m => ({ default: m.GuideView })));
 const StreamingSample = lazy(() => import('../streaming/streaming-sample').then(m => ({ default: m.StreamingSample })));
@@ -82,14 +80,6 @@ function loadWorkbenchEditor() {
     editorChunk = undefined;
     throw error;
   });
-}
-
-function SkipUnavailableIntro() {
-  useLayoutEffect(() => {
-    document.documentElement.dataset.intro = 'off';
-    document.getElementById('intro-boot')?.remove();
-  }, []);
-  return null;
 }
 
 function download(name: string, data: BlobPart, type: string) {
@@ -1022,11 +1012,6 @@ export default function App() {
           />
         </ContentLoadBoundary>}
       </div>
-      {introRequested(window.location.search) && (
-        <ContentLoadBoundary fallback={null} errorFallback={<SkipUnavailableIntro />}>
-          <SplashIntro colorScheme={dark ? 'dark' : 'light'} />
-        </ContentLoadBoundary>
-      )}
     </LanguageProvider>
   );
 }

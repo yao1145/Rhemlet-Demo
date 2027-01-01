@@ -131,7 +131,7 @@ describe('site view routing between Playground, Streaming and Docs', () => {
     const backToPlayground = siteViewUrl(
       'https://yaozi.raricy.com/docs/?lang=en',
       'playground',
-      'https://yaozi.raricy.com/playground/?example=classroom&intro=1&view=streaming',
+      'https://yaozi.raricy.com/playground/?example=classroom&view=streaming',
     );
     expect(backToPlayground.href).toBe('https://yaozi.raricy.com/playground/?example=classroom&lang=en');
 
@@ -148,8 +148,6 @@ describe('homepage and docs pre-paint bootstrap scripts', () => {
   it('redirects legacy root Playground and Docs query links to their new entries', () => {
     expect(runBootScript('index.html', { href: 'https://yaozi.raricy.com/?example=classroom#top' }).replaced)
       .toEqual(['./playground/?example=classroom#top']);
-    expect(runBootScript('index.html', { href: 'https://yaozi.raricy.com/?intro=1' }).replaced)
-      .toEqual(['./playground/?intro=1']);
     expect(runBootScript('index.html', { href: 'https://yaozi.raricy.com/?compiler=v2' }).replaced)
       .toEqual(['./playground/?compiler=v2']);
     expect(runBootScript('index.html', { href: 'https://yaozi.raricy.com/?view=streaming' }).replaced)

@@ -329,7 +329,7 @@ body, .masthead, .preview-stage {
 
 .workbench .editor-workspace > :is(.editor-preview, .editor-shell) { transition: opacity 150ms var(--ease-standard); }
 @starting-style {
-  html[data-intro="off"] [data-pane-switch] .workbench .editor-workspace > :is(.editor-preview, .editor-shell) { opacity: 0; }
+  [data-pane-switch] .workbench .editor-workspace > :is(.editor-preview, .editor-shell) { opacity: 0; }
 }
 
 .preview-loading {

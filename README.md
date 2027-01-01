@@ -6,7 +6,7 @@ The Rhemlet Playground includes an editor, live preview, a document library, HTM
 
 The [homepage](https://yaozi.raricy.com/) links to the [Playground](https://yaozi.raricy.com/playground/) and its [user guide](https://yaozi.raricy.com/docs/). Both pages follow the browser’s preferred language and remember a manual selection. The URL parameters `?lang=zh` and `?lang=en` override the preference for a visit. Existing example links such as `/?example=classroom` still open the Playground.
 
-In the Playground, the document opens immediately. To replay the complete branded walkthrough, open `?intro=1`. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
+In the Playground, the document opens immediately. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
 
 The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
 

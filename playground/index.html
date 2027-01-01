@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-intro="off" data-page="playground">
+<html lang="en" data-page="playground">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,19 +17,6 @@
            matching it here keeps the page width still while those styles load. */
         scrollbar-width: thin;
         background: #fcfbf7;
-        /* The boot splash and the intro draw the same brand, so the handover
-           between them cannot move it. Both render these metrics and scale
-           the brand by --intro-brand-scale while it stands alone. */
-        --intro-brand-scale: 1.25;
-        --intro-mark-size: clamp(30px, 4.6vw, 56px);
-        --intro-mark-leading: 1.25;
-        --intro-tagline-size: 14px;
-        --intro-tagline-leading: 1.6;
-        --intro-brand-gap: 8px;
-        --intro-brand-flow: column;
-        --intro-brand-align: center;
-        /* The intro insets its brand by this padding before centring it. */
-        --intro-pad: clamp(14px, 3vw, 40px);
       }
 
       html[data-theme="dark"] {
@@ -40,136 +27,9 @@
         width: 11px;
         height: 11px;
       }
-
-      /* The intro covers the page, so the page stays locked while it plays: a
-         scrollbar appearing mid-intro would shift the fixed overlay. */
-      html[data-intro="on"] {
-        overflow: hidden;
-      }
-
-      /* Boot splash: the intro's first beat, shown before the app bundle runs. */
-      .intro-boot {
-        position: fixed;
-        inset: 0;
-        /* The gutter width changes with the app's scrollbar styles, so the
-           splash spans the viewport instead of the layout box. */
-        width: 100vw;
-        z-index: 1001;
-        /* The intro clips the same way, and an unclipped layer draws its text
-           without subpixel anti-aliasing, which the handover would show. */
-        overflow: hidden;
-        background: #fcfbf7;
-        color: #111;
-        font-family: "Inter", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-        /* The app sets both on the body, and they change how the text is drawn. */
-        -webkit-font-smoothing: antialiased;
-        text-rendering: optimizeLegibility;
-      }
-
-      html[data-theme="dark"] .intro-boot {
-        background: #141517;
-        color: #f4f2ef;
-      }
-
-      html[data-intro="off"] .intro-boot {
-        display: none;
-      }
-
-      .intro-boot::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image:
-          linear-gradient(to right, rgba(214, 212, 210, 0.55) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(214, 212, 210, 0.55) 1px, transparent 1px);
-        background-size: 32px 32px;
-        -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
-        mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
-      }
-
-      html[data-theme="dark"] .intro-boot::before {
-        background-image:
-          linear-gradient(to right, rgba(74, 76, 82, 0.55) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(74, 76, 82, 0.55) 1px, transparent 1px);
-      }
-
-      .intro-boot::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(ellipse 62% 52% at 50% 46%, rgba(31, 90, 232, 0.1), transparent 72%);
-      }
-
-      html[data-theme="dark"] .intro-boot::after {
-        background: radial-gradient(ellipse 62% 52% at 50% 46%, rgba(122, 162, 255, 0.1), transparent 72%);
-      }
-
-      /* The brand sits where the intro centres its own, through the same
-         transform, so the two render alike down to the pixel. */
-      .intro-boot-brand {
-        position: absolute;
-        top: var(--intro-pad);
-        right: var(--intro-pad);
-        left: var(--intro-pad);
-        display: flex;
-        flex-direction: var(--intro-brand-flow);
-        align-items: var(--intro-brand-align);
-        justify-content: center;
-        gap: var(--intro-brand-gap);
-        text-align: center;
-        transform: translateY(calc(50vh - var(--intro-pad) - 50%)) scale(var(--intro-brand-scale));
-      }
-
-      .intro-boot-mark {
-        font-size: var(--intro-mark-size);
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: var(--intro-mark-leading);
-      }
-
-      .intro-boot-tagline {
-        color: #55524e;
-        font-size: var(--intro-tagline-size);
-        line-height: var(--intro-tagline-leading);
-      }
-
-      html[data-theme="dark"] .intro-boot-tagline {
-        color: #c9c6c1;
-      }
-
-      /* The saved language picks one of the two taglines. These stay at zero
-         specificity so the narrow layout below can hide both. */
-      :where(.intro-boot-tagline[lang="zh-CN"]),
-      :where(html[lang^="zh"] .intro-boot-tagline[lang="en"]) {
-        display: none;
-      }
-
-      :where(html[lang^="zh"] .intro-boot-tagline[lang="zh-CN"]) {
-        display: block;
-      }
-
-      @media (max-width: 760px) and (orientation: portrait) {
-        .intro-boot-tagline {
-          display: none;
-        }
-      }
-
-      @media (max-height: 560px) {
-        html {
-          /* The brand shares one line here, and a scaled baseline does not
-             land where a natively sized one does, so it keeps its size. */
-          --intro-brand-scale: 1;
-          --intro-mark-size: clamp(18px, 3vw, 24px);
-          --intro-tagline-size: 12px;
-          --intro-brand-gap: 12px;
-          --intro-brand-flow: row;
-          --intro-brand-align: baseline;
-          --intro-pad: clamp(8px, 2vw, 16px);
-        }
-      }
     </style>
     <script>
-      // Apply the saved theme and language, and decide before first paint whether the intro plays.
+      // Apply the saved theme and language before first paint.
       (function () {
         var root = document.documentElement;
         function readPref(suffix) {
@@ -196,18 +56,6 @@
           language = locales.find(function (value) { return /^(zh|en)(-|$)/i.test(value); });
         }
         root.lang = /^zh/i.test(language) ? 'zh-CN' : 'en';
-        try {
-          var asked = new URLSearchParams(location.search).get('intro');
-          root.dataset.intro = asked === '1' ? 'on' : 'off';
-        } catch (error) {}
-        // Never keep the splash over an app that failed to start.
-        setTimeout(function () {
-          var boot = document.getElementById('intro-boot');
-          if (boot) boot.remove();
-          // The intro releases the page when it ends, so an intro that is no
-          // longer on screen means nothing else will.
-          if (root.dataset.intro === 'on' && !document.querySelector('.intro')) root.dataset.intro = 'off';
-        }, 12000);
       })();
     </script>
   </head>
@@ -234,7 +82,7 @@
     </div>
     <script>
       // Fail closed. Never flash a welcome article in front of a saved edit, private
-      // document, another example, or the explicitly requested introduction.
+      // document, or another example.
       (function () {
         var host = document.getElementById('rhm-first-document');
         function readPref(suffix) {
@@ -246,7 +94,7 @@
           var qs = new URLSearchParams(location.search), requested = qs.get('example');
           var id = requested || readPref('selection') || 'welcome';
           var lang = document.documentElement.lang === 'zh-CN' ? 'zh' : 'en';
-          if (qs.get('view') === 'guide' || qs.get('view') === 'streaming' || qs.get('intro') === '1' || (!requested && readPref('documents:mode') === 'documents')) return null;
+          if (qs.get('view') === 'guide' || qs.get('view') === 'streaming' || (!requested && readPref('documents:mode') === 'documents')) return null;
           var saved = readPref('local:source:' + lang + ':' + id);
           if (saved === null && lang === 'en') saved = readPref('local:source:' + id);
           if (saved !== null) {
@@ -329,16 +177,6 @@
         <p>Interactive Markdown documents that run on the reader’s device. Enable JavaScript to use the Playground, or read the <a href="/llms.txt">llms.txt index</a> and <a href="/llms-full.txt">full text guide and examples</a>.</p>
       </main>
     </noscript>
-    <div class="intro-boot" id="intro-boot" aria-hidden="true">
-      <div class="intro-boot-brand">
-        <span class="intro-boot-mark">Rhemlet</span>
-        <span class="intro-boot-tagline" lang="en">Interactive Markdown that runs on the reader’s device</span>
-        <span class="intro-boot-tagline" lang="zh-CN">在读者设备上运行的交互式 Markdown 文档</span>
-      </div>
-    </div>
-    <script>
-      if (document.documentElement.dataset.intro !== 'on') document.getElementById('intro-boot').remove();
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

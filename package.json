@@ -23,7 +23,6 @@
     "test:compiler-matrix": "node scripts/verify-compiler-matrix.mjs",
     "test:editor-v3": "node scripts/verify-editor-v3.mjs",
     "test:first-document": "node scripts/verify-first-document.mjs",
-    "test:intro": "node scripts/verify-intro.mjs",
     "test:editor": "node scripts/verify-editor-import.mjs && node scripts/verify-editor-scroll.mjs && node scripts/verify-editor-views.mjs && node scripts/verify-source-navigation.mjs",
     "test:toolbar": "node scripts/verify-editor-toolbar.mjs",
     "test:toolbar:compact": "node scripts/verify-toolbar-compact.mjs",

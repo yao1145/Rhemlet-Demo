@@ -2,9 +2,7 @@ import { useCopy } from '../ui/i18n';
 import './view-loading.css';
 
 /**
- * Plays while a view loads the resources it needs. It reuses the intro's
- * opening beat, so a page switch reads as the same brand moment, and the
- * Suspense fallback keeps it on screen exactly as long as the load takes.
+ * Shown as the Suspense fallback while a view loads its lazy chunk.
  */
 export function ViewLoading({ view }: { view: 'streaming' | 'guide' }) {
   const copy = useCopy();

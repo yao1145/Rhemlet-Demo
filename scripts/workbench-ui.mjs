@@ -3,7 +3,7 @@ import {installEditorProbe,readEditorSource} from './editor-probe.mjs';
 
 /** Open the workbench with a stable editor fixture, unless the URL selects one. */
 export async function openWorkbench(page,value) {
-  const url=new URL(value);url.searchParams.delete('editor');url.searchParams.set('intro','0');
+  const url=new URL(value);url.searchParams.delete('editor');
   if (url.pathname === '/') url.pathname = '/playground/';
   if (!url.searchParams.has('example')) await page.addInitScript(() => {
     if (!localStorage.getItem('rhemlet:selection')) localStorage.setItem('rhemlet:selection', 'author');

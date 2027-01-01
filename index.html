@@ -14,7 +14,7 @@
         query.delete('view');
         const search = query.toString();
         location.replace('./docs/' + (search ? '?' + search : '') + location.hash);
-      } else if (['example', 'intro', 'compiler', 'view'].some(key => query.has(key))) {
+      } else if (['example', 'compiler', 'view'].some(key => query.has(key))) {
         location.replace('./playground/' + location.search + location.hash);
       }
       function readPref(suffix) {

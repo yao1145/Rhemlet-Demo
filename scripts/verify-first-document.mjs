@@ -1,4 +1,4 @@
-// npm run build first. With JS held, prove that a real document (not an intro,
+// npm run build first. With JS held, prove that a real document (not a
 // skeleton or raw markdown) is visible and that a private draft never leaks.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -47,7 +47,6 @@ try {
     assert(body.includes(language === 'zh' ? '轻巧便携' : 'Portable'));
     const before = await article.locator('h1').evaluate(rect);
     assert(!await p.locator('#root').innerText());
-    await expect(p.locator('#intro-boot, .intro')).toHaveCount(0);
     // The illustrated welcome uses the site's sans and two serif faces. Math
     // fonts and other document-specific resources still load only on demand.
     const fonts = await p.evaluate(() => performance.getEntriesByType('resource')
@@ -100,7 +99,7 @@ try {
     await p.close();
   }
   {
-    const {p,release,errors} = await frozen({ path:'/?example=controls-and-layout&intro=0' });
+    const {p,release,errors} = await frozen({ path:'/?example=controls-and-layout' });
     const reading = p.locator('#rhm-first-document [data-rhm-startup]');
     await expect(reading.locator('h1')).toHaveText('Controls & layout');
     const opening = await reading.locator('p').first().innerText();
@@ -155,7 +154,7 @@ try {
     }
   }
   for (const options of [
-     {path:'/?intro=1'}, {path:'/?example=unknown'},
+    {path:'/?example=unknown'},
     {storage:{'rhemlet:local:source:en:welcome':'# my private draft'}},
     {storage:{'rhemlet:local:source:welcome':''}},
     {storage:{'rhemlet:documents:mode':'documents'}},
@@ -171,21 +170,9 @@ try {
   }
   {
     const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await page.route(/\/splash-intro-[^/]+\.js$/, route => route.abort());
-    await page.goto('http://127.0.0.1:' + port + '/playground/?intro=1');
-    await expect(page.locator('html')).toHaveAttribute('data-intro', 'off');
-    await expect(page.locator('#intro-boot')).toHaveCount(0);
-    await expect(page.locator('#root article.local-document h1').first()).toBeVisible();
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-  {
-    const page = await browser.newPage();
     const editor = /\/workbench-editor-[^/]+\.js$/;
     await page.route(editor, route => route.abort());
-    await page.goto('http://127.0.0.1:' + port + '/playground/?intro=0');
+    await page.goto('http://127.0.0.1:' + port + '/playground/');
     await page.locator('[data-editor-view-option=edit]:visible').first().click();
     const retry = page.getByRole('button', { name: 'Retry editor' });
     await expect(retry).toBeVisible();

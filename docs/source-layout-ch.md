@@ -20,7 +20,7 @@
 | 目录 | 文件 | 职责 |
 | --- | --- | --- |
 | `home/` | `main.tsx`、`WaveDemo.tsx`、`home.css`、`alpine.webp` | 挂载在 `/` 的产品首页。渲染首屏、独立的交互式 `wave.rmd` 演示卡片、精选示例卡片与站点导航，不加载编译器或编辑器。 |
-| `app/` | `App.tsx`、`site-view.ts`、`styles.css`、`author.css`、`product.css`、`preview-workbench.tsx`、`workbench-editor.ts`、`splash/` | Playground 与文档外壳。`site-view.ts` 同步 `/playground/`、`/playground/?view=streaming` 与 `/docs/` 路由，在同会话切换期间保持编辑器草稿与编译 Worker 存活。样式表覆盖页面外壳、共享产品外观、工作台布局和创作工具栏。`splash/` 负责开屏动画：它输入并驱动的文档、阶段时间线、源码着色，以及在 Playground 加载期间覆盖其上的浮层。 |
+| `app/` | `App.tsx`、`site-view.ts`、`styles.css`、`author.css`、`product.css`、`preview-workbench.tsx`、`workbench-editor.ts` | Playground 与文档外壳。`site-view.ts` 同步 `/playground/`、`/playground/?view=streaming` 与 `/docs/` 路由，在同会话切换期间保持编辑器草稿与编译 Worker 存活。样式表覆盖页面外壳、共享产品外观、工作台布局和创作工具栏。 |
 | `documents/` | `document-library.ts`、`document-library-codec.ts`、`document-tree.tsx`、`document-tree.css`、`document-outline.tsx`、`document-outline.css`、`document-outline-model.ts`、`use-draft-persistence.ts`、`workspace-storage.ts` | 个人文档库模型及其带版本号的存储编解码、文件夹与回收站处理、示例草稿持久化、侧栏文档树和标题大纲工作区。 |
 | `compilation/` | `use-local-compilation.ts`、`local-compile-worker.ts`、`preview-state.ts`、`diagnostics.ts`、`diagnostic-scope.ts`、`diagnostic-list.tsx`、`component-state-storage.ts` | 基于 Worker 的本地编译 hook、编译 Worker 入口、临时预览会话、诊断辅助函数与列表、带作用域的诊断与链路历史，以及组件进度存储。 |
 | `images/` | `image-assets.ts`、`image-assets-panel.tsx`、`image-copy.ts`、`use-document-images.ts`、`example-images.ts` | 图片校验与限额、IndexedDB 存储、内置示例图片、图片面板及其文案。 |

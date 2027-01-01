@@ -16,7 +16,6 @@ export function siteViewUrl(currentHref: string, next: AppView, workbenchHref: s
   const url = new URL(next === 'guide' ? '../docs/' : '../playground/', currentHref);
   if (next !== 'guide') {
     url.search = new URL(workbenchHref).search;
-    url.searchParams.delete('intro');
     url.searchParams.delete('view');
     if (next === 'streaming') url.searchParams.set('view', next);
   }
