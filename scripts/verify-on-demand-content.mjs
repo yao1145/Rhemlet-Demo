@@ -42,10 +42,10 @@ const CONTENT_MARKERS = [
   ['guide:zh', 'Rhemlet 新用户指南'],
   ['welcome:en', 'Welcome to <text size='],
   ['welcome:zh', '欢迎来到 <text size='],
-  ['proposal:en', 'A reading corner for the community room'],
-  ['proposal:zh', '把社区活动室的一角留给阅读'],
-  ['survey:en', 'What shall we learn this weekend?'],
-  ['survey:zh', '这个周末，一起学点什么？'],
+  ['author:en', 'Author extensions & theme'],
+  ['author:zh', '作者扩展与主题'],
+  ['controls-and-layout:en', '# Controls & layout'],
+  ['controls-and-layout:zh', '# 控件与版式'],
   ['classroom:en', 'Building a square wave from sine waves'],
   ['classroom:zh', '用正弦波拼出一个方波'],
 ];
@@ -151,35 +151,36 @@ export async function verifyOnDemandContent(browser, baseURL) {
 
     // Hold one source request past another selection. Its response must never
     // replace or persist the active example's draft.
-    const proposalHold = tracker.hold('proposal:en');
+    const authorHold = tracker.hold('author:en');
     try {
-      await page.getByText('Scenarios', { exact: true }).click();
-      await page.locator('[data-tree-id="proposal"]').click();
-      await expect.poll(() => proposalHold.seen, {
-        message: 'The proposal source request starts before another selection',
+      await page.getByText('Capabilities', { exact: true }).click();
+      await page.locator('[data-tree-id="author"]').click();
+      await expect.poll(() => authorHold.seen, {
+        message: 'The author source request starts before another selection',
         timeout: 10_000,
       }).toBe(true);
-      await page.locator('[data-tree-id="survey"]').click();
-      await expect(preview).toContainText('What shall we learn this weekend?');
-      proposalHold.release.resolve();
-      await proposalHold.done.promise;
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:survey')))
-        .toContain('What shall we learn this weekend?');
-      expect(await page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:proposal'))).toBeNull();
-      await expect(preview).toContainText('What shall we learn this weekend?');
+      await page.locator('[data-tree-id="controls-and-layout"]').click();
+      await expect(preview).toContainText('Controls & layout');
+      authorHold.release.resolve();
+      await authorHold.done.promise;
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:controls-and-layout')))
+        .toContain('Controls & layout');
+      expect(await page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:author'))).toBeNull();
+      await expect(preview).toContainText('Controls & layout');
       expect(compileWorkers).toHaveLength(1);
     } finally {
-      proposalHold.release.resolve();
+      authorHold.release.resolve();
     }
 
     // Both results are already available. Changing documents must still
     // switch the preview and its interactive state even without a Worker job.
     const beforeSwitch = await compileRequests();
-    expect(beforeSwitch).toContain('example:survey:en');
+    expect(beforeSwitch).toContain('example:controls-and-layout:en');
+    await page.getByText('Scenarios', { exact: true }).click();
     await page.locator('[data-tree-id="welcome"]').click();
     await expect(preview.getByRole('heading', { name: 'Welcome to Rhemlet!' })).toBeVisible();
-    await page.locator('[data-tree-id="survey"]').click();
-    await expect(preview).toContainText('What shall we learn this weekend?');
+    await page.locator('[data-tree-id="controls-and-layout"]').click();
+    await expect(preview).toContainText('Controls & layout');
     expect(await compileRequests()).toEqual(beforeSwitch);
 
     // Entering a view plays the loading animation for exactly as long as its
@@ -197,7 +198,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
     await expect(loading).toHaveCount(0);
     await nav.getByRole('button', { name: 'Playground' }).click();
-    await expect(preview).toContainText('What shall we learn this weekend?');
+    await expect(preview).toContainText('Controls & layout');
     expect(compileWorkers).toHaveLength(1);
     expect(await compileRequests()).toEqual(beforeSwitch);
     await nav.getByRole('button', { name: 'User Guide' }).click();
@@ -207,7 +208,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await switchWorkbenchLanguage(page);
     await expect(page.getByRole('heading', { name: 'Rhemlet 新用户指南' })).toBeVisible();
     expect(tracker.loaded.has('guide:zh')).toBe(true);
-    expect(tracker.loaded.has('survey:zh')).toBe(false);
+    expect(tracker.loaded.has('controls-and-layout:zh')).toBe(false);
 
     const { promise: streamingGate, resolve: releaseStreaming } = Promise.withResolvers();
     await page.route(STREAMING_SAMPLE, async route => {
@@ -223,9 +224,9 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(loading).toHaveCount(0);
     expect(requested(STREAMING_SAMPLE)).toBe(true);
     await nav.getByRole('button', { name: 'Playground' }).click();
-    await expect(preview).toContainText('这个周末，一起学点什么？');
-    expect(tracker.loaded.has('survey:zh')).toBe(true);
-    expect((await compileRequests()).at(-1)).toBe('example:survey:zh');
+    await expect(preview).toContainText('控件与版式');
+    expect(tracker.loaded.has('controls-and-layout:zh')).toBe(true);
+    expect((await compileRequests()).at(-1)).toBe('example:controls-and-layout:zh');
     expect(tracker.unknown).toEqual([]);
     expect(errors).toEqual([]);
   } finally {

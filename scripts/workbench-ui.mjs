@@ -5,7 +5,7 @@ import {installEditorProbe,readEditorSource} from './editor-probe.mjs';
 export async function openWorkbench(page,value) {
   const url=new URL(value);url.searchParams.delete('editor');url.searchParams.set('intro','0');
   if (!url.searchParams.has('example')) await page.addInitScript(() => {
-    if (!localStorage.getItem('rhemlet:selection')) localStorage.setItem('rhemlet:selection', 'sci-fi-theme');
+    if (!localStorage.getItem('rhemlet:selection')) localStorage.setItem('rhemlet:selection', 'author');
   });
   await page.goto(url.href);
   await installEditorProbe(page);

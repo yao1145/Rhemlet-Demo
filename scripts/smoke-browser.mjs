@@ -24,12 +24,12 @@ try {
     await openWorkbench(page, baseURL);
 
     await expect(page.locator('.local-document')).toBeVisible();
-    await expect(page.getByRole('slider', { name: 'People', exact: true })).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Copies', exact: true })).toBeVisible();
 
-    const slider = page.getByRole('slider', { name: 'People', exact: true });
+    const slider = page.getByRole('slider', { name: 'Copies', exact: true });
     await slider.focus();
     await slider.press('ArrowRight');
-    await expect(page.locator('.local-document')).toContainText('Current headcount: 3');
+    await expect(page.locator('.local-document')).toContainText('Print order: 3 copies');
 
     if (width === 390) {
       await clickWorkbenchAction(page, 'Show source');
@@ -51,11 +51,11 @@ try {
       offline.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
       await offline.goto(pathToFileURL(htmlPath).href);
       await expect(offline.locator('.local-document')).toHaveAttribute('data-render-mode', 'interactive');
-      await expect(offline.locator('.local-document')).toContainText('Current headcount: 2');
-      const offlineSlider = offline.getByRole('slider', { name: 'People', exact: true });
+      await expect(offline.locator('.local-document')).toContainText('Print order: 2 copies');
+      const offlineSlider = offline.getByRole('slider', { name: 'Copies', exact: true });
       await offlineSlider.focus();
       await offlineSlider.press('ArrowRight');
-      await expect(offline.locator('.local-document')).toContainText('Current headcount: 3');
+      await expect(offline.locator('.local-document')).toContainText('Print order: 3 copies');
       expect(offlineErrors).toEqual([]);
       expect(requests).toEqual([]);
       await offline.close();

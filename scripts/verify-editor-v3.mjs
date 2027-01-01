@@ -79,7 +79,7 @@ try {
 
   const url = new URL(base);
   url.searchParams.delete('compiler');
-  url.searchParams.set('example', 'sci-fi-theme');
+  url.searchParams.set('example', 'author');
   await openWorkbench(page, url.href);
   await viewModeButton(page, 'split').click();
   const source = [

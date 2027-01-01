@@ -7,7 +7,7 @@ import { readEditorSource, selectEditorRange } from './editor-probe.mjs';
 const server = process.env.DEMO_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const baseURL = process.env.DEMO_URL ?? server.resolvedUrls.local[0];
 const errors = [];
-const draftSource = readFileSync(new URL('../content/examples/capabilities/sci-fi-theme/en.rmd', import.meta.url), 'utf8')
+const draftSource = readFileSync(new URL('../content/examples/capabilities/author/en.rmd', import.meta.url), 'utf8')
   .replace(/\r\n?/g, '\n') + '\n\nUnsaved local revision.';
 let browser;
 
@@ -26,7 +26,7 @@ async function workbench(example, backend, { width = 1440, blockWasm = false, co
   }
   await page.addInitScript(({ draft, workerFailure, blockWasm }) => {
     if (workerFailure && blockWasm) window.WebAssembly = undefined;
-    if (draft) localStorage.setItem('rhemlet:local:source:en:sci-fi-theme', draft);
+    if (draft) localStorage.setItem('rhemlet:local:source:en:author', draft);
     window.compiles = [];
     const times = window.renderTimes = {};
     const observer = new MutationObserver(() => {
@@ -109,7 +109,7 @@ async function editHeading(page, backend) {
   const { times, frames } = await editor.evaluate(async element => {
     const view = window.rhmEditorProbe.view(element);
     const article = document.querySelector('.preview-stage .local-document');
-    const heading = view.state.doc.toString().indexOf('Orbital outpost planner');
+    const heading = view.state.doc.toString().indexOf('Author extensions & theme');
     if (heading < 0) throw new Error('Missing heading in the source');
     const times = [], frames = [];
     for (let i = 0; i <= 20; i++) {
@@ -149,10 +149,10 @@ async function benchmark(rounds) {
   for (let i = 0; i < rounds; i++) {
     for (const backend of i % 2 ? ['v3', 'v2'] : ['v2', 'v3']) {
       for (const draft of i % 2 ? [true, false] : [false, true]) {
-        const page = await workbench('sci-fi-theme', backend, { draft });
+        const page = await workbench('author', backend, { draft });
         const first = await page.evaluate(() => window.compiles[0]);
         expect(first.restored).toBe(!draft);
-        const slider = page.getByRole('slider', { name: 'People', exact: true });
+        const slider = page.getByRole('slider', { name: 'Copies', exact: true });
         await slider.press('ArrowRight');
         await expect(slider).toHaveAttribute('aria-valuenow', '3');
         const timings = await page.evaluate(() => {
@@ -192,8 +192,8 @@ async function benchmark(rounds) {
 try {
   browser = await chromium.launch({ headless: true });
   for (const backend of ['v2', 'v3']) {
-    const page = await workbench('sci-fi-theme', backend);
-    const slider = page.getByRole('slider', { name: 'People', exact: true });
+    const page = await workbench('author', backend);
+    const slider = page.getByRole('slider', { name: 'Copies', exact: true });
     await slider.press('ArrowRight');
     await editHeading(page, backend);
     await expect(slider).toHaveAttribute('aria-valuenow', '3');
@@ -230,7 +230,7 @@ try {
   for (const [workerFailure, backend, blockWasm] of [
     ['missing', 'v3', false], ['script', 'v3', false], ['missing', 'v3', true], ['missing', 'v2', false],
   ]) {
-    const page = await workbench('sci-fi-theme', backend, { workerFailure, blockWasm });
+    const page = await workbench('author', backend, { workerFailure, blockWasm });
     await viewModeButton(page, 'split').click();
     await replaceWorkbenchSource(page, '# No Worker\n\n<slider bind="n" label="Fallback" initial="2">\n\nValue: {{ n }}');
     const slider = page.getByRole('slider', { name: 'Fallback', exact: true });
@@ -266,12 +266,12 @@ try {
   await games.close();
 
   for (const blockWasm of [false, true]) {
-    const page = await workbench('sci-fi-theme', 'v3', { width: 390, corrupt: true, blockWasm });
+    const page = await workbench('author', 'v3', { width: 390, corrupt: true, blockWasm });
     const first = await page.evaluate(() => window.compiles[0]);
     expect(first.restored).toBe(false);
-    expect(first.route).toBe(blockWasm ? 'js' : 'rust-blocks');
+    expect(first.route).toBe(blockWasm ? 'js' : 'rust-index');
     if (blockWasm) expect(first.fallback).toBe('wasm-load');
-    await expect(page.getByRole('slider', { name: 'People', exact: true })).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Copies', exact: true })).toBeVisible();
     await page.close();
   }
   const rounds = Number((process.env.RHM_V3_BROWSER_ROUNDS ?? process.env.RMD_V3_BROWSER_ROUNDS) ?? 0);

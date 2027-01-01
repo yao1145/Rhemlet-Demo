@@ -79,9 +79,9 @@ try{
   const p=await browser.newPage({viewport:{width:1440,height:1000}});const workers=[],errors=[];
   try {p.on('pageerror',e=>errors.push(e.message));p.on('worker',w=>workers.push(new URL(w.url()).pathname));
    if(mode==='no-worker')await p.addInitScript(()=>{Object.defineProperty(window,'Worker',{value:undefined,configurable:true});});
-   await p.goto('http://127.0.0.1:'+port+'/?example=inputs&intro=0'+(mode==='v2'?'&compiler=v2':''),{waitUntil:'commit'});
+   await p.goto('http://127.0.0.1:'+port+'/?example=controls-and-layout&intro=0'+(mode==='v2'?'&compiler=v2':''),{waitUntil:'commit'});
    const live=p.locator('#root article.local-document:not([data-rhm-startup])').first();
-   await expect(live.locator('h1')).toHaveText('Intake form',{timeout:20000});
+   await expect(live.locator('h1')).toHaveText('Controls & layout',{timeout:20000});
    const slider=live.getByRole('slider',{name:'Bench minutes needed',exact:true}).first();
    await expect(live.locator('p').filter({hasText:/about\s+30\s+minutes per item/}).first()).toBeVisible();
    await slider.focus();await slider.press('ArrowRight');
