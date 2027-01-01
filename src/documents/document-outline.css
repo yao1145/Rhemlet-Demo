@@ -104,40 +104,42 @@
 .sidebar-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .sidebar-body:not([hidden]) { animation: rhm-ui-sidebar-panel-in var(--motion-fast) var(--ease-standard) both; }
 
-.outline-scroll { height: 100%; max-height: calc(100dvh - 140px); overflow: hidden auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-1); }
+.outline-scroll { height: 100%; max-height: calc(100dvh - 140px); overflow: hidden auto; overscroll-behavior: contain; padding: var(--space-2); }
 .outline-list { list-style: none; margin: 0; padding: 0; }
-.outline-list .outline-list { padding-left: 14px; }
+.outline-list .outline-list { margin: 2px 0 5px 13px; border-left: 1px solid var(--line); padding-left: 8px; }
 
 .outline-row {
   display: flex;
   align-items: stretch;
-  min-height: 40px;
-  border-radius: var(--radius-control);
-  box-shadow: inset 2px 0 transparent;
-  color: var(--ink-muted);
-  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
+  min-height: 38px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
-.outline-disclosure, .outline-leaf { flex: 0 0 28px; }
-.outline-disclosure, .outline-link { border: 0; background: transparent; border-radius: var(--radius-control); color: inherit; cursor: pointer; }
-.outline-disclosure { display: grid; place-items: center; padding: 0; }
+.outline-leaf { display: none; }
+.outline-disclosure { order: 1; flex: 0 0 28px; display: grid; place-items: center; padding: 0; }
+.outline-disclosure, .outline-link { border: 0; background: transparent; border-radius: 8px; color: inherit; cursor: pointer; }
 
 .outline-link {
   flex: 1;
   min-width: 0;
-  padding: var(--space-2) var(--space-1);
-  font-size: var(--text-sm);
+  padding: 8px 12px;
+  font: 500 14px/1.45 var(--site-font, var(--font-sans));
   text-align: left;
   overflow-wrap: anywhere;
-  line-height: var(--leading-snug);
-  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
+
+.outline-list .outline-list .outline-row { min-height: 32px; }
+.outline-list .outline-list .outline-link { font-weight: 420; color: var(--ink-muted); padding-block: 6px; }
 
 .outline-disclosure svg { transform-origin: center; }
 .outline-disclosure[aria-expanded="true"] svg { animation: rhm-ui-outline-chevron-expand var(--motion-fast) var(--ease-standard) both; }
 .outline-disclosure[aria-expanded="false"] svg { animation: rhm-ui-outline-chevron-collapse var(--motion-fast) var(--ease-standard) both; }
 
-.outline-row.is-active { background: var(--neutral-soft); color: var(--ink); box-shadow: inset 2px 0 var(--ink-muted); }
+.outline-row.is-active { background: var(--site-wash, var(--neutral-soft)); color: var(--site-blue, var(--ink)); }
+.outline-list .outline-row.is-active .outline-link { color: inherit; }
 .outline-row.has-active-child { color: var(--ink-soft); }
 .outline-link:disabled { cursor: default; }
 :is(.outline-panel, .workspace-sidebar) button:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
@@ -187,7 +189,7 @@
   .sidebar-head { border-bottom: 0; padding-bottom: 0; }
   .outline-scroll { max-height: none; }
   .outline-row { min-height: 44px; }
-  .outline-disclosure, .outline-leaf { flex-basis: 44px; }
+  .outline-disclosure { flex-basis: 44px; }
 }
 
 @keyframes rhm-ui-sidebar-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }

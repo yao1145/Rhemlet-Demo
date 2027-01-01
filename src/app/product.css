@@ -95,7 +95,7 @@ body { font-family: var(--site-font); }
   color: var(--site-blue);
   background: var(--site-wash);
 }
-.workspace-sidebar .tree-row.is-active { color: var(--site-blue); background: var(--site-wash); }
+.workspace-sidebar .tree-row.is-active { color: var(--site-blue); background: var(--site-wash); box-shadow: none; }
 .app-shell .rhemlet-editor :is(.editor-toolbar, .editor-footer, .editor-view-switch) {
   font-family: var(--site-font);
 }
