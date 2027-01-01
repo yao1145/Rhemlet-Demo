@@ -3,7 +3,7 @@ import type { EditorViewMode, EditorSelection } from '@rhemlet/editor';
 import { FileIcon, PencilIcon, SplitViewIcon, PreviewViewIcon } from '../ui/icons';
 import { useCopy, useLanguage } from '../ui/i18n';
 
-export const WORKBENCH_HEIGHT = 'max(720px, 90dvh)';
+export const WORKBENCH_HEIGHT = 'var(--workbench-height)';
 
 export function WorkbenchMobileBar({ title, theme, view, onViewChange }: {
   title: string;

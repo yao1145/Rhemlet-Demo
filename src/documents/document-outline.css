@@ -12,7 +12,7 @@
   .app-shell .workspace.has-editor:not(.has-sidebar) { align-items: start; }
   .workspace-sidebar.is-leaving { width: calc(var(--sidebar-width) - var(--space-4)); z-index: 2; }
   .app-shell .workspace.has-editor > .pane-editor { grid-column: 2; }
-  .app-shell .workspace-sidebar { height: max(720px, 90dvh); }
+  .app-shell .workspace-sidebar { height: var(--workbench-height); }
 }
 
 .workspace-sidebar {
