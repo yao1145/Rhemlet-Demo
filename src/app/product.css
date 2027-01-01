@@ -109,6 +109,12 @@ body { font-family: var(--site-font); }
 .app-shell .rhemlet-editor .editor-view-modes button { min-height: 30px; min-width: 0; padding: 0 10px; gap: 5px; font-size: 13px; font-weight: 550; }
 .app-shell .rhemlet-editor .editor-view-modes button svg { width: 15px; height: 15px; }
 .app-shell .mobile-doc-bar { background: transparent; border: 0; padding: 6px 0; }
+.app-shell .workbench > .pane-editor:not([data-startup-handoff]) {
+  animation: rhm-chrome-rise var(--motion-slow) var(--ease-standard) backwards;
+}
+#rhm-first-document .workbench > .pane-editor {
+  animation: rhm-chrome-fade var(--motion-base) var(--ease-standard) backwards;
+}
 .app-shell .rhemlet-editor .cm-gutters { background: var(--surface-subtle); }
 .app-shell .streaming-view { margin-top: 0; }
 .app-shell .streaming-panel-head h3 {

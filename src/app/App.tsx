@@ -126,6 +126,10 @@ export default function App() {
     if (seed && seed.source === null) seed.source = earlyExampleSource(seed.id, seed.language);
     return seed;
   });
+  const [startupHandoff, setStartupHandoff] = useState(() => Boolean(startup) && view === 'playground');
+  useEffect(() => {
+    if (view !== 'playground' && startupHandoff) setStartupHandoff(false);
+  }, [view, startupHandoff]);
   useLayoutEffect(() => { document.getElementById('rhm-first-document')?.remove(); }, []);
 
   const [exampleDraft, setExampleDraft] = useState(() => ({
@@ -926,7 +930,8 @@ export default function App() {
               extensions={extensionExamples} scope={scope}
               currentDiagnostics={currentDiagnostics} journal={journal} source={source}
             /></ContentLoadBoundary> : null}>
-            <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
+            <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}
+              data-startup-handoff={startupHandoff || undefined}>
               {sourceReady || readingStartup ? (sourceReady && WorkbenchEditor && !plainComposing ? (
                 <EditorAnalysisBridge channel={compilation.analysisChannel} cached={compilation.analysis} scope={compilation.analysisScope}>
                   {analysis => <WorkbenchEditor

@@ -20,6 +20,7 @@
   top: var(--guide-sticky-offset);
   z-index: 10;
   min-width: 0;
+  animation: rhm-chrome-fade var(--motion-base) var(--ease-standard) 60ms backwards;
 }
 .guide-contents {
   display: flex;
@@ -89,6 +90,7 @@
   border: 1px solid var(--line);
   padding: 0 clamp(26px, 4.2vw, 72px) 48px;
   box-shadow: var(--site-shadow);
+  animation: rhm-chrome-rise var(--motion-slow) var(--ease-standard) 40ms backwards;
 }
 .guide-paper::before {
   inset: 0 0 auto auto;
