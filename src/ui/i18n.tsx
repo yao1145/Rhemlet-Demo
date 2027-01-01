@@ -27,14 +27,14 @@ const MESSAGES = {
     eyebrow: ['Local interactive document lab', '本地交互文档实验室'],
     viewSwitcher: ['View switcher', '页面切换'],
     playground: ['Playground', 'Playground'],
-    guide: ['User Guide', '使用指南'],
+    guide: ['Docs', '文档'],
     theme: ['Theme', '主题'],
     repository: ['GitHub repository', 'GitHub 仓库'],
     menu: ['Menu', '菜单'],
     language: ['Language', '语言'],
   },
   guide: {
-    title: ['User Guide', '使用指南'],
+    title: ['Docs', '文档'],
   },
   content: {
     loading: ['Loading content…', '正在加载内容…'],
@@ -43,7 +43,7 @@ const MESSAGES = {
   },
   viewLoading: {
     streaming: ['Loading the streaming sample…', '正在加载流式示例…'],
-    guide: ['Loading the user guide…', '正在加载使用指南…'],
+    guide: ['Loading docs…', '正在加载文档…'],
   },
   authorTools: {
     ariaLabel: ['Document tools', '文档工具'],

@@ -232,7 +232,7 @@ describe('redesigned wave loading indicators', () => {
       </LanguageProvider>,
     );
     expect(html).toContain('view-loading');
-    expect(html).toContain('正在加载使用指南…');
+    expect(html).toContain('正在加载文档…');
     expect(html).toContain('正在加载内容…');
     expect(html).toContain('rhm-wave-loader is-feature');
     expect(html).toContain('rhm-wave-loader is-compact');

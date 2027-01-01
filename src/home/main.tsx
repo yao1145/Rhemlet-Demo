@@ -124,7 +124,7 @@ function Home() {
     </main>
     <footer>
       <Brand />
-      <a href={docs}>{zh ? '用户指南' : 'User guide'}</a>
+      <a href={docs}>{zh ? '文档' : 'Docs'}</a>
       <a href="https://marketplace.visualstudio.com/items?itemName=rhemlet.rhemlet-vscode">{zh ? 'VS Code 扩展' : 'VS Code extension'}</a>
       <GitHub />
     </footer>

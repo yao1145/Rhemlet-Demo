@@ -189,10 +189,10 @@ export async function verifyOnDemandContent(browser, baseURL) {
     const loading = page.locator('.view-loading');
     const guideHold = tracker.hold('guide:en');
     try {
-      await nav.getByRole('button', { name: 'User Guide' }).click();
+      await nav.getByRole('button', { name: 'Docs' }).click();
       await expect.poll(() => guideHold.seen).toBe(true);
       await expect(loading).toBeVisible();
-      await expect(loading).toContainText('Loading the user guide…');
+      await expect(loading).toContainText('Loading docs…');
     } finally {
       guideHold.release.resolve();
     }
@@ -202,7 +202,7 @@ export async function verifyOnDemandContent(browser, baseURL) {
     await expect(preview).toContainText('Controls & layout');
     expect(compileWorkers).toHaveLength(1);
     expect(await compileRequests()).toEqual(beforeSwitch);
-    await nav.getByRole('button', { name: 'User Guide' }).click();
+    await nav.getByRole('button', { name: 'Docs' }).click();
     await expect(page.getByRole('heading', { name: 'Rhemlet beginner guide' })).toBeVisible();
     expect(tracker.loaded.has('guide:en')).toBe(true);
     expect(tracker.loaded.has('guide:zh')).toBe(false);
