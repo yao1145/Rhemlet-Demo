@@ -58,6 +58,7 @@ export interface OutlineWorkspaceProps {
   editorMounted: boolean;
   sidebarOpen: boolean;
   onSidebarOpenChange(open: boolean): void;
+  mobileBar: ReactNode;
   sidebarHeader?: ReactNode;
   sidebarTab: SidebarTab;
   onSidebarTabChange(tab: SidebarTab): void;
@@ -68,11 +69,11 @@ export interface OutlineWorkspaceProps {
 
 export function OutlineWorkspace({
   document, source, documentKey, mode, selectionStart, onRevealSource, editor, editorMounted,
-  sidebarOpen, onSidebarOpenChange, sidebarHeader, sidebarTab, onSidebarTabChange,
+  sidebarOpen, onSidebarOpenChange, mobileBar, sidebarHeader, sidebarTab, onSidebarTabChange,
   documentsPanel, devtoolsPanel, children,
 }: OutlineWorkspaceProps) {
   const { outline: outlineCopy, sidebar: sidebarCopy } = useCopy();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const outlineScroll = useScrollContainer<HTMLElement>();
   const outlineDocument = sidebarTab === 'outline' ? document : null;
   const headings = useMemo(() => documentOutline(outlineDocument), [outlineDocument]);
@@ -189,7 +190,8 @@ export function OutlineWorkspace({
     { id: 'devtools', title: sidebarCopy.developerTools, label: sidebarCopy.developerToolsShort, icon: <SlidersIcon /> },
   ];
 
-  return <div ref={root} className={`workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}>
+  return <main ref={root} className={`workbench workspace has-editor${open ? ' has-sidebar' : ''}${leaving ? ' is-sidebar-leaving' : ''}`}>
+    {mobileBar}
     {open && <button type="button" className={`sidebar-backdrop${leaving ? ' is-leaving' : ''}`} aria-label={sidebarCopy.close} onClick={close} />}
     <aside id="document-sidebar" className={`workspace-sidebar${leaving ? ' is-leaving' : ''}`} hidden={!open} aria-label={sidebarCopy.region}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); } }}>
@@ -217,5 +219,5 @@ export function OutlineWorkspace({
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'devtools'}>{devtoolsPanel}</div>
     </aside>
     {children}
-  </div>;
+  </main>;
 }

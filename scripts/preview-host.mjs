@@ -1,7 +1,13 @@
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve, sep, extname } from 'node:path';
 
 export const origin = 'http://127.0.0.1:41439';
+// Comparisons can include builds from before the workbench moved off the root.
+export function playgroundEntry(dist) {
+  const page = resolve(dist, 'playground/index.html');
+  return existsSync(page) ? page : resolve(dist, 'index.html');
+}
+
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript',
   '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
@@ -14,7 +20,7 @@ export async function servePreview(context, dist) {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const file = resolve(dist, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
+    const file = resolve(dist, '.' + decodeURIComponent(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
     if (!file.startsWith(dist + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return route.abort();
     await route.fulfill({ contentType: mime[extname(file)] ?? 'application/octet-stream', body: readFileSync(file) });
   });

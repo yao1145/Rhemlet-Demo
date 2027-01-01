@@ -6,5 +6,7 @@ import '@rhemlet/engine/styles.css';
 import '@rhemlet/editor/styles.css';
 import './app/styles.css';
 import './app/author.css';
+import './app/product.css';
+import './ui/night.css';
 migrateLegacyStorage(browserStorage());
 createRoot(document.getElementById('root')!).render(<App />);

@@ -4,9 +4,9 @@
 
 Rhemlet 的 Playground 提供编辑器、实时预览、文档库、HTML 和 PDF 导出及双语示例。站点组件和主题位于 `plugin/` 和 `theme/`。锁文件固定了支持 `v1` 语法的[引擎与编辑器候选包](vendor/README-ch.md)。[默认编译器](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-ch.md)优先使用 Wasm，环境不支持时改用 JavaScript。添加 `?compiler=v2` 可强制使用 JavaScript。
 
-在线站点：[yaozi.raricy.com](https://yaozi.raricy.com/)。
+从[产品首页](https://yaozi.raricy.com/)可进入 [Playground](https://yaozi.raricy.com/playground/) 和[用户指南](https://yaozi.raricy.com/docs/)。两个页面都会根据浏览器语言自动选择中文或英文，并记住手动选择。链接中可用 `?lang=zh` 或 `?lang=en` 临时指定语言。原有的 `/?example=classroom` 等链接仍会直接打开 Playground。
 
-页面默认直接打开文档。使用 `?intro=1` 即可完整回放开场。生产版本会在编辑器加载时提前展示符合条件的内置示例的真实只读正文；已修改的草稿和个人文档始终按自己的源文件加载。
+Playground 默认直接打开文档。使用 `?intro=1` 即可完整回放开场。生产版本会在编辑器加载时提前展示符合条件的内置示例的真实只读正文；已修改的草稿和个人文档始终按自己的源文件加载。
 
 构建还会发布 `/llms.txt`、`/llms-full.txt` 和 `/robots.txt`，并在 `/llms/` 下生成用户指南与示例源文的静态 Markdown 副本。这些文件由 `vite.llms.ts` 从 `content/` 生成，开发服务器和 `dist/` 都可直接访问。
 

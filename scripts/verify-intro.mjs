@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const server = process.env.DEMO_URL ? null : await createServer({ root, server: { host: '127.0.0.1', port: 0 } });
 await server?.listen();
 const baseURL = process.env.DEMO_URL ?? `http://127.0.0.1:${server.httpServer.address().port}`;
+const playground = new URL('/playground/', baseURL).href;
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'chromium';
 const browser = await chromium.launch({ channel: channel === 'chromium' ? undefined : channel, headless: true });
 await rm('artifacts/intro', { recursive: true, force: true });
@@ -165,7 +166,7 @@ async function playIntro(label, { viewport, storage } = {}) {
     await entryReady;
     await route.continue();
   });
-  await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'commit' });
+  await page.goto(`${playground}?intro=1`, { waitUntil: 'commit' });
   const navigated = Date.now();
 
   // The static splash in index.html holds the wordmark until the app takes over.
@@ -274,7 +275,7 @@ try {
     expect(errors).toEqual([]);
 
     // Returning visitors go straight from the static wordmark to the workbench.
-    await page.goto(baseURL);
+    await page.goto(playground);
     await expect(page.locator('#intro-boot')).toHaveCount(0);
     await expect(page.locator('.intro')).toHaveCount(0);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
@@ -285,7 +286,7 @@ try {
   for (const stored of [null, 'stale-version']) {
     const page = await browser.newPage();
     if (stored) await page.addInitScript(v => localStorage.setItem('rhemlet:intro-seen', v), stored);
-    await page.goto(baseURL);
+    await page.goto(playground);
     await expect(page.locator('.workbench .local-document')).toBeVisible();
     await expect(page.locator('.intro, #intro-boot')).toHaveCount(0);
     await page.close();
@@ -306,7 +307,7 @@ try {
   // Clicking outside the document skips the intro; playing with the document does not.
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${playground}?intro=1`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.intro')).toBeVisible();
     await page.locator('.intro-page').click();
     await expect(page.locator('.intro')).toBeVisible();
@@ -317,8 +318,8 @@ try {
 
   // The intro stays out of the way when it is turned off or motion is reduced.
   for (const [url, options] of [
-    [`${baseURL}/?intro=0`, {}],
-    [`${baseURL}/`, { reducedMotion: 'reduce' }],
+    [`${playground}?intro=0`, {}],
+    [playground, { reducedMotion: 'reduce' }],
   ]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -336,7 +337,7 @@ try {
       await new Promise(resolve => setTimeout(resolve, 8000));
       await route.continue();
     });
-    await page.goto(`${baseURL}/?intro=1`, { waitUntil: 'commit' });
+    await page.goto(`${playground}?intro=1`, { waitUntil: 'commit' });
     const { phases, states } = await watchIntro(page, 'slow-source', { screenshots: false });
     // The react beat holds, still loading, while the playground waits for its source.
     expect(states.some(state => state.phase === 'react' && !state.appReady)).toBe(true);

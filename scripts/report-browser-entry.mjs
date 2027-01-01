@@ -1,6 +1,7 @@
 // Raw/Gzip6/Brotli6 for the initial page and both compile Workers, measured
 // separately. Follow real static ESM imports even when modulepreload changes.
 // This measures shipped bytes, not browser timings, private source, RUM or INP.
+import { playgroundEntry } from './preview-host.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -17,7 +18,7 @@ const sum=items=>Object.fromEntries(['files','raw','gzip6','br6'].map(k=>[k,k===
 const sha=b=>createHash('sha256').update(b).digest('hex');
 
 export async function reportBrowserEntry(dir, {ownershipDir=resolve('artifacts/browser-budgets')}={}) {
-  const root=resolve(dir),page=await readFile(resolve(root,'index.html')),indexHash=sha(page);
+  const root=resolve(dir),page=await readFile(playgroundEntry(root)),indexHash=sha(page);
   let ownership;
   try {ownership=JSON.parse(await readFile(resolve(ownershipDir,indexHash+'.json'),'utf8'));}
   catch (error) {if(error.code!=='ENOENT') throw error;}

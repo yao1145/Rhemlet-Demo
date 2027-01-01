@@ -1,12 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-export type Language = 'en' | 'zh';
-
-/** The demo opens in English unless the visitor has chosen Chinese before. */
-export const DEFAULT_LANGUAGE: Language = 'en';
-
-/** Persisted choice shared by the Playground and the embed page. */
-export const LANGUAGE_STORAGE_KEY = 'rhemlet:language';
+import { DEFAULT_LANGUAGE, type Language } from './language';
+export { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from './language';
 
 const compiledStatus = (zh: boolean) => (diagnostics: number, duration: number | null, fallback: boolean) => {
   const status = zh ? (duration === null ? '已复用' : '已编译') : (duration === null ? 'Cached' : 'Compiled');
@@ -40,7 +35,6 @@ const MESSAGES = {
   },
   guide: {
     title: ['User Guide', '使用指南'],
-    back: ['Back to Playground', '返回 Playground'],
   },
   content: {
     loading: ['Loading content…', '正在加载内容…'],

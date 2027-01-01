@@ -18,7 +18,7 @@ export function prefetchExample(worker?: Worker): void {
     if (!requested && readSetting('documents:mode') === 'documents') return;
     const id = requested || readSetting('selection') || 'welcome';
     if (!/^[a-z0-9-]+$/.test(id)) return;
-    const language = readSetting('language') === 'zh' ? 'zh' : 'en';
+    const language = document.documentElement.lang === 'zh-CN' ? 'zh' : 'en';
     if (readSetting(`local:source:${language}:${id}`) !== null
       || (language === 'en' && readSetting(`local:source:${id}`) !== null)) return;
     const seed = document.getElementById('rhm-first-document');

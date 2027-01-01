@@ -22,7 +22,7 @@ async function frozen({ path = '/', storage = {}, viewport = { width: 1440, heig
   });
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto('http://127.0.0.1:' + port + path, { waitUntil: 'commit' });
+  await p.goto('http://127.0.0.1:' + port + '/playground' + path, { waitUntil: 'commit' });
   await p.locator('#root').waitFor({ state: 'attached' });
   return { p, release, errors };
 }
@@ -48,7 +48,12 @@ try {
     const before = await article.locator('h1').evaluate(rect);
     assert(!await p.locator('#root').innerText());
     await expect(p.locator('#intro-boot, .intro')).toHaveCount(0);
-    assert.equal(await p.evaluate(() => performance.getEntriesByType('resource').filter(r => r.name.includes('.woff2')).length), 0);
+    // The illustrated welcome uses the site's sans and two serif faces. Math
+    // fonts and other document-specific resources still load only on demand.
+    const fonts = await p.evaluate(() => performance.getEntriesByType('resource')
+      .map(r => new URL(r.name).pathname).filter(path => path.endsWith('.woff2')));
+    for (const path of fonts) assert.match(path, /\/(?:dm-sans-latin-wght-normal|instrument-serif-latin-400-(?:normal|italic))-[\w-]+\.woff2$/);
+    assert(fonts.length <= 3);
     release();
     const live = p.locator('#root .workbench article.local-document:not([data-rhm-startup])');
     await expect(live.locator('h1')).toHaveText(title);
@@ -95,15 +100,15 @@ try {
     await p.close();
   }
   {
-    const {p,release,errors} = await frozen({ path:'/?example=inputs&intro=0' });
+    const {p,release,errors} = await frozen({ path:'/?example=controls-and-layout&intro=0' });
     const reading = p.locator('#rhm-first-document [data-rhm-startup]');
-    await expect(reading.locator('h1')).toHaveText('Intake form');
+    await expect(reading.locator('h1')).toHaveText('Controls & layout');
     const opening = await reading.locator('p').first().innerText();
-    assert(opening.includes('One form feeds the welcome desk'));
+    assert(opening.includes('Interactive form controls'));
     await expect(reading.locator('input,button,textarea,select')).toHaveCount(0);
     release();
     const live = p.locator('#root .local-document:not([data-rhm-startup])');
-    await expect(live.locator('h1')).toHaveText('Intake form');
+    await expect(live.locator('h1')).toHaveText('Controls & layout');
     await expect(live.locator('p').first()).toHaveText(opening);
     const name = live.getByRole('textbox', {name:'Visitor name'});
     await name.fill('First-paint regression');
@@ -169,7 +174,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route(/\/splash-intro-[^/]+\.js$/, route => route.abort());
-    await page.goto('http://127.0.0.1:' + port + '/?intro=1');
+    await page.goto('http://127.0.0.1:' + port + '/playground/?intro=1');
     await expect(page.locator('html')).toHaveAttribute('data-intro', 'off');
     await expect(page.locator('#intro-boot')).toHaveCount(0);
     await expect(page.locator('#root article.local-document h1').first()).toBeVisible();
@@ -180,7 +185,7 @@ try {
     const page = await browser.newPage();
     const editor = /\/workbench-editor-[^/]+\.js$/;
     await page.route(editor, route => route.abort());
-    await page.goto('http://127.0.0.1:' + port + '/?intro=0');
+    await page.goto('http://127.0.0.1:' + port + '/playground/?intro=0');
     await page.locator('[data-editor-view-option=edit]:visible').first().click();
     const retry = page.getByRole('button', { name: 'Retry editor' });
     await expect(retry).toBeVisible();

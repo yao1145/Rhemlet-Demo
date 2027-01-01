@@ -8,16 +8,19 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `src/main.tsx` | Playground 入口，由 `index.html` 加载。引入引擎与编辑器样式、应用样式和 `app/App`。 |
+| `src/home/main.tsx` | 产品首页入口，由 `index.html` 加载。渲染首页内容、交互式正弦波演示与精选示例链接。 |
+| `src/main.tsx` | Playground 与文档入口，由 `playground/index.html` 和 `docs/index.html` 加载。引入引擎、编辑器与站点样式，迁移旧版存储并挂载 `app/App`。 |
+| `src/compilation/worker-boot.ts` | 编译 Worker 提前启动入口，生产构建时注入 `playground/index.html`。 |
 | `src/rhemlet-vite.d.ts` | Vite 客户端与虚拟模块的类型声明。 |
 
-`src/main.tsx` 是稳定的浏览器入口。`index.html` 与 `vite.config.ts` 的构建输入都按路径引用它。
+`src/home/main.tsx`、`src/main.tsx` 与 `src/compilation/worker-boot.ts` 是各 HTML 页面和 `vite.config.ts` 引用的浏览器入口。
 
 ## 目录
 
 | 目录 | 文件 | 职责 |
 | --- | --- | --- |
-| `app/` | `App.tsx`、`styles.css`、`author.css`、`preview-workbench.tsx`、`workbench-editor.ts`、`splash/` | Playground 外壳。组合编辑器、预览、文档库、大纲、对话框和开发者工具，保存应用状态并负责连接。样式表覆盖页面外壳、工作台布局和创作工具栏。`splash/` 负责开屏动画：它输入并驱动的文档、阶段时间线、源码着色，以及在 Playground 加载期间覆盖其上的浮层。 |
+| `home/` | `main.tsx`、`WaveDemo.tsx`、`home.css`、`alpine.webp` | 挂载在 `/` 的产品首页。渲染首屏、独立的交互式 `wave.rmd` 演示卡片、精选示例卡片与站点导航，不加载编译器或编辑器。 |
+| `app/` | `App.tsx`、`site-view.ts`、`styles.css`、`author.css`、`product.css`、`preview-workbench.tsx`、`workbench-editor.ts`、`splash/` | Playground 与文档外壳。`site-view.ts` 同步 `/playground/`、`/playground/?view=streaming` 与 `/docs/` 路由，在同会话切换期间保持编辑器草稿与编译 Worker 存活。样式表覆盖页面外壳、共享产品外观、工作台布局和创作工具栏。`splash/` 负责开屏动画：它输入并驱动的文档、阶段时间线、源码着色，以及在 Playground 加载期间覆盖其上的浮层。 |
 | `documents/` | `document-library.ts`、`document-library-codec.ts`、`document-tree.tsx`、`document-tree.css`、`document-outline.tsx`、`document-outline.css`、`document-outline-model.ts`、`use-draft-persistence.ts`、`workspace-storage.ts` | 个人文档库模型及其带版本号的存储编解码、文件夹与回收站处理、示例草稿持久化、侧栏文档树和标题大纲工作区。 |
 | `compilation/` | `use-local-compilation.ts`、`local-compile-worker.ts`、`preview-state.ts`、`diagnostics.ts`、`diagnostic-scope.ts`、`diagnostic-list.tsx`、`component-state-storage.ts` | 基于 Worker 的本地编译 hook、编译 Worker 入口、临时预览会话、诊断辅助函数与列表、带作用域的诊断与链路历史，以及组件进度存储。 |
 | `images/` | `image-assets.ts`、`image-assets-panel.tsx`、`image-copy.ts`、`use-document-images.ts`、`example-images.ts` | 图片校验与限额、IndexedDB 存储、内置示例图片、图片面板及其文案。 |
@@ -26,7 +29,7 @@
 | `network/` | `survey-contract.ts`、`survey-network.ts`、`bitcoin-network.ts` | 比特币问卷的契约（端点路径、参与者请求头和载荷校验）与仅开发环境使用的 HTTP 提交、SSE 结果客户端，以及同一文章在正式环境使用的 Binance WebSocket 授权。 |
 | `streaming/` | `fake-stream.ts`、`streaming-sample.tsx`、`streaming-sample.css` | 确定性的流式示例：按每秒 token 数播放、示例或宿主源码、过期结果统计，并提供实时流式预览面板。 |
 | `content/` | `examples.ts`、`guide-examples.tsx`、`guide-sources.ts`、`guide-view.tsx`、`guide-code.css` | 从 `content/examples/<分组>/<id>/{meta.json,en.rmd,zh.rmd}` 自动发现的示例目录、指南页面与指南渲染、指南源加载，以及指南代码样式。Markdown 源文件仍位于顶层 `content/examples/` 和 `content/guides/`。 |
-| `ui/` | `i18n.tsx`、`icons.tsx`、`use-editor-height.ts`、`use-scroll-container.ts` | 共享的中英文文案类型、图标集和布局 hook。 |
+| `ui/` | `Brand.tsx`、`language.ts`、`i18n.tsx`、`icons.tsx`、`night.css`、`use-editor-height.ts`、`use-scroll-container.ts` | 共享品牌标识、语言检测与持久化、中英文文案类型、图标集、深色主题 token 和布局 hook。 |
 | `settings/` | `component-mode.ts`、`html-options.ts` | 组件模式的宿主选择与 HTML 能力模型。 |
 | `developer/` | `developer-tools.tsx`、`developer-tools.css` | 用于运行时诊断和包信息查看的开发者工具面板。 |
 
@@ -48,14 +51,14 @@
 ## 样式
 
 - 组件样式与组件同目录，并由该组件导入：`document-tree.tsx` 导入 `./document-tree.css`，`developer-tools.tsx` 导入 `./developer-tools.css`。
-- 页面级样式由入口加载，因为它们作用于整个外壳和渲染出的文档：`app/styles.css`、`app/author.css` 和 `content/guide-code.css`。
+- 页面级样式由入口加载，因为它们作用于整个外壳和渲染出的文档：Playground 与文档使用 `app/styles.css`、`app/author.css`、`app/product.css`、`ui/night.css` 和 `content/guide-code.css`，首页使用 `home/home.css` 与 `ui/night.css`。
 - 引擎和编辑器样式继续通过包名导入：`@rhemlet/engine/styles.css` 和 `@rhemlet/editor/styles.css`。
 
 ## 构建锚点
 
 应用为编译和导出提供稳定的 `LocalObserver`。开发者工具显示最近 50 条链路事件以及保留的作用域历史，并复制包含引擎、Editor、React 和 Vite 版本的 `rhemlet-diagnostic/v1` 报告。报告只组合当前文档源码下的诊断和事件；面板会标注其他文档或其他源码代次的条目。报告包含浏览器环境、源码摘要、诊断位置和选定资源字段。导出失败保留最近一次尝试的编译、bundle 和 SSR 结构化诊断。每次导出都会发出 `export-start` 和恰好一个终态事件，两者带相同的 trace id、阶段和耗时：文件下载完成时是 `export-end`（`ok`），浏览器打印交互结束时是 `export-end`（`printed`），失败时是 `export-error`（`failed` 与失败码），导出进行中关闭对话框时是 `export-cancel`（`cancelled`）。PDF 由浏览器打印窗口保存，所以打印路径确认的是交互结束，而不是文件已保存。取消会保留该次尝试此前的观察，并丢弃之后到达的结果。报告生成器脱敏源码相关的自由文本和资源 owner 路径。
 
-`vite.config.ts` 注册 React 插件、`rhemlet({ includeMinimal: true })`、`exportAssets()`、`pdfExport()` 和 `surveyApi()`，并以 `index.html` 作为构建输入。`rhemlet()` 发现 `plugin/` 中的组件包与 `theme/` 中的主题。`vite.pdf-export.ts` 提供本地 `/__rhemlet/pdf` 端点，通过 `@rhemlet/engine/pdf` 渲染供打印的 HTML。`vite.survey.ts` 提供联网问卷示例使用、仅限本机回环的 HTTP 与 SSE 端点。`vitest.config.ts` 只注册 Rhemlet 与导出资源插件；PDF 与问卷插件仅在开发服务器中生效。仓库根目录的 `extensions.ts` 提供 Games 示例元数据和供测试使用的 host 导出。
+`vite.config.ts` 使用 `appType: 'mpa'`，注册 React 插件、`rhemlet({ includeMinimal: true })`、`exportAssets()`、`pdfExport()`、`surveyApi()` 和 `llms()`，并以 `index.html`、`docs/index.html`、`playground/index.html` 与 `src/compilation/worker-boot.ts` 作为构建输入。`rhemlet()` 发现 `plugin/` 中的组件包与 `theme/` 中的主题。`vite.pdf-export.ts` 提供本地 `/__rhemlet/pdf` 端点，通过 `@rhemlet/engine/pdf` 渲染供打印的 HTML。`vite.survey.ts` 提供联网问卷示例使用、仅限本机回环的 HTTP 与 SSE 端点。`vitest.config.ts` 只注册 Rhemlet 与导出资源插件；PDF 与问卷插件仅在开发服务器中生效。仓库根目录的 `extensions.ts` 提供 Games 示例元数据和供测试使用的 host 导出。
 
 ## 预编译示例与长文预览
 

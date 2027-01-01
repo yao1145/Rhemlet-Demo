@@ -1,11 +1,9 @@
 .app-shell.is-simple .diagnostics-panel { display: none; }
-.app-shell.is-simple .pane-editor { padding: var(--space-2); }
 .app-shell.is-simple .rhemlet-editor .editor-preview { padding: 0; }
 .app-shell.is-simple .pane-preview { padding: clamp(8px, 1.5vw, 16px); border-left: 0; }
 .app-shell.is-simple .preview-stage { max-width: 1080px; margin-inline: auto; }
 .app-shell.is-simple .pane-preview .preview-stage { padding: clamp(16px, 2.5vw, 28px); }
 .app-shell.is-simple .preview-stage .local-document { max-width: none; }
-.app-shell.is-simple .workspace { grid-template-columns: minmax(0, 1fr); }
 .app-shell.is-simple .local-document > .local-grid > .local-card:not(:has(> .md-card-title)) { border: 0; padding: 0; background: transparent; }
 
 /* Export dialog */

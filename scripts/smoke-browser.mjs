@@ -15,6 +15,36 @@ const browser = await chromium.launch({ channel: channel === 'chromium' ? undefi
 await mkdir('artifacts/browser-smoke', { recursive: true });
 
 try {
+  // Cover the new landing route and the handoff between the two entry points.
+  const home = await browser.newPage({ locale: 'zh-HK', viewport: { width: 390, height: 844 } });
+  const homeErrors = [];
+  home.on('pageerror', error => homeErrors.push(error.message));
+  await home.goto(new URL('/', baseURL).href);
+  await expect(home.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await home.getByRole('slider', { name: '频率' }).press('End');
+  await expect(home.locator('output')).toHaveText('5.0 Hz');
+  await home.getByRole('button', { name: 'Switch to English' }).click();
+  await home.getByRole('link', { name: 'Read docs' }).click();
+  await expect(home).toHaveURL(new URL('/docs/', baseURL).href);
+  await expect(home.locator('.guide-paper')).toBeVisible();
+  await home.getByRole('button', { name: 'Contents', exact: true }).click();
+  await home.getByRole('searchbox', { name: 'Find a section' }).fill('expressions');
+  await home.locator('.guide-outline .outline-link').click();
+  await expect(home).toHaveURL(/\/docs\/#section-4$/);
+  await home.reload();
+  await expect(home.locator('#section-4')).toBeInViewport();
+  await expect(home.locator('html')).toHaveAttribute('lang', 'en');
+  await home.goto(new URL('/?example=classroom', baseURL).href);
+  await expect(home.locator('.workbench .local-document h1')).toHaveText('Building a square wave from sine waves');
+  await home.goto(new URL('/?view=guide#section-2', baseURL).href);
+  await expect(home).toHaveURL(new URL('/docs/#section-2', baseURL).href);
+  await expect(home.locator('.guide-paper')).toBeVisible();
+  await home.goto(new URL('/?view=streaming', baseURL).href);
+  await expect(home).toHaveURL(new URL('/playground/?view=streaming', baseURL).href);
+  await expect(home.locator('.streaming-view')).toBeVisible();
+  expect(homeErrors).toEqual([]);
+  await home.close();
+
   await verifyOnDemandContent(browser, baseURL);
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });

@@ -467,9 +467,11 @@ describe('LLM-readable site index', () => {
     expect(llms).toContain('client-rendered single-page app');
     expect(llms).toContain('?example=<id>');
     expect(llms).toContain('crawl restriction');
+    expect(llms).toContain(`${SITE_ORIGIN}/playground/`);
+    expect(llms).toContain(`${SITE_ORIGIN}/docs/`);
     expect(llms).toContain(`${SITE_ORIGIN}/llms/guides/user-guide-en.md`);
     expect(llms).toContain(`${SITE_ORIGIN}/llms/guides/user-guide-zh.md`);
-    const ids = [...llms.matchAll(new RegExp(`${SITE_ORIGIN}/\\?example=([a-z0-9-]+)`, 'g'))].map(match => match[1]);
+    const ids = [...llms.matchAll(new RegExp(`${SITE_ORIGIN}/playground/\\?example=([a-z0-9-]+)`, 'g'))].map(match => match[1]);
     expect(ids).toHaveLength(EXAMPLES.length);
     expect(new Set(ids)).toEqual(new Set(EXAMPLES.map(example => example.id)));
     for (const example of EXAMPLES) {
@@ -487,11 +489,11 @@ describe('LLM-readable site index', () => {
     const llms = byPath.get('/llms.txt')!.source;
     const full = byPath.get('/llms-full.txt')!.source;
     const localLinks = [...markdownLinks(llms), ...markdownLinks(full)]
-      .filter(url => url.startsWith(`${SITE_ORIGIN}/llms`) || url.startsWith(`${SITE_ORIGIN}/?example=`))
+      .filter(url => url.startsWith(`${SITE_ORIGIN}/llms`) || url.startsWith(`${SITE_ORIGIN}/playground/?example=`))
       .map(url => url.slice(SITE_ORIGIN.length));
     expect(localLinks.length).toBeGreaterThan(0);
     for (const path of localLinks) {
-      if (path.startsWith('/?')) continue;
+      if (path.startsWith('/playground/?')) continue;
       expect(byPath.has(path), path).toBe(true);
     }
     expect(full).toContain('## Docs');

@@ -3,6 +3,7 @@ import { OutlineTree } from '../documents/document-outline';
 import { flattenOutline, type OutlineHeading } from '../documents/document-outline-model';
 import { useCopy, useLanguage, type Language } from '../ui/i18n';
 import { GuideDocument, prepareGuide } from './guide-examples';
+import { localizedLink } from '../ui/language';
 import { loadGuideSource } from './guide-sources';
 import './guide-code.css';
 
@@ -15,7 +16,8 @@ const rewriteGuideLinks = (source: string) => source.replace(/\]\(([^\s)]+)\)/g,
 
 const lazyGuide = (language: Language) => lazy(async () => {
   const source = rewriteGuideLinks((await loadGuideSource(language)).default);
-  return { default: () => <GuideContent source={source} language={language} /> };
+  return { default: ({ dark }: { dark: boolean }) =>
+    <GuideContent source={source} language={language} dark={dark} /> };
 });
 
 const guides = { en: lazyGuide('en'), zh: lazyGuide('zh') };
@@ -27,7 +29,10 @@ function guideHeadingElements(paper: HTMLElement): HTMLElement[] {
     : [];
 }
 
-function GuideContent({ source, language }: { source: string; language: Language }) {
+function GuideContent({ source: raw, language, dark }: { source: string; language: Language; dark: boolean }) {
+  const zh = language === 'zh';
+  const source = raw.replace(/^# Rhemlet /, '# *Rhemlet* ')
+    .replace('](https://yaozi.raricy.com/playground/)', '](' + localizedLink('../playground/', language) + ')');
   const { outline } = useCopy();
   const prepared = useMemo(() => prepareGuide(source), [source]);
   const { headings } = prepared;
@@ -35,6 +40,22 @@ function GuideContent({ source, language }: { source: string; language: Language
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [active, setActive] = useState<string | null>(null);
   const paperRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const chapters = headings[0]?.children ?? [];
+  const matches = query ? flat.filter(item => item.title.toLowerCase().includes(query))
+    .map(item => ({ ...item, children: [] })) : chapters;
+
+  // Section numbers keep links usable across languages and renderer-generated IDs.
+  useLayoutEffect(() => {
+    const paper = paperRef.current;
+    if (!paper) return;
+    const elements = guideHeadingElements(paper);
+    elements.forEach((element, i) => { element.id = 'section-' + i; });
+    const target = elements.find(element => '#' + element.id === location.hash);
+    if (target) target.scrollIntoView({ block: 'start' });
+  }, [flat]);
 
   useEffect(() => { setCollapsed(new Set()); setActive(null); }, [headings]);
 
@@ -76,6 +97,8 @@ function GuideContent({ source, language }: { source: string; language: Language
     const el = paper && guideHeadingElements(paper)[flat.findIndex(item => item.key === heading.key)];
     if (!el) return;
     setActive(heading.key);
+    setOpen(false);
+    history.replaceState(history.state, '', '#' + el.id);
     el.tabIndex = -1;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -88,46 +111,41 @@ function GuideContent({ source, language }: { source: string; language: Language
   });
 
   return <>
-    <nav className="guide-outline" aria-label={outline.heading}>
-      <h3 className="guide-outline-title">{outline.heading}</h3>
-      <div className="outline-scroll guide-outline-scroll">
-        <OutlineTree items={headings} active={active} collapsed={collapsed} onToggle={toggle} onNavigate={navigate} />
+    <nav className="guide-outline" aria-label={outline.heading} onKeyDown={event => {
+      if (event.key === 'Escape') setOpen(false);
+    }}>
+      <button type="button" className="contents-toggle" aria-expanded={open}
+        aria-controls="guide-contents" onClick={() => setOpen(!open)}>
+        {zh ? '目录' : 'Contents'}<span aria-hidden="true">{open ? '−' : '+'}</span>
+      </button>
+      <div className="guide-contents" id="guide-contents" data-open={open}>
+        <label className="guide-search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+          </svg>
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+            placeholder={zh ? '搜索章节' : 'Find a section'} aria-label={zh ? '搜索章节' : 'Find a section'} />
+        </label>
+        <div className="outline-scroll guide-outline-scroll">
+          {!query && headings[0] && <button type="button" className="guide-overview" onClick={() => navigate(headings[0])}
+            aria-current={active === headings[0].key ? 'location' : undefined}>{zh ? '概览' : 'Overview'}</button>}
+          {matches.length ? <OutlineTree items={matches} active={active} collapsed={collapsed} onToggle={toggle} onNavigate={navigate} />
+            : <p className="outline-empty">{zh ? '没有匹配的章节' : 'No matching sections'}</p>}
+        </div>
       </div>
     </nav>
     <div className="guide-paper" ref={paperRef}>
-      <GuideDocument source={source} language={language} prepared={prepared} />
+      <GuideDocument source={source} language={language} prepared={prepared} colorScheme={dark ? 'dark' : 'light'} />
     </div>
   </>;
 }
 
-export function GuideView({ onBack }: { onBack(): void }) {
+export function GuideView({ dark }: { dark: boolean }) {
   const language = useLanguage();
-  const { guide } = useCopy();
   const Document = guides[language];
-  const viewRef = useRef<HTMLElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const view = viewRef.current;
-    const toolbar = toolbarRef.current;
-    if (!view || !toolbar) return;
-    const update = () => view.style.setProperty('--guide-sticky-offset', `${toolbar.offsetHeight + 12}px`);
-    update();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(update);
-    observer.observe(toolbar);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <main className="guide-view" ref={viewRef}>
-      <div className="guide-toolbar" ref={toolbarRef}>
-        <div><h2>{guide.title}</h2></div>
-        <div className="guide-actions">
-          <button type="button" className="button button-secondary" onClick={onBack}>{guide.back}</button>
-        </div>
-      </div>
-      <div className="guide-layout"><Document /></div>
+    <main className="guide-view">
+      <div className="guide-layout"><Document dark={dark} /></div>
     </main>
   );
 }

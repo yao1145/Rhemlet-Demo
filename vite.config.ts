@@ -19,7 +19,8 @@ function earlyWorker(): Plugin {
     configResolved(config) { base = config.base; },
     transformIndexHtml: {
       order: 'post',
-      handler(_html, { bundle }) {
+      handler(_html, { bundle, path }) {
+        if (!path.endsWith('/playground/index.html')) return;
         const entry = Object.values(bundle ?? {}).find(asset =>
           asset.type === 'chunk' && asset.isEntry && asset.name === 'worker-boot');
         if (!entry) return;
@@ -64,7 +65,7 @@ export default defineConfig(({ mode }) => ({
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { main: 'index.html', 'worker-boot': 'src/compilation/worker-boot.ts' },
+      input: { home: 'index.html', docs: 'docs/index.html', main: 'playground/index.html', 'worker-boot': 'src/compilation/worker-boot.ts' },
     },
   },
 }));

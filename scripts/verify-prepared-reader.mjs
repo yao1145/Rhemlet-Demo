@@ -3,21 +3,22 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { join,resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { playgroundEntry } from './preview-host.mjs';
 import { preview } from 'vite';
 import { chromium,expect } from '@playwright/test';
 import { fixtureDirectory, loadReaderFixtures, readerStoragePrefix } from './reader-fixtures.mjs';
 if(!process.env.BASELINE_DIST||!process.env.DEMO_DIST)throw Error('Set BASELINE_DIST and DEMO_DIST');
 const servers=[];
 const fixtures=[
-  {name:'direct-inputs',path:'/?example=inputs&intro=0',input:true,title:'Intake form'},
+  {name:'direct-inputs',path:'/?example=controls-and-layout&intro=0',input:true,title:'Controls & layout'},
   {name:'saved-plain',source:'# Private test wording\n\nA synthetic document, not a built-in example.',title:'Private test wording'},
   {name:'saved-math-code',source:'# Mixed services\n\nInline $x^2$ and display math:\n\n$$\nx^2 + y^2 = z^2\n$$\n\n<div><em>Actual HTML</em></div>\n\n```js\nconst n = 1;\n```',title:'Mixed services'},
-  {name:'saved-inputs',source:await readFile('content/examples/capabilities/inputs/en.rmd','utf8'),title:'Intake form',input:true},
+  {name:'saved-inputs',source:await readFile('content/examples/capabilities/controls-and-layout/en.rmd','utf8'),title:'Controls & layout',input:true},
 ];
 fixtures.push(...await loadReaderFixtures(fixtureDirectory()));
 const builds = await Promise.all([process.env.BASELINE_DIST, process.env.DEMO_DIST].map(async dist => ({
-  dist, storagePrefix: readerStoragePrefix(await readFile(join(dist, 'index.html'), 'utf8')),
+  dist, storagePrefix: readerStoragePrefix(await readFile(playgroundEntry(dist), 'utf8')),
 })));
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||undefined});
 try{

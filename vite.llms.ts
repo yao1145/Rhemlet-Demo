@@ -12,7 +12,7 @@ const MARKDOWN_TYPE = 'text/markdown; charset=utf-8';
 
 const INTRO = `Rhemlet is an open-source language, compiler and runtime that turns plain Markdown into small interactive applications. Authors write HTML-style tags, \`bind\` names and \`{{ expressions }}\` directly in the document to create inputs, live calculations, tables, charts, diagrams and quizzes; readers get a responsive document with no server, no account and no build step, and can export it as one HTML file that still works offline. The project is split into three repositories — Rhemlet (compiler, runtime, SDK, React/SSR rendering and export), Rhemlet Editor (CodeMirror editor, toolbar and editor Worker) and Rhemlet Demo (this Playground site).
 
-The live Playground at https://yaozi.raricy.com/ is the Rhemlet Demo site: a static, client-rendered single-page app with an editor, live preview, document library, HTML and PDF export, a bilingual user guide and example documents for scenarios, components and host integrations. Documents are compiled and rendered in the browser by a WebAssembly/JavaScript Worker, so the raw HTML contains only the application shell. The deployed site is static with no login or crawl restriction; read the static Markdown and documentation links below, or open an example with \`?example=<id>\` in a JavaScript-capable browser (\`?compiler=v2\` forces the JavaScript compiler).`;
+The live site at https://yaozi.raricy.com/ hosts a product homepage, the Playground at https://yaozi.raricy.com/playground/ (a static, client-rendered single-page app with an editor, live preview, document library, HTML and PDF export, and example documents for scenarios, components and host integrations), and the bilingual user guide at https://yaozi.raricy.com/docs/. Documents are compiled and rendered in the browser by a WebAssembly/JavaScript Worker, so the raw HTML contains only the application shell. The deployed site is static with no login or crawl restriction; read the static Markdown and documentation links below, or open an example with \`?example=<id>\` in a JavaScript-capable browser (\`?compiler=v2\` forces the JavaScript compiler).`;
 
 const DOCS = `## Docs
 
@@ -131,7 +131,7 @@ async function discoverExamples(root: string): Promise<ExampleEntry[]> {
 }
 
 function exampleLinks(example: ExampleEntry): string {
-  return `- [${example.title}](${SITE_ORIGIN}/?example=${example.id}) ([source](${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd), [中文](${SITE_ORIGIN}/llms/examples/${example.id}-zh.rmd)): ${EXAMPLE_DESCRIPTIONS[example.id]}`;
+  return `- [${example.title}](${SITE_ORIGIN}/playground/?example=${example.id}) ([source](${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd), [中文](${SITE_ORIGIN}/llms/examples/${example.id}-zh.rmd)): ${EXAMPLE_DESCRIPTIONS[example.id]}`;
 }
 
 function renderExamples(examples: ExampleEntry[]): string {
@@ -170,7 +170,7 @@ function renderFullText(guide: string, examples: ExampleEntry[]): string {
     return [
       `## ${heading}`,
       '',
-      `Playground: ${SITE_ORIGIN}/?example=${example.id}`,
+      `Playground: ${SITE_ORIGIN}/playground/?example=${example.id}`,
       `Source: ${SITE_ORIGIN}/llms/examples/${example.id}-en.rmd`,
       ...(note ? [`Note: ${note}`] : []),
       '',

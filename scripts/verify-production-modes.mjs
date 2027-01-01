@@ -14,7 +14,7 @@ try{
  // A private-shaped but synthetic, never-built document exercises the real
  // Worker path. Catch a dynamically fetched renderer too, not just a static
  // reimport: recording stops after the actual document and a quiet network.
- const html=await readFile(resolve(dist,'index.html'));
+ const html=await readFile(resolve(dist,'playground/index.html'));
  const hash=createHash('sha256').update(html).digest('hex');
  const owners=JSON.parse(await readFile(resolve('artifacts/browser-budgets',hash+'.json'),'utf8'));
  const p=await browser.newPage();
@@ -25,7 +25,7 @@ try{
    // Seed a real pre-rename draft (only the old namespace) before the first paint.
    const source='# Plain ownership probe\n\nOrdinary prose.';
    await p.addInitScript(text=>localStorage.setItem('reactive-md:local:source:en:welcome',text),source);
-   await p.goto('http://127.0.0.1:'+port+'/?intro=0',{waitUntil:'commit'});
+   await p.goto('http://127.0.0.1:'+port+'/playground/?intro=0',{waitUntil:'commit'});
    const h1=p.locator('#root article.local-document:not([data-rhm-startup]) h1').first();
    await expect(h1).toHaveText('Plain ownership probe',{timeout:20000});await p.waitForLoadState('networkidle');
    assert.deepEqual(await p.evaluate(()=>['reactive-md','rhemlet'].map(prefix=>
@@ -79,7 +79,7 @@ try{
   const p=await browser.newPage({viewport:{width:1440,height:1000}});const workers=[],errors=[];
   try {p.on('pageerror',e=>errors.push(e.message));p.on('worker',w=>workers.push(new URL(w.url()).pathname));
    if(mode==='no-worker')await p.addInitScript(()=>{Object.defineProperty(window,'Worker',{value:undefined,configurable:true});});
-   await p.goto('http://127.0.0.1:'+port+'/?example=controls-and-layout&intro=0'+(mode==='v2'?'&compiler=v2':''),{waitUntil:'commit'});
+   await p.goto('http://127.0.0.1:'+port+'/playground/?example=controls-and-layout&intro=0'+(mode==='v2'?'&compiler=v2':''),{waitUntil:'commit'});
    const live=p.locator('#root article.local-document:not([data-rhm-startup])').first();
    await expect(live.locator('h1')).toHaveText('Controls & layout',{timeout:20000});
    const slider=live.getByRole('slider',{name:'Bench minutes needed',exact:true}).first();

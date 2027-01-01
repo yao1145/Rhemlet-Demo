@@ -7,7 +7,7 @@ const browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL ?
 await mkdir('artifacts/compact-workbench', {recursive: true});
 try {
   for (const width of [1440, 390]) {
-    const page = await browser.newPage({viewport: {width, height: 900}});
+    const page = await browser.newPage({locale: 'en-US', viewport: {width, height: 900}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await openWorkbench(page,process.env.DEMO_URL ?? 'http://127.0.0.1:5173');
@@ -78,7 +78,7 @@ try {
     await openSidebar();
     const importChooser = page.waitForEvent('filechooser');
     const documentCard = await openDeveloperCard(page, 'Document');
-    await documentCard.getByRole('button', {name: 'Import document', exact: true}).click();
+    await documentCard.getByRole('button', {name: 'Import document, CSV or JSON', exact: true}).click();
     await (await importChooser).setFiles({name: 'imported.md', mimeType: 'text/markdown', buffer: Buffer.from('# Imported document')});
     await expectEditorSource(editor,'# Imported document');
 

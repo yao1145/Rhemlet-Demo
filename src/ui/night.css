@@ -1,0 +1,20 @@
+/* Match the default document theme on both the page and the engine's theme root. */
+@media screen {
+  html:root[data-theme="dark"],
+  html[data-theme="dark"] body.rhemlet-theme {
+    color-scheme: dark;
+    --paper: #141517;
+    --surface: #1c1d20;
+    --surface-subtle: #232428;
+    --neutral-soft: #2a2b30;
+    --line: #34363b;
+    --ink: #f4f2ef;
+    --ink-soft: #d2d1cf;
+    --ink-muted: #a6a6ac;
+    --site-blue: #8db1ff;
+    --site-wash: #293345;
+    --site-shadow: 0 18px 42px -22px #0008;
+    --landscape-filter: invert(1) hue-rotate(180deg) saturate(.8);
+    --landscape-blend: screen;
+  }
+}

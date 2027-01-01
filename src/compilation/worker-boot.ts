@@ -14,7 +14,8 @@ function createWorker(backend: CompilerBackend): Worker {
 // Pre-spawn one spare Worker while the main graph loads.
 let spare: Worker | undefined;
 const discard = () => { spare?.terminate(); spare = undefined; };
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && document.documentElement.dataset.page !== 'docs'
+    && new URLSearchParams(window.location.search).get('view') !== 'guide') {
   try {
     spare = createWorker(initialBackend);
     spare.addEventListener('error', discard, { once: true });

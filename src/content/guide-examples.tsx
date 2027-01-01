@@ -43,15 +43,20 @@ export function buildGuideExamples(source: string) {
   return { source: prepared, examples };
 }
 
-export function GuideDocument({ source, language, prepared }: { source: string; language: Language; prepared?: PreparedGuide }) {
+export function GuideDocument({ source, language, prepared, colorScheme }: {
+  source: string;
+  language: Language;
+  prepared?: PreparedGuide;
+  colorScheme?: 'light' | 'dark';
+}) {
   const guide = useMemo(() => prepared ?? prepareGuide(source), [prepared, source]);
   const title = language === 'zh' ? '实际效果' : 'Live example';
   const renderExample: LocalHostRenderer = (node, data) => node.name === 'guide-example' && typeof data === 'string'
     ? <section className="guide-example" aria-label={`${title} ${node.attrs?.ref}`}>
       <div className="guide-example-label">{title}</div>
-      <LocalReactiveDocument key={`${language}:${node.attrs?.ref}`} source={data} locale={language} />
+      <LocalReactiveDocument key={`${language}:${node.attrs?.ref}`} source={data} locale={language} colorScheme={colorScheme} />
     </section>
     : null;
-  return <LocalReactiveDocument key={language} source={guide.source} locale={language}
+  return <LocalReactiveDocument key={language} source={guide.source} locale={language} colorScheme={colorScheme}
     compileOptions={GUIDE_COMPILE_OPTIONS} hostData={guide.examples} hostRenderer={renderExample} />;
 }

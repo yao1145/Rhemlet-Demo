@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-page="docs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfbf7" />
+    <title>Rhemlet — Documentation</title>
+    <meta name="description" content="Learn interactive Markdown with live examples of Rhemlet controls, expressions, plots, layouts and export." />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable content index" />
+    <script>
+      function readPref(suffix) {
+        try {
+          const current = localStorage.getItem('rhemlet:' + suffix);
+          if (current !== null || localStorage.getItem('rhemlet:legacy-migration:v1') === '1') return current;
+          return localStorage.getItem('reactive-md:' + suffix);
+        } catch { return null; }
+      }
+      const theme = readPref('theme');
+      const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      if (dark) document.querySelector('meta[name="theme-color"]').content = '#141517';
+      let language = new URLSearchParams(location.search).get('lang');
+      if (language !== 'zh' && language !== 'en') language = readPref('language');
+      if (language !== 'zh' && language !== 'en') {
+        const locales = navigator.languages?.length ? navigator.languages : [navigator.language];
+        language = locales.find(value => /^(zh|en)(-|$)/i.test(value));
+      }
+      document.documentElement.lang = /^zh/i.test(language || '') ? 'zh-CN' : 'en';
+    </script>
+  </head>
+  <body class="rhemlet-theme">
+    <div id="root"></div>
+    <noscript><a href="/llms/guides/user-guide-en.md">User guide</a> · <a href="/llms/guides/user-guide-zh.md">用户指南</a></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

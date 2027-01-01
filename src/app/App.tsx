@@ -48,7 +48,8 @@ import { IMAGE_COPY } from '../images/image-copy';
 import { useDocumentImages } from '../images/use-document-images';
 import { freshHtmlOptions, toCompileOptions, type DemoHtmlOptions } from '../settings/html-options';
 import { DEFAULT_EXAMPLE, EXAMPLES, exampleSource, localizedExample, localizedExamples } from '../content/examples';
-import { COPY, LANGUAGE_STORAGE_KEY, LanguageProvider, type Language } from '../ui/i18n';
+import { localizedLink, rememberLanguage } from '../ui/language';
+import { COPY, LanguageProvider, type Language } from '../ui/i18n';
 import { useLocalCompilation } from '../compilation/use-local-compilation';
 import { EditorAnalysisBridge } from '../compilation/editor-analysis';
 import { initialBackend, type CompilerBackend } from '../compilation/worker-boot';
@@ -59,6 +60,8 @@ import {
 } from './preview-workbench';
 import { handoffEdit } from './editor-handoff';
 import { introRequested } from './splash/intro-timeline';
+import { Brand } from '../ui/Brand';
+import { useSiteView, type AppView } from './site-view';
 import { ViewLoading } from './view-loading';
 
 const SplashIntro = lazy(() => import('./splash/splash-intro').then(m => ({ default: m.SplashIntro })));
@@ -72,7 +75,6 @@ const REPO_URL = 'https://github.com/yao1145/Rhemlet';
 
 type WorkbenchEditorComponent = typeof import('./workbench-editor').WorkbenchEditor;
 type EditorAction = (editor: ReactiveMarkdownEditorHandle) => void;
-type AppView = 'playground' | 'streaming' | 'guide';
 
 let editorChunk: Promise<typeof import('./workbench-editor')> | undefined;
 function loadWorkbenchEditor() {
@@ -109,10 +111,12 @@ const safeSetStorage = (key: string, value: string) => {
 };
 
 export default function App() {
-  const [view, setView] = useState<AppView>('playground');
-  const previousView = useRef(view);
-  useLayoutEffect(() => {
-    if (previousView.current !== view) { previousView.current = view; window.scrollTo(0, 0); }
+  const [view, setView] = useSiteView();
+  // A direct guide visit needs no Playground worker. Once connected, keep its
+  // edit baseline alive across page switches.
+  const [openedPlayground, setOpenedPlayground] = useState(view === 'playground');
+  useEffect(() => {
+    if (view === 'playground') setOpenedPlayground(true);
   }, [view]);
 
   const [language, setLanguage] = useState<Language>(initialLanguage);
@@ -435,9 +439,12 @@ export default function App() {
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141517' : '#f5f3f1');
-  }, [dark]);
+    const root = document.documentElement;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.page = view === 'guide' ? 'docs' : view;
+    const paper = getComputedStyle(root).getPropertyValue('--paper').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper);
+  }, [dark, view]);
 
   const selectTheme = useCallback((next: ThemeMode) => {
     if (next === themeModeRef.current) return;
@@ -458,9 +465,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = copy.htmlLang;
-    document.title = copy.documentTitle;
-    safeSetStorage(LANGUAGE_STORAGE_KEY, language);
-  }, [copy, language]);
+    document.title = view === 'guide' ? 'Rhemlet — ' + copy.guide.title : copy.documentTitle;
+  }, [copy, view]);
 
   const report = useCallback((diagnostics: Diagnostic[]) => {
     if (diagnostics.length > 0) setRuntimeDiagnostics(prev => dedupeDiagnostics([...prev, ...diagnostics]).slice(-8));
@@ -629,6 +635,7 @@ export default function App() {
   const switchLanguage = useCallback(() => {
     imageTask.current += 1;
     const nextLang: Language = language === 'en' ? 'zh' : 'en';
+    rememberLanguage(nextLang);
     if (libraryMode === 'documents') { setLanguage(nextLang); return; }
     flushSourceWrite(activeSource === null ? undefined : { exampleId: selectedExample, source: activeSource, language });
     setLanguage(nextLang);
@@ -760,7 +767,8 @@ export default function App() {
             enterLabel={copy.preview.enterFullscreen} exitLabel={copy.preview.exitFullscreen} />}
         </PreviewOverlayControls>
       )}
-      <div className="preview-stage" aria-busy={compiling}>
+      <div className="preview-stage" aria-busy={compiling}
+        data-welcome={libraryMode === 'example' && selectedExample === 'welcome' && editorView === 'preview' || undefined}>
         {previewFailed && compiled && (
           <div className="preview-error" role="alert">
             <h3>{previewDocument ? copy.preview.staleTitle : copy.preview.disabledTitle}</h3>
@@ -809,8 +817,8 @@ export default function App() {
 
   return (
     <LanguageProvider language={language}>
-      {compilation.dispatch}
-      <div data-pane-switch={paneSwitchRequested || undefined}
+      {(openedPlayground || view === 'playground') && compilation.dispatch}
+      <div data-view-page={view} data-pane-switch={paneSwitchRequested || undefined}
         onFocusCapture={e => preloadEditor(e.target)}
         onPointerOverCapture={e => {
           if (e.pointerType !== 'mouse') return;
@@ -820,8 +828,8 @@ export default function App() {
         className={`app-shell${simple ? ' is-simple' : editorView === 'edit' ? ' is-edit' : ''}`}>
         <header className="masthead">
           <div className="masthead-lead">
-            <h1>Rhemlet</h1>
-            {!editorToolbar && sidebarToggle(sidebarOpen)}
+            <h1><Brand href={localizedLink('../', language)} /></h1>
+            {view === 'playground' && !editorToolbar && sidebarToggle(sidebarOpen)}
             <nav className="view-switch" aria-label={copy.masthead.viewSwitcher}>
               {views.map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
@@ -837,8 +845,8 @@ export default function App() {
               </div>
               <a className="github-link" href={REPO_URL} target="_blank" rel="noreferrer noopener"
                 aria-label={copy.masthead.repository} title={copy.masthead.repository}><GitHubIcon /></a>
-              {!editorToolbar && exportButton}
-              {!editorToolbar && statusChip}
+              {view === 'playground' && !editorToolbar && exportButton}
+              {view === 'playground' && !editorToolbar && statusChip}
               <div className="mobile-menu" ref={mobileMenuRef}>
                 <button type="button" className="icon-button mobile-menu-toggle"
                   aria-expanded={mobileMenuOpen} aria-controls="mobile-menu-panel"
@@ -854,10 +862,10 @@ export default function App() {
                       role="menuitem" onClick={() => setMobileMenuOpen(false)}>
                       <GitHubIcon /><span>{copy.masthead.repository}</span>
                     </a>
-                    <button type="button" role="menuitem" className="mobile-menu-item" disabled={!sourceReady}
+                    {view === 'playground' && <button type="button" role="menuitem" className="mobile-menu-item" disabled={!sourceReady}
                       onClick={() => { openExportDialog(); setMobileMenuOpen(false); }}>
                       <DownloadIcon /><span>{copy.authorTools.exportDocument}</span>
-                    </button>
+                    </button>}
                     {views.map(([id, label]) => (
                       <button key={id} type="button" role="menuitem" className="mobile-menu-item"
                         aria-pressed={view === id} onClick={() => { setView(id); setMobileMenuOpen(false); }}>{label}</button>
@@ -872,127 +880,126 @@ export default function App() {
         {view !== 'playground' ? (
           <ContentLoadBoundary key={view === 'guide' ? `guide:${language}` : view} fallback={<ViewLoading view={view} />}>
             {view === 'guide'
-              ? <GuideView onBack={() => setView('playground')} />
+              ? <GuideView dark={dark} />
               : <StreamingSample strict={strict} colorScheme={dark ? 'dark' : 'light'} />}
           </ContentLoadBoundary>
         ) : (
-          <main className="workbench">
-            <WorkbenchMobileBar title={documentName} view={editorView} onViewChange={setEditorView} theme={dark ? 'dark' : 'light'} />
-            <OutlineWorkspace document={previewDocument} source={source} documentKey={documentKey}
-              mode={editorView} selectionStart={editorSelectionStart} editor={editorHandle}
-              editorMounted={editorMounted} onRevealSource={focusDiagnostic}
-              sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen}
-              sidebarHeader={sidebarHeader} sidebarTab={sidebarTab} onSidebarTabChange={selectSidebarTab}
-              documentsPanel={<DocumentTree
-                snapshot={libraryState} examples={exampleOptions} language={language}
-                activeMode={libraryMode} activeExampleId={libraryMode === 'example' ? selectedExample : null}
-                onCreateDocument={createDocument}
-                onCreateFolder={parentId => {
-                  const folder = library.createFolder({ name: treeCopy.newFolderName, parentId });
-                  return folder ? { id: folder.id, name: folder.name } : null;
-                }}
-                onImportFolder={importFolder}
-                onExportFolder={exportFolder}
-                onSelectDocument={id => { flushSourceWrite(); if (library.select(id)) enterLibraryMode('documents', true); }}
-                onSelectExample={loadExample}
-                onRename={(kind, id, name) => { if (kind === 'folder') library.renameFolder(id, name); else library.rename(id, name); }}
-                onTrash={(kind, id) => { if (kind === 'folder' ? library.trashFolder(id) : library.trashDocument(id)) refreshAfterRemoval(); }}
-                onRestore={(kind, id) => { if (kind === 'folder') library.restoreFolder(id); else library.restoreDocument(id); }}
-                onDelete={(kind, id) => { if (kind === 'folder' ? library.deleteFolder(id) : library.deleteDocument(id)) refreshAfterRemoval(); }}
-                onEmptyTrash={() => { if (library.emptyTrash()) refreshAfterRemoval(); }}
-                onMoveDocument={(id, folderId) => { library.moveDocument(id, folderId); }}
-                onMoveFolder={(id, parentId) => { library.moveFolder(id, parentId); }}
-                onRetry={() => library.retry()}
-              />}
-              devtoolsPanel={devtoolsActivated ? <ContentLoadBoundary><DeveloperTools
-                language={language} visible={sidebarOpen && sidebarTab === 'devtools'}
-                markdownBreaks={markdownBreaks} onMarkdownBreaksChange={setMarkdownBreaks}
-                strict={strict} onStrictChange={setStrict} backend={backend} onBackendChange={changeBackend}
-                componentMode={componentMode} onComponentModeChange={changeComponentMode}
-                htmlOptions={htmlOptions} onHtmlOptionsChange={changeHtmlOptions}
-                editorToolbar={editorToolbar} onEditorToolbarChange={setEditorToolbar}
-                editorAuthoring={editorAuthoring} onEditorAuthoringChange={setEditorAuthoring}
-                viewMode={editorView} onViewModeChange={setEditorView} onResetDefaults={resetDefaults}
-                retainPreviewState={retainPreviewState}
-                onRetainPreviewStateChange={checked => { previewSession.setRetention(checked); setRetainPreviewState(checked); }}
-                onImport={importSource} onExport={openExportDialog} onDownloadMarkdown={exportSource}
-                onRunAgain={resetInstance} onRestoreExample={restoreExample} onSaveCopy={copyExampleToDocuments}
-                sourceReady={sourceReady} activeKind={libraryMode} activeName={documentName}
-                documentCount={activeDocumentCount} folderCount={libraryState.folders.length}
-                trashCount={trashItemCount} diagnosticsCount={currentDiagnostics.length}
-                compileDuration={compilation.duration} roundTripMs={compilation.roundTripMs}
-                cached={compilation.cached} previewDocument={previewDocument}
-                compileMode={[compilation.mode, compilation.backend?.toUpperCase(),
-                  compilation.precompiled ? '.rmdc' : compilation.route, compilation.fallbackReason].filter(Boolean).join(' · ')}
-                extensions={extensionExamples} scope={scope}
-                currentDiagnostics={currentDiagnostics} journal={journal} source={source}
-              /></ContentLoadBoundary> : null}>
-              <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
-                {sourceReady || readingStartup ? (sourceReady && WorkbenchEditor && !plainComposing ? (
-                  <EditorAnalysisBridge channel={compilation.analysisChannel} cached={compilation.analysis} scope={compilation.analysisScope}>
-                    {analysis => <WorkbenchEditor
-                      compileOptions={compileOptions} ref={registerEditor} analysis={analysis}
-                      sourceRevision={sourceRevision} onTransaction={onEditorTransaction} id="source-editor"
-                      value={native.current.pendingHistory?.key === editorDocumentKey ? native.current.pendingHistory.original : source}
-                      onChange={replaceSource} locale={language} theme={dark ? 'dark' : 'light'}
-                      height={WORKBENCH_HEIGHT} ariaLabel={copy.editor.sourceLabel}
-                      documentKey={editorDocumentKey} diagnostics={currentDiagnostics}
-                      document={exportDocument} onExport={openExportDialog}
-                      onInsertImage={handleInsertImage} onSelectionChange={handleEditorSelectionChange}
-                      viewMode={editorView} onViewModeChange={setEditorView}
-                      preview={previewSlot} authoring={editorAuthoring} toolbar={editorToolbar} mobileBar
-                      toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
-                      toolbarStatus={editorView === 'preview' ? undefined : statusChip}
-                    />}
-                  </EditorAnalysisBridge>
-                ) : <>
-                  {editorLoadFailed && editorView !== 'preview' && <div className="content-load-error" role="alert">
-                    <span>{copy.editor.loadFailure}</span>{' '}
-                    <button type="button" className="button" onClick={() => {
-                      document.querySelector<HTMLTextAreaElement>('textarea[data-rhm-native-editor]')?.focus();
-                      setEditorLoadFailed(false);
-                    }}>{copy.editor.retry}</button>
-                  </div>}
-                  <PreviewWorkbenchFrame key={editorDocumentKey} documentKey={editorDocumentKey}
-                    sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'}
-                    preview={previewSlot} mode={editorView} focusOnOpen={paneSwitchRequested}
-                    onSourceChange={next => {
-                      if (next !== source && native.current.pendingHistory?.key !== editorDocumentKey) {
-                        native.current.pendingHistory = { key: editorDocumentKey, original: source };
-                      }
-                      replaceSource(next);
-                    }}
-                    onComposing={active => {
-                      native.current.composing = active;
-                      setPlainComposing(active);
-                      if (!active) promoteNative();
-                    }}
-                    onBeforeDetach={snapshot => {
-                      native.current.snapshot = { ...snapshot, key: editorDocumentKey };
-                      if (native.current.composing) {
-                        native.current.composing = false;
-                        queueMicrotask(() => { setPlainComposing(false); promoteNative(); });
-                      }
-                    }}
-                    loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
-                </>) : <>
-                  {editorToolbar && !sidebarOpen && sidebarToggle(false)}
-                  {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
-                </>}
-                {sourceReady || readingStartup ? createPortal(preview, previewHost) : null}
+          <OutlineWorkspace document={previewDocument} source={source} documentKey={documentKey}
+            mobileBar={<WorkbenchMobileBar title={documentName} view={editorView}
+              onViewChange={setEditorView} theme={dark ? 'dark' : 'light'} />}
+            mode={editorView} selectionStart={editorSelectionStart} editor={editorHandle}
+            editorMounted={editorMounted} onRevealSource={focusDiagnostic}
+            sidebarOpen={sidebarOpen} onSidebarOpenChange={setSidebarOpen}
+            sidebarHeader={sidebarHeader} sidebarTab={sidebarTab} onSidebarTabChange={selectSidebarTab}
+            documentsPanel={<DocumentTree
+              snapshot={libraryState} examples={exampleOptions} language={language}
+              activeMode={libraryMode} activeExampleId={libraryMode === 'example' ? selectedExample : null}
+              onCreateDocument={createDocument}
+              onCreateFolder={parentId => {
+                const folder = library.createFolder({ name: treeCopy.newFolderName, parentId });
+                return folder ? { id: folder.id, name: folder.name } : null;
+              }}
+              onImportFolder={importFolder}
+              onExportFolder={exportFolder}
+              onSelectDocument={id => { flushSourceWrite(); if (library.select(id)) enterLibraryMode('documents', true); }}
+              onSelectExample={loadExample}
+              onRename={(kind, id, name) => { if (kind === 'folder') library.renameFolder(id, name); else library.rename(id, name); }}
+              onTrash={(kind, id) => { if (kind === 'folder' ? library.trashFolder(id) : library.trashDocument(id)) refreshAfterRemoval(); }}
+              onRestore={(kind, id) => { if (kind === 'folder') library.restoreFolder(id); else library.restoreDocument(id); }}
+              onDelete={(kind, id) => { if (kind === 'folder' ? library.deleteFolder(id) : library.deleteDocument(id)) refreshAfterRemoval(); }}
+              onEmptyTrash={() => { if (library.emptyTrash()) refreshAfterRemoval(); }}
+              onMoveDocument={(id, folderId) => { library.moveDocument(id, folderId); }}
+              onMoveFolder={(id, parentId) => { library.moveFolder(id, parentId); }}
+              onRetry={() => library.retry()}
+            />}
+            devtoolsPanel={devtoolsActivated ? <ContentLoadBoundary><DeveloperTools
+              language={language} visible={sidebarOpen && sidebarTab === 'devtools'}
+              markdownBreaks={markdownBreaks} onMarkdownBreaksChange={setMarkdownBreaks}
+              strict={strict} onStrictChange={setStrict} backend={backend} onBackendChange={changeBackend}
+              componentMode={componentMode} onComponentModeChange={changeComponentMode}
+              htmlOptions={htmlOptions} onHtmlOptionsChange={changeHtmlOptions}
+              editorToolbar={editorToolbar} onEditorToolbarChange={setEditorToolbar}
+              editorAuthoring={editorAuthoring} onEditorAuthoringChange={setEditorAuthoring}
+              viewMode={editorView} onViewModeChange={setEditorView} onResetDefaults={resetDefaults}
+              retainPreviewState={retainPreviewState}
+              onRetainPreviewStateChange={checked => { previewSession.setRetention(checked); setRetainPreviewState(checked); }}
+              onImport={importSource} onExport={openExportDialog} onDownloadMarkdown={exportSource}
+              onRunAgain={resetInstance} onRestoreExample={restoreExample} onSaveCopy={copyExampleToDocuments}
+              sourceReady={sourceReady} activeKind={libraryMode} activeName={documentName}
+              documentCount={activeDocumentCount} folderCount={libraryState.folders.length}
+              trashCount={trashItemCount} diagnosticsCount={currentDiagnostics.length}
+              compileDuration={compilation.duration} roundTripMs={compilation.roundTripMs}
+              cached={compilation.cached} previewDocument={previewDocument}
+              compileMode={[compilation.mode, compilation.backend?.toUpperCase(),
+                compilation.precompiled ? '.rmdc' : compilation.route, compilation.fallbackReason].filter(Boolean).join(' · ')}
+              extensions={extensionExamples} scope={scope}
+              currentDiagnostics={currentDiagnostics} journal={journal} source={source}
+            /></ContentLoadBoundary> : null}>
+            <section id="source-pane" className="pane pane-editor" aria-label={copy.editor.region}>
+              {sourceReady || readingStartup ? (sourceReady && WorkbenchEditor && !plainComposing ? (
+                <EditorAnalysisBridge channel={compilation.analysisChannel} cached={compilation.analysis} scope={compilation.analysisScope}>
+                  {analysis => <WorkbenchEditor
+                    compileOptions={compileOptions} ref={registerEditor} analysis={analysis}
+                    sourceRevision={sourceRevision} onTransaction={onEditorTransaction} id="source-editor"
+                    value={native.current.pendingHistory?.key === editorDocumentKey ? native.current.pendingHistory.original : source}
+                    onChange={replaceSource} locale={language} theme={dark ? 'dark' : 'light'}
+                    height={WORKBENCH_HEIGHT} ariaLabel={copy.editor.sourceLabel}
+                    documentKey={editorDocumentKey} diagnostics={currentDiagnostics}
+                    document={exportDocument} onExport={openExportDialog}
+                    onInsertImage={handleInsertImage} onSelectionChange={handleEditorSelectionChange}
+                    viewMode={editorView} onViewModeChange={setEditorView}
+                    preview={previewSlot} authoring={editorAuthoring} toolbar={editorToolbar} mobileBar
+                    toolbarLeading={editorView === 'preview' ? undefined : sidebarToggle(sidebarOpen)}
+                    toolbarStatus={editorView === 'preview' ? undefined : statusChip}
+                  />}
+                </EditorAnalysisBridge>
+              ) : <>
+                {editorLoadFailed && editorView !== 'preview' && <div className="content-load-error" role="alert">
+                  <span>{copy.editor.loadFailure}</span>{' '}
+                  <button type="button" className="button" onClick={() => {
+                    document.querySelector<HTMLTextAreaElement>('textarea[data-rhm-native-editor]')?.focus();
+                    setEditorLoadFailed(false);
+                  }}>{copy.editor.retry}</button>
+                </div>}
+                <PreviewWorkbenchFrame key={editorDocumentKey} documentKey={editorDocumentKey}
+                  sourceReady={sourceReady} source={source} theme={dark ? 'dark' : 'light'}
+                  preview={previewSlot} mode={editorView} focusOnOpen={paneSwitchRequested}
+                  onSourceChange={next => {
+                    if (next !== source && native.current.pendingHistory?.key !== editorDocumentKey) {
+                      native.current.pendingHistory = { key: editorDocumentKey, original: source };
+                    }
+                    replaceSource(next);
+                  }}
+                  onComposing={active => {
+                    native.current.composing = active;
+                    setPlainComposing(active);
+                    if (!active) promoteNative();
+                  }}
+                  onBeforeDetach={snapshot => {
+                    native.current.snapshot = { ...snapshot, key: editorDocumentKey };
+                    if (native.current.composing) {
+                      native.current.composing = false;
+                      queueMicrotask(() => { setPlainComposing(false); promoteNative(); });
+                    }
+                  }}
+                  loading={editorActivated && !editorLoadFailed} onViewChange={setEditorView} />
+              </>) : <>
+                {editorToolbar && !sidebarOpen && sidebarToggle(false)}
+                {exampleDraft.failed ? <ContentLoadError /> : <ContentLoading />}
+              </>}
+              {sourceReady || readingStartup ? createPortal(preview, previewHost) : null}
 
-                {sourceReady && <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
-                  <div className="diagnostics-head">
-                    <h3>{copy.editor.diagnosticsHeading}</h3>
-                    <span>{compiling ? copy.editor.diagnosticsCompiling
-                      : currentDiagnostics.length ? copy.editor.diagnosticsCount(currentDiagnostics.length) : copy.editor.diagnosticsNone}</span>
-                  </div>
-                  <DiagnosticList diagnostics={currentDiagnostics} focusDiagnostic={focusDiagnostic}
-                    emptyText={compiling ? copy.editor.diagnosticsEmptyCompiling : undefined} />
-                </section>}
-              </section>
-            </OutlineWorkspace>
-          </main>
+              {sourceReady && <section className="diagnostics-panel" aria-label={copy.editor.diagnosticsRegion}>
+                <div className="diagnostics-head">
+                  <h3>{copy.editor.diagnosticsHeading}</h3>
+                  <span>{compiling ? copy.editor.diagnosticsCompiling
+                    : currentDiagnostics.length ? copy.editor.diagnosticsCount(currentDiagnostics.length) : copy.editor.diagnosticsNone}</span>
+                </div>
+                <DiagnosticList diagnostics={currentDiagnostics} focusDiagnostic={focusDiagnostic}
+                  emptyText={compiling ? copy.editor.diagnosticsEmptyCompiling : undefined} />
+              </section>}
+            </section>
+          </OutlineWorkspace>
         )}
 
         <input ref={imagePicker} type="file" accept="image/*" multiple hidden

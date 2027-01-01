@@ -4,9 +4,9 @@
 
 The Rhemlet Playground includes an editor, live preview, a document library, HTML and PDF export, and bilingual examples. Site components and themes live under `plugin/` and `theme/`. The lockfile pins the [engine and editor candidates](vendor/README.md) that support syntax `v1`. The [default compiler](https://github.com/yao1145/Rhemlet/blob/main/docs/integration/compiler-en.md) uses Wasm when available and otherwise runs JavaScript. Open `?compiler=v2` to force JavaScript.
 
-Live site: [yaozi.raricy.com](https://yaozi.raricy.com/).
+The [homepage](https://yaozi.raricy.com/) links to the [Playground](https://yaozi.raricy.com/playground/) and its [user guide](https://yaozi.raricy.com/docs/). Both pages follow the browser’s preferred language and remember a manual selection. The URL parameters `?lang=zh` and `?lang=en` override the preference for a visit. Existing example links such as `/?example=classroom` still open the Playground.
 
-The document opens immediately. To replay the complete branded walkthrough, open `?intro=1`. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
+In the Playground, the document opens immediately. To replay the complete branded walkthrough, open `?intro=1`. The production build displays the real read-only introduction of eligible bundled examples while the interactive editor loads. Saved drafts and personal documents always use their own source.
 
 The build also publishes `/llms.txt`, `/llms-full.txt` and `/robots.txt`, plus static Markdown copies of the user guide and example sources under `/llms/`. `vite.llms.ts` generates them from `content/` for both the dev server and `dist/`.
 

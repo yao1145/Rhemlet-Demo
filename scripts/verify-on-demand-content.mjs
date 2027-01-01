@@ -92,6 +92,7 @@ function createContentTracker(page) {
 
 export async function verifyOnDemandContent(browser, baseURL) {
   const entry = new URL(baseURL);
+  if (entry.pathname === '/') entry.pathname = '/playground/';
   entry.searchParams.set('intro', '0');
   const workerName = entry.searchParams.get('compiler') === 'v2' ? 'local-compile-worker' : 'local-compile-worker-v3';
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

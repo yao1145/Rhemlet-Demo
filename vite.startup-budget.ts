@@ -12,9 +12,10 @@ export function recordStartupOwnership(): Plugin {
     name:'demo-startup-ownership',apply:'build',enforce:'post',
     configResolved(value) { config=value; },
     async writeBundle(options, bundle) {
-      if (!Object.values(bundle).some(x=>x.type==='chunk' && x.isEntry && x.name==='main')) return;
+      // Multiple HTML entries can share the main chunk, so identify the actual page.
+      if (!bundle['playground/index.html']) return;
       const buildRoot=resolve(config.root,options.dir||config.build.outDir);
-      const indexHash=createHash('sha256').update(await readFile(resolve(buildRoot,'index.html'))).digest('hex');
+      const indexHash=createHash('sha256').update(await readFile(resolve(buildRoot,'playground/index.html'))).digest('hex');
       const chunks: Record<string,{compiled:string[];stylesheets:string[]}>={};
       for (const item of Object.values(bundle)) {
         if (item.type!=='chunk') continue;

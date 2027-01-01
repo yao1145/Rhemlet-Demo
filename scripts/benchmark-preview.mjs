@@ -10,7 +10,7 @@ import { installProbe, installRenderProbe } from './preview-probe.mjs';
 import { environment, heapSnapshots, machine, productionBuild, saveTrace, sha } from './preview-evidence.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { origin, servePreview } from './preview-host.mjs';
+import { origin, playgroundEntry, servePreview } from './preview-host.mjs';
 import { chromium } from 'playwright';
 import { fixture, title, semantic, structure, marker } from './preview-fixtures.mjs';
 import { installEditorProbe } from './editor-probe.mjs';
@@ -190,7 +190,7 @@ try {
   const report = { version: 2, started: new Date().toISOString(), machine: machine(), build, warm,
     harness: sha(['benchmark-preview', 'preview-timing', 'preview-evidence', 'preview-probe', 'preview-fixtures', 'preview-host', 'editor-probe']
       .map(name => readFileSync(new URL('./' + name + '.mjs', import.meta.url), 'utf8').replaceAll('\r\n', '\n')).join('\n')),
-    browser: browser.version(), channel, viewport, rounds, index: sha(readFileSync(resolve(dist, 'index.html'))), results: {} };
+    browser: browser.version(), channel, viewport, rounds, index: sha(readFileSync(playgroundEntry(dist))), results: {} };
   mkdirSync(dirname(output), { recursive: true });
   const cases = process.env.PREVIEW_CASES || (cadence ? 'ordinary,complex' : 'ordinary,complex,semantic,structure,table');
   for (const kind of cases.split(',')) {

@@ -1,5 +1,5 @@
 import { DEFAULT_EXAMPLE_ID, resolveExampleId } from '../content/examples';
-import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, type Language } from '../ui/i18n';
+import type { Language } from '../ui/language';
 import { LIBRARY_MODE_STORAGE_KEY, type LibraryMode } from './document-library';
 import { readMigratingItem, removeMigratingItem } from './legacy-storage-migration';
 
@@ -23,7 +23,7 @@ export function savedItem(key: string) {
   } catch { return undefined; }
 }
 
-export const initialLanguage = (): Language => savedItem(LANGUAGE_STORAGE_KEY) === 'zh' ? 'zh' : DEFAULT_LANGUAGE;
+export { initialLanguage } from '../ui/language';
 
 export function initialThemeMode(): ThemeMode {
   const saved = savedItem(THEME_STORAGE_KEY);

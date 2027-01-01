@@ -1,8 +1,8 @@
 # Rhemlet beginner guide
 
-Add controls to Markdown, and the prose, calculations and charts update as the reader changes them. Open the [online Playground](https://yaozi.raricy.com/) and paste an example into the editor to try it in the preview.
+Start with the cost estimate below. Move the slider to change the number of people, then switch to annual billing. The total updates as you go. Copy the Markdown into the [Playground](https://yaozi.raricy.com/playground/) to try your own prices.
 
-This guide uses the current working tree with syntax revision `v1`. Existing `local-draft-4` declarations remain valid. Most sections start with a runnable example, then explain it; network submission needs a host channel, so its working example is the Bitcoin questionnaire in the Integrations group, which pairs the form with a live BTC/USDT quote. The Playground's Capabilities group demonstrates each component family.
+The examples use `v1` syntax. Documents that declare `local-draft-4` still work.
 
 ## 1. Your first interactive document
 

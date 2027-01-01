@@ -1,8 +1,8 @@
 # Rhemlet 新用户指南
 
-在 Markdown 中加入控件，正文、计算结果和图表就会随读者的操作更新。打开[在线 Playground](https://yaozi.raricy.com/)，把示例粘贴到编辑器，在预览中直接试用。
+先试试下方的费用估算。拖动滑块调整人数，切换到按年付费，看看总价如何变化。把 Markdown 复制到 [Playground](https://yaozi.raricy.com/playground/)，就能试着改成自己的定价。
 
-本文对应当前工作区，语法修订为 `v1`。旧文档可继续使用 `local-draft-4`。多数章节先给一份可运行的示例，再解释其中的写法；联网提交需要宿主开放通道，示例放在 Playground 集成组中的“比特币问卷”文档里，同一页还带 BTC/USDT 实时行情卡片。各组件族的演示见 Playground 的“能力演示”组。
+本指南使用 `v1` 语法。声明为 `local-draft-4` 的旧文档仍可使用。
 
 ## 1. 第一份交互文档
 
