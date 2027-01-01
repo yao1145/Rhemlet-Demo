@@ -70,12 +70,7 @@ const MESSAGES = {
     pdf: ['PDF', 'PDF'],
     resourcesLegend: ['HTML resources', 'HTML 资源'],
     profileFull: ['Full · offline', '完整版 · 离线'],
-    fullHint: ['Embed the resources this document needs to work offline.', '将文档所需资源嵌入 HTML，断网也能打开。'],
     profileSimplify: ['Simplify · allow CDN', '简化版 · 允许联网'],
-    simplifyHint: [
-      'Pre-render fixed formulas and let readers load styles and fonts from a CDN as needed. Custom components that need the full runtime stay embedded.',
-      '固定公式在导出时排版。读者打开文件时按需从 CDN 加载样式和字体；需要完整运行时的组件仍会内嵌。',
-    ],
     profileUnavailable: ['The installed engine supports Full only.', '当前安装的引擎仅支持完整版。'],
     exportedFallback: ['Downloaded the full, offline HTML to preserve this document’s features.', '已下载可离线使用的完整版 HTML，以保留文档功能。'],
     fallbackDetails: ['Why Full was used', '查看引擎的判定原因'],

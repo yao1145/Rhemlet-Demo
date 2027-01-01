@@ -5,7 +5,7 @@
 本次联调使用支持 `v1` 和 `local-draft-4` 的引擎及配套编辑器。[锁文件](../package-lock.json)记录候选包路径和 SHA-512 完整性值。
 
 - `rhemlet-engine-0.13.0-d2c02cd9cf35.tgz` · @rhemlet/engine@0.13.0: `d2c02cd9cf35cb109b2db18726069e6b93582059e68e93ce3d32ec5d4db8c47a`
-- `rhemlet-editor-0.6.0-6b7be2f04496.tgz` · @rhemlet/editor@0.6.0: `6b7be2f04496c442200ab19372e3742e0cc12f265c226abed0a0bdfc1e623601`
+- `rhemlet-editor-0.6.0-7b80aba4ae01.tgz` · @rhemlet/editor@0.6.0: `7b80aba4ae01d6525e9434954b956a42ee7c3f7cec1c1e4e3fa37108af93c66a`
 
 ## 私有夹具
 

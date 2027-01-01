@@ -316,10 +316,10 @@ export function ExportDialog({
         {format !== 'pdf' && <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.resourcesLegend}</legend>
           <ExportRadio name={`${titleId}-profile`} value="full" checked={profile === 'full'}
-            label={copy.profileFull} hint={copy.fullHint} onSelect={() => { setProfile('full'); setDownloaded(null); }} />
+            label={copy.profileFull} onSelect={() => { setProfile('full'); setDownloaded(null); }} />
           <ExportRadio name={`${titleId}-profile`} value="simplify" checked={profile === 'simplify'}
             disabled={!supportsExportProfiles} label={copy.profileSimplify}
-            hint={supportsExportProfiles ? copy.simplifyHint : copy.profileUnavailable}
+            hint={supportsExportProfiles ? undefined : copy.profileUnavailable}
             onSelect={() => { setProfile('simplify'); setDownloaded(null); }} />
         </fieldset>}
 
