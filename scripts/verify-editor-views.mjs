@@ -90,7 +90,7 @@ try {
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       for (const button of await switchBar.getByRole('button').all()) {
         const target = await button.boundingBox();
-        expect(target.height).toBeGreaterThanOrEqual(compact ? 31 : 43.5);
+        expect(target.height).toBeGreaterThanOrEqual(compact ? 31 : 29.5);
         expect(target.width).toBeGreaterThanOrEqual(compact ? 44 : 43.5);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

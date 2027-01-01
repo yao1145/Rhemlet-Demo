@@ -105,7 +105,10 @@ body { font-family: var(--site-font); }
 }
 .app-shell .rhemlet-editor .editor-toolbar { background: var(--surface); }
 .app-shell .rhemlet-editor .editor-frame { border-color: var(--line); border-radius: 12px; }
-.app-shell .mobile-doc-bar { background: transparent; border: 0; padding-inline: 0; }
+.app-shell .rhemlet-editor .editor-status-bar { padding: 4px 12px; font-size: 12.5px; }
+.app-shell .rhemlet-editor .editor-view-modes button { min-height: 30px; min-width: 0; padding: 0 10px; gap: 5px; font-size: 13px; font-weight: 550; }
+.app-shell .rhemlet-editor .editor-view-modes button svg { width: 15px; height: 15px; }
+.app-shell .mobile-doc-bar { background: transparent; border: 0; padding: 6px 0; }
 .app-shell .rhemlet-editor .cm-gutters { background: var(--surface-subtle); }
 .app-shell .streaming-view { margin-top: 0; }
 .app-shell .streaming-panel-head h3 {
@@ -195,7 +198,7 @@ body { font-family: var(--site-font); }
   .masthead-actions { gap: 6px; }
 }
 @media (max-width: 760px) {
-  html:root, body.rhemlet-theme { --workbench-height: max(360px, calc(100dvh - 136px)); }
+  html:root, body.rhemlet-theme { --workbench-height: max(360px, calc(100dvh - 128px)); }
   .app-shell { padding-inline: 10px; padding-bottom: 10px; }
   .masthead { min-height: 66px; align-items: center; }
   .masthead-lead { gap: 6px; }

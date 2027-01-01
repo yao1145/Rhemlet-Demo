@@ -439,7 +439,7 @@ body, .masthead, .preview-stage {
   .status-chip.is-pending, ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
 
-#rhm-first-document .mobile-doc-bar { min-height: 60px; }
+#rhm-first-document .mobile-doc-bar { min-height: 52px; }
 
 /* Fallback editor usable before the optional CodeMirror chunk arrives. */
 [data-rhm-native-editor] {
