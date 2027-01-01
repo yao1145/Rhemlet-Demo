@@ -8,9 +8,13 @@ import {
 } from './document-library-codec';
 import type { LibraryMode, LibrarySnapshot } from './document-library';
 import {
-  ChevronRightIcon, FileIcon, FilePlusIcon, FilesIcon, FolderIcon,
-  FolderPlusIcon, PencilIcon, RestoreIcon, TrashIcon,
+  ChevronRightIcon, FileIcon, FilePlusIcon, FilesIcon, FolderDownloadIcon, FolderIcon,
+  FolderPlusIcon, FolderUploadIcon, PencilIcon, RestoreIcon, TrashIcon,
 } from '../ui/icons';
+import {
+  countExportableDocuments, type FolderImportResult, type ImportFileLike,
+  type PlannedFolderImport, type SourceExportFormat,
+} from './document-transfer';
 import { EXAMPLE_SECTIONS, type LocalizedExample } from '../content/examples';
 import { useScrollContainer } from '../ui/use-scroll-container';
 import './document-tree.css';
@@ -19,6 +23,20 @@ const MESSAGES = {
   region: ['Document manager', '文档管理'],
   newFile: ['New document', '新建文档'],
   newFolder: ['New folder', '新建文件夹'],
+  importFolder: ['Import folder', '导入文件夹'],
+  exportZip: ['Batch export (ZIP)', '批量导出 (ZIP)'],
+  exportRmdZip: ['Export .rmd (ZIP)', '导出 .rmd (ZIP)'],
+  exportMdZip: ['Export .md (ZIP)', '导出 .md (ZIP)'],
+  importEmpty: ['No .md or .rmd files found.', '未找到 .md 或 .rmd 文件。'],
+  importFailed: ['Could not import folder.', '导入文件夹失败。'],
+  importDone: [
+    (count: number, skipped: number) => skipped > 0
+      ? `Imported ${count} document${count === 1 ? '' : 's'} (${skipped} skipped by size or limit).`
+      : `Imported ${count} document${count === 1 ? '' : 's'}.`,
+    (count: number, skipped: number) => skipped > 0
+      ? `已导入 ${count} 份文档（跳过 ${skipped} 个超限文件）。`
+      : `已导入 ${count} 份文档。`,
+  ],
   rename: ['Rename', '重命名'],
   moveToTrash: ['Move to trash', '移到回收站'],
   restore: ['Restore', '恢复'],
@@ -63,17 +81,30 @@ type RenameState = { kind: ItemKind; id: string; value: string };
 type ConfirmState = { kind: 'empty-trash' } | { kind: 'delete'; target: { kind: ItemKind; id: string; name: string } } | null;
 
 export type TreeContextTarget =
-  | { kind: 'root' }
+  | { kind: 'root'; hasDocuments?: boolean }
   | { kind: 'trash'; hasItems: boolean }
   | { kind: 'document'; id: string; name: string; folderId: string | null; trashed: boolean }
-  | { kind: 'folder'; id: string; name: string; trashed: boolean };
+  | { kind: 'folder'; id: string; name: string; trashed: boolean; hasDocuments?: boolean }
+  | { kind: 'export-picker'; folderId: string | null };
 
-export type TreeContextActionId = 'new-file' | 'new-folder' | 'rename' | 'trash' | 'restore' | 'delete' | 'empty-trash';
+export type TreeContextActionId =
+  | 'new-file' | 'new-folder' | 'import-folder' | 'export-rmd' | 'export-md'
+  | 'rename' | 'trash' | 'restore' | 'delete' | 'empty-trash';
 
 export function treeContextActionIds(target: TreeContextTarget): TreeContextActionId[] {
-  if (target.kind === 'root') return ['new-file', 'new-folder'];
+  if (target.kind === 'export-picker') return ['export-rmd', 'export-md'];
+  if (target.kind === 'root') {
+    return target.hasDocuments
+      ? ['new-file', 'new-folder', 'import-folder', 'export-rmd', 'export-md']
+      : ['new-file', 'new-folder', 'import-folder'];
+  }
   if (target.kind === 'trash') return target.hasItems ? ['empty-trash'] : [];
   if (target.trashed) return ['restore', 'delete'];
+  if (target.kind === 'folder') {
+    return target.hasDocuments
+      ? ['new-file', 'new-folder', 'import-folder', 'export-rmd', 'export-md', 'rename', 'trash']
+      : ['new-file', 'new-folder', 'import-folder', 'rename', 'trash'];
+  }
   return ['new-file', 'new-folder', 'rename', 'trash'];
 }
 
@@ -134,6 +165,9 @@ function TreeContextMenu({ menu, copy, onAction, onClose }: {
   const meta: Record<TreeContextActionId, { label: string; icon: ReactNode; danger?: boolean }> = {
     'new-file': { label: copy.newFile, icon: <FilePlusIcon size={15} /> },
     'new-folder': { label: copy.newFolder, icon: <FolderPlusIcon size={15} /> },
+    'import-folder': { label: copy.importFolder, icon: <FolderUploadIcon size={15} /> },
+    'export-rmd': { label: copy.exportRmdZip, icon: <FolderDownloadIcon size={15} /> },
+    'export-md': { label: copy.exportMdZip, icon: <FolderDownloadIcon size={15} /> },
     rename: { label: copy.rename, icon: <PencilIcon size={15} /> },
     trash: { label: copy.moveToTrash, icon: <TrashIcon size={15} />, danger: true },
     restore: { label: copy.restore, icon: <RestoreIcon size={15} /> },
@@ -172,7 +206,7 @@ function TreeContextMenu({ menu, copy, onAction, onClose }: {
     >
       {actions.map((action, index) => {
         const item = meta[action];
-        const needsDivider = index > 0 && action === 'rename';
+        const needsDivider = index > 0 && (action === 'import-folder' || action === 'rename');
         return <div key={action} role="none">
           {needsDivider && <div className="tree-context-divider" role="separator" />}
           <button
@@ -249,12 +283,14 @@ function TreeRow(props: RowProps) {
   );
 }
 
-function ToolButton({ label, danger, disabled, onClick, icon }: {
-  label: string; danger?: boolean; disabled?: boolean; onClick(): void; icon: ReactNode;
+function ToolButton({ label, danger, disabled, onClick, icon, testId }: {
+  label: string; danger?: boolean; disabled?: boolean; onClick(event: MouseEvent<HTMLButtonElement>): void; icon: ReactNode; testId?: string;
 }) {
   return <button type="button" className={`icon-button${danger ? ' is-danger' : ''}`}
-    title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
+    data-testid={testId} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
 }
+
+export type BatchImportFeedback = FolderImportResult & Omit<PlannedFolderImport, 'entries'>;
 
 export interface DocumentTreeProps {
   snapshot: LibrarySnapshot;
@@ -264,6 +300,8 @@ export interface DocumentTreeProps {
   activeExampleId: string | null;
   onCreateDocument(folderId: string | null): string | null;
   onCreateFolder(parentId: string | null): { id: string; name: string } | null;
+  onImportFolder?(files: readonly ImportFileLike[], targetFolderId: string | null): Promise<BatchImportFeedback>;
+  onExportFolder?(format: SourceExportFormat, folderId: string | null): number;
   onSelectDocument(id: string): void;
   onSelectExample(id: string): void;
   onRename(kind: ItemKind, id: string, name: string): void;
@@ -288,6 +326,23 @@ export function DocumentTree(props: DocumentTreeProps) {
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [transferNotice, setTransferNotice] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
+  const folderPickerRef = useRef<HTMLInputElement | null>(null);
+  const importTargetRef = useRef<string | null>(null);
+
+  const attachFolderPicker = (node: HTMLInputElement | null) => {
+    folderPickerRef.current = node;
+    if (node) {
+      node.setAttribute('webkitdirectory', '');
+      node.setAttribute('directory', '');
+    }
+  };
+
+  useEffect(() => {
+    if (!transferNotice) return;
+    const timer = window.setTimeout(() => setTransferNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [transferNotice]);
 
   const foldersById = useMemo(() => new Map(snapshot.folders.map(f => [f.id, f])), [snapshot.folders]);
   const documentsById = useMemo(() => new Map(snapshot.documents.map(d => [d.id, d])), [snapshot.documents]);
@@ -395,6 +450,31 @@ export function DocumentTree(props: DocumentTreeProps) {
     setContextMenu({ x: event.clientX, y: event.clientY, target: menuTarget });
   };
 
+  const triggerFolderImport = (targetFolderId: string | null) => {
+    if (!props.onImportFolder) return;
+    importTargetRef.current = targetFolderId;
+    folderPickerRef.current?.click();
+  };
+
+  const handleFolderPicked = async (files: FileList | null) => {
+    if (!files?.length || !props.onImportFolder) return;
+    const targetFolderId = importTargetRef.current;
+    try {
+      const result = await props.onImportFolder(Array.from(files), targetFolderId);
+      if (result.importedCount === 0) {
+        setTransferNotice({ text: copy.importEmpty, tone: 'error' });
+        return;
+      }
+      if (targetFolderId) openFolder(`folder:${targetFolderId}`);
+      for (const id of result.rootFolderIds) openFolder(`folder:${id}`);
+      if (result.firstDocumentId) setSelected({ kind: 'document', id: result.firstDocumentId });
+      const skipped = result.skippedLarge + result.skippedOverLimit;
+      setTransferNotice({ text: copy.importDone(result.importedCount, skipped), tone: 'info' });
+    } catch {
+      setTransferNotice({ text: copy.importFailed, tone: 'error' });
+    }
+  };
+
   const runContextAction = (action: TreeContextActionId) => {
     const activeMenu = contextMenu;
     setContextMenu(null);
@@ -406,6 +486,15 @@ export function DocumentTree(props: DocumentTreeProps) {
     } else if (action === 'new-folder') {
       const parent = menuTarget.kind === 'folder' ? menuTarget.id : menuTarget.kind === 'document' ? menuTarget.folderId : null;
       createNewFolder(parent);
+    } else if (action === 'import-folder') {
+      const parent = menuTarget.kind === 'folder' ? menuTarget.id : menuTarget.kind === 'document' ? menuTarget.folderId : null;
+      triggerFolderImport(parent);
+    } else if (action === 'export-rmd' || action === 'export-md') {
+      const format: SourceExportFormat = action === 'export-rmd' ? 'rmd' : 'md';
+      const folderId = menuTarget.kind === 'folder'
+        ? menuTarget.id
+        : menuTarget.kind === 'export-picker' ? menuTarget.folderId : null;
+      props.onExportFolder?.(format, folderId);
     } else if (action === 'rename' && (menuTarget.kind === 'document' || menuTarget.kind === 'folder')) {
       setSelected({ kind: menuTarget.kind, id: menuTarget.id });
       setRenaming({ kind: menuTarget.kind, id: menuTarget.id, value: menuTarget.name });
@@ -452,7 +541,10 @@ export function DocumentTree(props: DocumentTreeProps) {
         contextActive={isContextTarget('folder', folder.id)}
         muted={withinTrash} dropActive={!withinTrash && dropTarget === folder.id}
         onClick={() => { setSelected({ kind: 'folder', id: folder.id }); toggle(key); }}
-        onContextMenu={event => openContextMenu(event, { kind: 'folder', id: folder.id, name: folder.name, trashed: withinTrash })}
+        onContextMenu={event => openContextMenu(event, {
+          kind: 'folder', id: folder.id, name: folder.name, trashed: withinTrash,
+          hasDocuments: !withinTrash && countExportableDocuments(snapshot, folder.id) > 0,
+        })}
         onToggle={() => toggle(key)}
         {...(withinTrash ? {} : dragHandlers(folder.id, folder.id))}
         renaming={withinTrash ? null : renameProps('folder', folder.id)} labels={copy} />
@@ -464,6 +556,7 @@ export function DocumentTree(props: DocumentTreeProps) {
   };
 
   const trashCount = trash.documents.length + trash.folders.length;
+  const activeDocCount = countExportableDocuments(snapshot, null);
   const newItemDisabled = selected?.kind === 'trash' || (target?.trashed ?? false);
   const exampleGroups = EXAMPLE_SECTIONS
     .map(section => ({ section, items: examples.filter(example => example.section === section) }))
@@ -485,13 +578,33 @@ export function DocumentTree(props: DocumentTreeProps) {
         onClick={() => target && props.onTrash(target.kind, target.id)} icon={<TrashIcon />} />}
       <ToolButton label={copy.rename} disabled={!target || target.trashed}
         onClick={() => target && setRenaming({ kind: target.kind, id: target.id, value: target.name })} icon={<PencilIcon />} />
+      {(props.onImportFolder || props.onExportFolder) && <span className="tree-toolbar-divider" aria-hidden="true" />}
+      {props.onImportFolder && (
+        <ToolButton label={copy.importFolder} testId="tree-import-folder" disabled={newItemDisabled}
+          onClick={() => triggerFolderImport(parentFolderForNewItem())} icon={<FolderUploadIcon />} />
+      )}
+      {props.onExportFolder && (
+        <ToolButton label={copy.exportZip} testId="tree-export-zip" disabled={activeDocCount === 0}
+          onClick={event => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const exportFolderId = target && !target.trashed && target.kind === 'folder'
+              && countExportableDocuments(snapshot, target.id) > 0 ? target.id : null;
+            setContextMenu({ x: rect.left, y: rect.bottom + 4, target: { kind: 'export-picker', folderId: exportFolderId } });
+          }} icon={<FolderDownloadIcon />} />
+      )}
     </div>
+
+    <input ref={attachFolderPicker} type="file" multiple hidden data-testid="tree-folder-input"
+      onChange={event => {
+        const files = event.currentTarget.files;
+        void handleFolderPicked(files).finally(() => { event.target.value = ''; });
+      }} />
 
     <div className="tree-scroll" role="tree" aria-label={copy.region} ref={scrollRef}
       onScroll={() => { if (contextMenu) setContextMenu(null); }}
       onContextMenu={event => {
         if ((event.target as Element | null)?.closest('.tree-row')) return;
-        openContextMenu(event, { kind: 'root' });
+        openContextMenu(event, { kind: 'root', hasDocuments: activeDocCount > 0 });
       }}>
       <div className="tree-branch" role="group">
         <TreeRow depth={0} icon={<FilesIcon />} label={copy.examples} expanded={expanded.has('examples')}
@@ -516,7 +629,7 @@ export function DocumentTree(props: DocumentTreeProps) {
         <TreeRow depth={0} icon={<FilesIcon />} label={copy.documents} nodeId="documents" nodeKind="root"
           active={selected?.kind === 'root'} contextActive={isContextTarget('root')}
           onClick={() => setSelected({ kind: 'root' })}
-          onContextMenu={event => openContextMenu(event, { kind: 'root' })} labels={copy} />
+          onContextMenu={event => openContextMenu(event, { kind: 'root', hasDocuments: activeDocCount > 0 })} labels={copy} />
         {rootFolders.map(folder => folderRow(folder, 1))}
         {rootDocuments.map(doc => documentRow(doc, 1))}
         {rootFolders.length === 0 && rootDocuments.length === 0 && <p className="tree-empty">{copy.noDocuments}</p>}
@@ -557,6 +670,9 @@ export function DocumentTree(props: DocumentTreeProps) {
       </div>
     </div>}
 
+    {transferNotice && (
+      <p className={`tree-notice is-${transferNotice.tone}`} role="status" aria-live="polite">{transferNotice.text}</p>
+    )}
     <div className={`tree-status is-${snapshot.saveStatus}`} role="status" aria-live="polite">
       <span className="tree-status-dot" aria-hidden="true" />
       <span>{copy[snapshot.saveStatus]}</span>

@@ -29,6 +29,14 @@ import {
 } from '../src/compilation/editor-analysis';
 import { PreviewStateSession } from '../src/compilation/preview-state';
 import { initialThemeMode, THEME_STORAGE_KEY } from '../src/documents/workspace-storage';
+import { DocumentLibrary } from '../src/documents/document-library';
+import {
+  applyFolderImport,
+  collectExportFiles,
+  createZipArchive,
+  MAX_BATCH_IMPORT_FILE_BYTES,
+  planFolderImport,
+} from '../src/documents/document-transfer';
 import { treeContextActionIds } from '../src/documents/document-tree';
 import { ExportDialog } from '../src/export/export-dialog';
 import {
@@ -624,7 +632,8 @@ describe('HTML capability options and export dialog', () => {
       const markup = exportMarkup({ compileOptions: CONVERTED, currentState: {} });
       expect(markup).toContain(COPY.en.exportDialog.noParameters);
       expect(markup).toContain(COPY.en.exportDialog.imageNone);
-      expect(markup).toContain(COPY.en.exportDialog.exportMarkdown);
+      expect(markup).toContain(COPY.en.exportDialog.rmd);
+      expect(markup).toContain(COPY.en.exportDialog.md);
       expect(markup).toContain(COPY.en.exportDialog.exportState);
       expect(markup).not.toContain(COPY.en.exportDialog.exportStateUnavailable);
     });
@@ -655,8 +664,11 @@ describe('HTML capability options and export dialog', () => {
   });
 
   describe('document tree context menu actions', () => {
-    it('returns creation actions on the Documents root', () => {
-      expect(treeContextActionIds({ kind: 'root' })).toEqual(['new-file', 'new-folder']);
+    it('returns creation, import and conditional export actions on the Documents root', () => {
+      expect(treeContextActionIds({ kind: 'root', hasDocuments: false })).toEqual(['new-file', 'new-folder', 'import-folder']);
+      expect(treeContextActionIds({ kind: 'root', hasDocuments: true })).toEqual([
+        'new-file', 'new-folder', 'import-folder', 'export-rmd', 'export-md',
+      ]);
     });
 
     it('returns create, rename and trash actions for active documents and folders', () => {
@@ -664,8 +676,15 @@ describe('HTML capability options and export dialog', () => {
         kind: 'document', id: 'doc-1', name: 'Notes', folderId: null, trashed: false,
       })).toEqual(['new-file', 'new-folder', 'rename', 'trash']);
       expect(treeContextActionIds({
-        kind: 'folder', id: 'dir-1', name: 'Work', trashed: false,
-      })).toEqual(['new-file', 'new-folder', 'rename', 'trash']);
+        kind: 'folder', id: 'dir-1', name: 'Work', trashed: false, hasDocuments: false,
+      })).toEqual(['new-file', 'new-folder', 'import-folder', 'rename', 'trash']);
+      expect(treeContextActionIds({
+        kind: 'folder', id: 'dir-1', name: 'Work', trashed: false, hasDocuments: true,
+      })).toEqual(['new-file', 'new-folder', 'import-folder', 'export-rmd', 'export-md', 'rename', 'trash']);
+    });
+
+    it('returns both formats for the toolbar export picker', () => {
+      expect(treeContextActionIds({ kind: 'export-picker', folderId: null })).toEqual(['export-rmd', 'export-md']);
     });
 
     it('returns restore and permanent delete actions for trashed items', () => {
@@ -680,6 +699,73 @@ describe('HTML capability options and export dialog', () => {
     it('offers empty-trash only when Trash is non-empty', () => {
       expect(treeContextActionIds({ kind: 'trash', hasItems: false })).toEqual([]);
       expect(treeContextActionIds({ kind: 'trash', hasItems: true })).toEqual(['empty-trash']);
+    });
+  });
+
+  describe('batch folder import and zip export', () => {
+    const fakeFile = (relativePath: string, content: string, size = Buffer.byteLength(content)) => ({
+      name: relativePath.split('/').pop() ?? relativePath,
+      webkitRelativePath: relativePath,
+      size,
+      text: async () => content,
+    });
+
+    it('filters supported markdown files, skips hidden/ignored directories and oversized files', async () => {
+      const plan = await planFolderImport([
+        fakeFile('notes/intro.rmd', '# Intro'),
+        fakeFile('notes/sub/guide.md', '# Guide'),
+        fakeFile('notes/.git/config.md', 'ignored'),
+        fakeFile('notes/node_modules/pkg/README.md', 'ignored'),
+        fakeFile('notes/image.png', 'binary'),
+        fakeFile('notes/huge.md', 'x', MAX_BATCH_IMPORT_FILE_BYTES + 1),
+      ]);
+
+      expect(plan.entries).toEqual([
+        { folders: ['notes'], name: 'intro', source: '# Intro' },
+        { folders: ['notes', 'sub'], name: 'guide', source: '# Guide' },
+      ]);
+      expect(plan.skippedUnsupported).toBe(3);
+      expect(plan.skippedLarge).toBe(1);
+      expect(plan.skippedOverLimit).toBe(0);
+    });
+
+    it('imports nested folders into DocumentLibrary and exports active documents as .rmd/.md ZIP', async () => {
+      const library = new DocumentLibrary({ saveDelay: 0 });
+      const plan = await planFolderImport([
+        fakeFile('course/01-intro.rmd', '# 第一章'),
+        fakeFile('course/labs/lab1.md', '# 实验 1'),
+      ]);
+      const imported = applyFolderImport(library, plan.entries, null);
+      expect(imported.importedCount).toBe(2);
+      expect(imported.folderCount).toBe(2);
+      expect(imported.firstDocumentId).toBeTruthy();
+
+      const trashed = library.createDocument({ name: 'Deleted note', source: 'gone' })!;
+      library.trashDocument(trashed.id);
+
+      const snapshot = library.getSnapshot();
+      const rmdEntries = collectExportFiles(snapshot, 'rmd', null);
+      expect(rmdEntries).toEqual([
+        { path: 'course/01-intro.rmd', content: '# 第一章' },
+        { path: 'course/labs/lab1.rmd', content: '# 实验 1' },
+      ]);
+
+      const mdEntries = collectExportFiles(snapshot, 'md', imported.rootFolderIds[0]);
+      expect(mdEntries).toEqual([
+        { path: 'course/01-intro.md', content: '# 第一章' },
+        { path: 'course/labs/lab1.md', content: '# 实验 1' },
+      ]);
+
+      const zip = createZipArchive(rmdEntries);
+      const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+      // Local file header + End of Central Directory signatures
+      expect(view.getUint32(0, true)).toBe(0x04034b50);
+      expect(view.getUint32(zip.byteLength - 22, true)).toBe(0x06054b50);
+      expect(view.getUint16(zip.byteLength - 12, true)).toBe(2);
+      const decoded = new TextDecoder().decode(zip);
+      expect(decoded).toContain('course/01-intro.rmd');
+      expect(decoded).toContain('# 第一章');
+      expect(decoded).toContain('course/labs/lab1.rmd');
     });
   });
 });

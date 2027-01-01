@@ -31,6 +31,10 @@ import {
   DocumentLibrary, LIBRARY_MODE_STORAGE_KEY, activeDocuments, documentFileStem,
   scheduleBrowserLibraryCompaction, trashedRoots, uniqueDocumentName, type LibraryMode,
 } from '../documents/document-library';
+import {
+  applyFolderImport, collectExportFiles, createZipArchive, planFolderImport,
+  type ImportFileLike, type SourceExportFormat,
+} from '../documents/document-transfer';
 import { DocumentTree, TREE_COPY } from '../documents/document-tree';
 import { OutlineWorkspace, type SidebarTab } from '../documents/document-outline';
 import {
@@ -86,8 +90,8 @@ function SkipUnavailableIntro() {
   return null;
 }
 
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+function download(name: string, data: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -524,9 +528,45 @@ export default function App() {
     flushSync(() => { createLibraryDocument(name, next, undefined, Editor); });
   }, [flushSourceWrite, library, treeCopy.importedName, createLibraryDocument]);
 
-  const exportSource = useCallback(() => {
-    if (activeSource !== null) download(`${exportBaseName}.rmd`, activeSource, 'text/markdown;charset=utf-8');
+  const exportSource = useCallback((format: SourceExportFormat = 'rmd') => {
+    if (activeSource !== null) download(`${exportBaseName}.${format}`, activeSource, 'text/markdown;charset=utf-8');
   }, [exportBaseName, activeSource]);
+
+  const importFolder = useCallback(async (files: readonly ImportFileLike[], targetFolderId: string | null) => {
+    const planned = await planFolderImport(files);
+    if (planned.entries.length === 0) {
+      return {
+        importedCount: 0, folderCount: 0, firstDocumentId: null, rootFolderIds: [],
+        skippedUnsupported: planned.skippedUnsupported,
+        skippedLarge: planned.skippedLarge,
+        skippedOverLimit: planned.skippedOverLimit,
+      };
+    }
+    imageTask.current += 1;
+    flushSourceWrite();
+    const applied = applyFolderImport(library, planned.entries, targetFolderId);
+    if (applied.firstDocumentId) {
+      library.select(applied.firstDocumentId);
+      enterLibraryMode('documents', true);
+    }
+    return {
+      ...applied,
+      skippedUnsupported: planned.skippedUnsupported,
+      skippedLarge: planned.skippedLarge,
+      skippedOverLimit: planned.skippedOverLimit,
+    };
+  }, [flushSourceWrite, library, enterLibraryMode]);
+
+  const exportFolder = useCallback((format: SourceExportFormat, folderId: string | null) => {
+    const snapshot = library.getSnapshot();
+    const entries = collectExportFiles(snapshot, format, folderId);
+    if (entries.length === 0) return 0;
+    const zip = createZipArchive(entries);
+    const folder = folderId ? library.getFolder(folderId) : null;
+    const archiveStem = folder ? documentFileStem(folder.name) : 'rhemlet-documents';
+    download(`${archiveStem}-${format}.zip`, new Uint8Array(zip), 'application/zip');
+    return entries.length;
+  }, [library]);
 
   const changeComponentMode = useCallback((mode: EditorComponentMode) => {
     const generation = ++modeGeneration.current;
@@ -851,6 +891,8 @@ export default function App() {
                   const folder = library.createFolder({ name: treeCopy.newFolderName, parentId });
                   return folder ? { id: folder.id, name: folder.name } : null;
                 }}
+                onImportFolder={importFolder}
+                onExportFolder={exportFolder}
                 onSelectDocument={id => { flushSourceWrite(); if (library.select(id)) enterLibraryMode('documents', true); }}
                 onSelectExample={loadExample}
                 onRename={(kind, id, name) => { if (kind === 'folder') library.renameFolder(id, name); else library.rename(id, name); }}

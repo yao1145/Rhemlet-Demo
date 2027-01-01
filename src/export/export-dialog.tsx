@@ -21,7 +21,7 @@ import {
 } from './export-html';
 
 type BaselineChoice = 'initial' | 'current';
-type ExportFormat = ShareableHtmlMode | 'pdf';
+type ExportFormat = ShareableHtmlMode | 'pdf' | 'rmd' | 'md';
 type AssetsStatus =
   | { status: 'loading' }
   | { status: 'ready'; version: string }
@@ -39,7 +39,7 @@ export interface ExportDialogProps {
   compileOptions?: LocalCompileOptions;
   dark: boolean;
   onClose(): void;
-  onDownloadMarkdown(): void;
+  onDownloadMarkdown(format?: 'rmd' | 'md'): void;
   imageAssets: readonly ImageAsset[];
   imageBusy: boolean;
   imageError: string | null;
@@ -87,7 +87,8 @@ export function ExportDialog({
   const titleId = useId();
   const summaryId = useId();
   const [format, setFormat] = useState<ExportFormat>('interactive');
-  const mode: ShareableHtmlMode = format === 'pdf' ? 'static' : format;
+  const isSourceFormat = format === 'rmd' || format === 'md';
+  const mode: ShareableHtmlMode = format === 'interactive' ? 'interactive' : 'static';
   const [profile, setProfile] = useState<ShareableProfile>('full');
   const [downloaded, setDownloaded] = useState<ExportProfileResult | null>(null);
   const [baseline, setBaseline] = useState<BaselineChoice>('initial');
@@ -196,8 +197,17 @@ export function ExportDialog({
     : IMAGE_COPY[language].summary(resolvedImages.references.length - resolvedImages.missing.length, resolvedImages.references.length);
   const packageVersion = assets.status === 'ready' ? assets.version : null;
   const htmlDisabled = !compiledDocument || resolvedImages.missing.length > 0 || imageBusy || packageVersion === null || busy;
+  const primaryDisabled = isSourceFormat ? busy : htmlDisabled;
 
   const handleExport = async () => {
+    if (format === 'rmd' || format === 'md') {
+      if (busy) return;
+      cancelActiveExport();
+      taskRef.current += 1;
+      onDownloadMarkdown(format);
+      onClose();
+      return;
+    }
     if (!compiledDocument || !packageVersion || htmlDisabled) return;
     const task = ++taskRef.current;
     const isCurrent = () => task === taskRef.current;
@@ -265,14 +275,6 @@ export function ExportDialog({
     }
   };
 
-  const handleMarkdown = () => {
-    if (busy) return;
-    cancelActiveExport();
-    taskRef.current += 1;
-    onDownloadMarkdown();
-    onClose();
-  };
-
   const handleState = () => {
     if (!compiledDocument || !currentState || !packageVersion || busy) return;
     setBuildError(null);
@@ -288,7 +290,19 @@ export function ExportDialog({
     { value: 'interactive', label: copy.interactive, initialFocus: true },
     { value: 'static', label: copy.static },
     { value: 'pdf', label: copy.pdf },
+    { value: 'rmd', label: copy.rmd },
+    { value: 'md', label: copy.md },
   ];
+
+  const primaryLabel = busy
+    ? copy.preparing
+    : format === 'rmd'
+      ? copy.exportRmd
+      : format === 'md'
+        ? copy.exportMarkdown
+        : format === 'pdf'
+          ? (import.meta.env.DEV ? copy.exportPdf : copy.printPdf)
+          : copy.exportHtml;
 
   return (
     <dialog ref={dialogRef} className="export-dialog" aria-labelledby={titleId} aria-busy={busy}
@@ -304,52 +318,58 @@ export function ExportDialog({
       <div className="export-dialog-body">
         <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.formatLegend}</legend>
-          {formatOptions.map(opt => (
-            <ExportRadio key={opt.value} name={`${titleId}-format`} value={opt.value}
-              checked={format === opt.value} initialFocus={opt.initialFocus}
-              label={opt.label} onSelect={() => { setFormat(opt.value); setDownloaded(null); }} />
-          ))}
+          <div className="export-options-grid">
+            {formatOptions.map(opt => (
+              <ExportRadio key={opt.value} name={`${titleId}-format`} value={opt.value}
+                checked={format === opt.value} initialFocus={opt.initialFocus}
+                label={opt.label} onSelect={() => { setFormat(opt.value); setDownloaded(null); }} />
+            ))}
+          </div>
         </fieldset>
 
         {format === 'pdf' && <p className="export-status export-pdf-hint">{import.meta.env.DEV ? copy.pdfDownloadHint : copy.pdfPrintHint}</p>}
 
-        {format !== 'pdf' && <fieldset className="export-fieldset" disabled={busy}>
+        {!isSourceFormat && format !== 'pdf' && <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.resourcesLegend}</legend>
-          <ExportRadio name={`${titleId}-profile`} value="full" checked={profile === 'full'}
-            label={copy.profileFull} onSelect={() => { setProfile('full'); setDownloaded(null); }} />
-          <ExportRadio name={`${titleId}-profile`} value="simplify" checked={profile === 'simplify'}
-            disabled={!supportsExportProfiles} label={copy.profileSimplify}
-            hint={supportsExportProfiles ? undefined : copy.profileUnavailable}
-            onSelect={() => { setProfile('simplify'); setDownloaded(null); }} />
+          <div className="export-options-grid">
+            <ExportRadio name={`${titleId}-profile`} value="full" checked={profile === 'full'}
+              label={copy.profileFull} onSelect={() => { setProfile('full'); setDownloaded(null); }} />
+            <ExportRadio name={`${titleId}-profile`} value="simplify" checked={profile === 'simplify'}
+              disabled={!supportsExportProfiles} label={copy.profileSimplify}
+              hint={supportsExportProfiles ? undefined : copy.profileUnavailable}
+              onSelect={() => { setProfile('simplify'); setDownloaded(null); }} />
+          </div>
         </fieldset>}
 
-        <fieldset className="export-fieldset" disabled={busy}>
+        {!isSourceFormat && <fieldset className="export-fieldset" disabled={busy}>
           <legend>{copy.stateLegend}</legend>
-          <ExportRadio name={`${titleId}-baseline`} value="initial" checked={effectiveBaseline === 'initial'}
-            label={copy.authorInitial} onSelect={() => setBaseline('initial')} />
-          <ExportRadio name={`${titleId}-baseline`} value="current" checked={effectiveBaseline === 'current'}
-            disabled={!currentState} label={copy.currentPreview}
-            hint={!currentState ? copy.currentUnavailable : staticMacroState ? copy.staticMacroState : undefined}
-            onSelect={() => setBaseline('current')} />
-        </fieldset>
+          <div className="export-options-grid">
+            <ExportRadio name={`${titleId}-baseline`} value="initial" checked={effectiveBaseline === 'initial'}
+              label={copy.authorInitial} onSelect={() => setBaseline('initial')} />
+            <ExportRadio name={`${titleId}-baseline`} value="current" checked={effectiveBaseline === 'current'}
+              disabled={!currentState} label={copy.currentPreview}
+              hint={!currentState ? copy.currentUnavailable : staticMacroState ? copy.staticMacroState : undefined}
+              onSelect={() => setBaseline('current')} />
+          </div>
+        </fieldset>}
 
-        <section className="export-summary" aria-labelledby={summaryId}>
+        {!isSourceFormat && <section className="export-summary" aria-labelledby={summaryId}>
           <h3 id={summaryId}>{copy.summaryLegend}</h3>
           <dl className="export-summary-list">
             <div className="export-summary-row"><dt>{copy.summaryParameters}</dt><dd>{parameterSummary}</dd></div>
             <div className="export-summary-row"><dt>{copy.summaryImages}</dt><dd>{imageSummary}</dd></div>
           </dl>
-        </section>
+        </section>}
 
-        {(resolvedImages.references.length > 0 || imageAssets.length > 0) && (
+        {!isSourceFormat && (resolvedImages.references.length > 0 || imageAssets.length > 0) && (
           <ImageAssetsPanel assets={imageAssets} references={resolvedImages.references}
             busy={busy || imageBusy} error={imageError} storageError={imageStorageError}
             onFiles={onImageFiles} onRemove={onRemoveImage} allowInsert={false} />
         )}
 
-        {compileProblem && <p className="export-status is-error" role="alert">{compileProblem}</p>}
-        {assets.status === 'loading' && <p className="export-status" role="status">{copy.assetsLoading}</p>}
-        {assets.status === 'error' && <p className="export-status is-error" role="alert">{copy.assetsFailed(assets.error)}</p>}
+        {!isSourceFormat && compileProblem && <p className="export-status is-error" role="alert">{compileProblem}</p>}
+        {!isSourceFormat && assets.status === 'loading' && <p className="export-status" role="status">{copy.assetsLoading}</p>}
+        {!isSourceFormat && assets.status === 'error' && <p className="export-status is-error" role="alert">{copy.assetsFailed(assets.error)}</p>}
         {buildError && <p className="export-status is-error" role="alert">{copy.buildFailed(buildError)}</p>}
         {downloaded && <div className="export-status" role="status" data-export-delivery={downloaded.profile}>
           {downloaded.profile === 'full' ? copy.exportedFallback
@@ -363,9 +383,6 @@ export function ExportDialog({
 
       <footer className="export-dialog-actions">
         <div className="export-secondary-actions">
-          <button type="button" className="button button-quiet export-markdown" onClick={handleMarkdown} disabled={busy}>
-            {copy.exportMarkdown}
-          </button>
           <button type="button" className="button button-quiet export-state" onClick={handleState}
             disabled={busy || !compiledDocument || !currentState || !packageVersion}
             title={currentState ? copy.exportStateHint : copy.exportStateUnavailable}>
@@ -374,8 +391,8 @@ export function ExportDialog({
         </div>
         <div className="export-action-group">
           <button type="button" className="button button-secondary" onClick={requestClose}>{copy.cancel}</button>
-          <button type="button" className="button button-primary" onClick={handleExport} disabled={htmlDisabled}>
-            {busy ? copy.preparing : format === 'pdf' ? (import.meta.env.DEV ? copy.exportPdf : copy.printPdf) : copy.exportHtml}
+          <button type="button" className="button button-primary" onClick={handleExport} disabled={primaryDisabled}>
+            {primaryLabel}
           </button>
         </div>
       </footer>

@@ -68,6 +68,8 @@ const MESSAGES = {
     interactive: ['Interactive HTML', '交互式 HTML'],
     static: ['Static HTML', '静态 HTML'],
     pdf: ['PDF', 'PDF'],
+    rmd: ['Rhemlet (.rmd)', 'Rhemlet (.rmd)'],
+    md: ['Markdown (.md)', 'Markdown (.md)'],
     resourcesLegend: ['HTML resources', 'HTML 资源'],
     profileFull: ['Full · offline', '完整版 · 离线'],
     profileSimplify: ['Simplify · allow CDN', '简化版 · 允许联网'],
@@ -135,7 +137,8 @@ const MESSAGES = {
       'The browser print dialog opens for saving. The export trace records the print interaction as printed.',
       '浏览器打印窗口负责保存。导出追踪把打印交互记为 printed。',
     ],
-    exportMarkdown: ['Download Markdown', '下载 Markdown'],
+    exportRmd: ['Download .rmd', '下载 .rmd'],
+    exportMarkdown: ['Download .md', '下载 .md'],
     exportState: ['Save current state', '保存当前状态'],
     exportStateHint: [
       'Download the current preview parameters as a rhemlet-state/v1 file for a CLI build.',
