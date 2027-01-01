@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { localizeMessages, type Language, type Localized } from '../ui/i18n';
 import {
   MAX_DOCUMENT_NAME_LENGTH, MAX_FOLDER_NAME_LENGTH,
@@ -61,6 +62,136 @@ type TreeSelection = { kind: ItemKind | 'example'; id: string } | { kind: 'root'
 type RenameState = { kind: ItemKind; id: string; value: string };
 type ConfirmState = { kind: 'empty-trash' } | { kind: 'delete'; target: { kind: ItemKind; id: string; name: string } } | null;
 
+export type TreeContextTarget =
+  | { kind: 'root' }
+  | { kind: 'trash'; hasItems: boolean }
+  | { kind: 'document'; id: string; name: string; folderId: string | null; trashed: boolean }
+  | { kind: 'folder'; id: string; name: string; trashed: boolean };
+
+export type TreeContextActionId = 'new-file' | 'new-folder' | 'rename' | 'trash' | 'restore' | 'delete' | 'empty-trash';
+
+export function treeContextActionIds(target: TreeContextTarget): TreeContextActionId[] {
+  if (target.kind === 'root') return ['new-file', 'new-folder'];
+  if (target.kind === 'trash') return target.hasItems ? ['empty-trash'] : [];
+  if (target.trashed) return ['restore', 'delete'];
+  return ['new-file', 'new-folder', 'rename', 'trash'];
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  target: TreeContextTarget;
+}
+
+function TreeContextMenu({ menu, copy, onAction, onClose }: {
+  menu: ContextMenuState;
+  copy: DocumentTreeCopy;
+  onAction(action: TreeContextActionId): void;
+  onClose(): void;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: menu.x, top: menu.y });
+  const actions = useMemo(() => treeContextActionIds(menu.target), [menu.target]);
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const pad = 8;
+    const maxLeft = Math.max(pad, window.innerWidth - el.offsetWidth - pad);
+    const maxTop = Math.max(pad, window.innerHeight - el.offsetHeight - pad);
+    setPos({
+      left: Math.min(Math.max(pad, menu.x), maxLeft),
+      top: Math.min(Math.max(pad, menu.y), maxTop),
+    });
+  }, [menu.x, menu.y, actions.length]);
+
+  useEffect(() => {
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) onClose();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onClose);
+    window.addEventListener('blur', onClose);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', onClose);
+      window.removeEventListener('blur', onClose);
+    };
+  }, [onClose]);
+
+  if (!actions.length || typeof document === 'undefined') return null;
+
+  const meta: Record<TreeContextActionId, { label: string; icon: ReactNode; danger?: boolean }> = {
+    'new-file': { label: copy.newFile, icon: <FilePlusIcon size={15} /> },
+    'new-folder': { label: copy.newFolder, icon: <FolderPlusIcon size={15} /> },
+    rename: { label: copy.rename, icon: <PencilIcon size={15} /> },
+    trash: { label: copy.moveToTrash, icon: <TrashIcon size={15} />, danger: true },
+    restore: { label: copy.restore, icon: <RestoreIcon size={15} /> },
+    delete: { label: copy.deleteForever, icon: <TrashIcon size={15} />, danger: true },
+    'empty-trash': { label: copy.emptyTrash, icon: <TrashIcon size={15} />, danger: true },
+  };
+
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(current + 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(current - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="tree-context-menu"
+      role="menu"
+      aria-label={copy.region}
+      style={{ left: pos.left, top: pos.top }}
+      onContextMenu={event => event.preventDefault()}
+      onKeyDown={handleMenuKeyDown}
+    >
+      {actions.map((action, index) => {
+        const item = meta[action];
+        const needsDivider = index > 0 && action === 'rename';
+        return <div key={action} role="none">
+          {needsDivider && <div className="tree-context-divider" role="separator" />}
+          <button
+            type="button"
+            role="menuitem"
+            data-tree-context-action={action}
+            className={`tree-context-item${item.danger ? ' is-danger' : ''}`}
+            onClick={() => onAction(action)}
+          >
+            <span className="tree-context-icon" aria-hidden="true">{item.icon}</span>
+            <span>{item.label}</span>
+          </button>
+        </div>;
+      })}
+    </div>,
+    document.body,
+  );
+}
+
 interface RowProps {
   depth: number;
   icon: ReactNode;
@@ -68,6 +199,7 @@ interface RowProps {
   expanded?: boolean;
   hasChildren?: boolean;
   active?: boolean;
+  contextActive?: boolean;
   muted?: boolean;
   dropActive?: boolean;
   draggable?: boolean;
@@ -75,6 +207,7 @@ interface RowProps {
   nodeKind?: ItemKind | 'example' | 'root' | 'trash';
   trailing?: ReactNode;
   onClick(): void;
+  onContextMenu?(event: MouseEvent<HTMLDivElement>): void;
   onToggle?(): void;
   onDragStart?(event: DragEvent<HTMLDivElement>): void;
   onDragOver?(event: DragEvent<HTMLDivElement>): void;
@@ -85,15 +218,16 @@ interface RowProps {
 }
 
 function TreeRow(props: RowProps) {
-  const { depth, icon, label, expanded, hasChildren, active, muted, trailing, renaming } = props;
+  const { depth, icon, label, expanded, hasChildren, active, contextActive, muted, trailing, renaming } = props;
   return (
     <div
-      className={`tree-row${active ? ' is-active' : ''}${muted ? ' is-muted' : ''}${props.dropActive ? ' is-drop-target' : ''}`}
+      className={`tree-row${active ? ' is-active' : ''}${contextActive ? ' is-context-target' : ''}${muted ? ' is-muted' : ''}${props.dropActive ? ' is-drop-target' : ''}`}
       style={{ paddingLeft: 6 + depth * 14 }} role="treeitem"
       data-tree-id={props.nodeId} data-tree-kind={props.nodeKind}
       aria-selected={active || undefined} aria-expanded={hasChildren ? expanded : undefined}
       draggable={props.draggable} onDragStart={props.onDragStart}
-      onDragOver={props.onDragOver} onDragLeave={props.onDragLeave} onDrop={props.onDrop}>
+      onDragOver={props.onDragOver} onDragLeave={props.onDragLeave} onDrop={props.onDrop}
+      onContextMenu={props.onContextMenu}>
       {hasChildren ? (
         <button type="button" className={`tree-disclosure${expanded ? ' is-open' : ''}`}
           aria-label={expanded ? props.labels.collapse(label) : props.labels.expand(label)}
@@ -153,6 +287,7 @@ export function DocumentTree(props: DocumentTreeProps) {
   const [renaming, setRenaming] = useState<RenameState | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   const foldersById = useMemo(() => new Map(snapshot.folders.map(f => [f.id, f])), [snapshot.folders]);
   const documentsById = useMemo(() => new Map(snapshot.documents.map(d => [d.id, d])), [snapshot.documents]);
@@ -237,14 +372,73 @@ export function DocumentTree(props: DocumentTreeProps) {
     onCancel: () => setRenaming(null),
   } : null);
 
-  const documentRow = (doc: LibraryDocument, depth: number, withinTrash = false): ReactNode => (
-    <TreeRow key={doc.id} depth={depth} icon={<FileIcon />} label={doc.name} nodeId={doc.id} nodeKind="document"
-      active={selected?.kind === 'document' && selected.id === doc.id}
-      muted={withinTrash || documentInTrash(doc, snapshot.folders)}
-      draggable={!withinTrash} onDragStart={dragStart('document', doc.id)}
-      onClick={() => { setSelected({ kind: 'document', id: doc.id }); props.onSelectDocument(doc.id); }}
-      renaming={renameProps('document', doc.id)} labels={copy} />
-  );
+  const createNewDocument = (parent: string | null) => {
+    if (parent) openFolder(`folder:${parent}`);
+    const id = props.onCreateDocument(parent);
+    if (id) setSelected({ kind: 'document', id });
+  };
+
+  const createNewFolder = (parent: string | null) => {
+    const folder = props.onCreateFolder(parent);
+    if (!folder) return;
+    if (parent) openFolder(`folder:${parent}`);
+    openFolder(`folder:${folder.id}`);
+    setSelected({ kind: 'folder', id: folder.id });
+    setRenaming({ kind: 'folder', id: folder.id, value: folder.name });
+  };
+
+  const openContextMenu = (event: MouseEvent, menuTarget: TreeContextTarget) => {
+    if (event.target instanceof HTMLInputElement) return;
+    if (treeContextActionIds(menuTarget).length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ x: event.clientX, y: event.clientY, target: menuTarget });
+  };
+
+  const runContextAction = (action: TreeContextActionId) => {
+    const activeMenu = contextMenu;
+    setContextMenu(null);
+    if (!activeMenu) return;
+    const { target: menuTarget } = activeMenu;
+    if (action === 'new-file') {
+      const parent = menuTarget.kind === 'folder' ? menuTarget.id : menuTarget.kind === 'document' ? menuTarget.folderId : null;
+      createNewDocument(parent);
+    } else if (action === 'new-folder') {
+      const parent = menuTarget.kind === 'folder' ? menuTarget.id : menuTarget.kind === 'document' ? menuTarget.folderId : null;
+      createNewFolder(parent);
+    } else if (action === 'rename' && (menuTarget.kind === 'document' || menuTarget.kind === 'folder')) {
+      setSelected({ kind: menuTarget.kind, id: menuTarget.id });
+      setRenaming({ kind: menuTarget.kind, id: menuTarget.id, value: menuTarget.name });
+    } else if (action === 'trash' && (menuTarget.kind === 'document' || menuTarget.kind === 'folder')) {
+      props.onTrash(menuTarget.kind, menuTarget.id);
+    } else if (action === 'restore' && (menuTarget.kind === 'document' || menuTarget.kind === 'folder')) {
+      props.onRestore(menuTarget.kind, menuTarget.id);
+    } else if (action === 'delete' && (menuTarget.kind === 'document' || menuTarget.kind === 'folder')) {
+      setConfirm({ kind: 'delete', target: { kind: menuTarget.kind, id: menuTarget.id, name: menuTarget.name } });
+    } else if (action === 'empty-trash') {
+      setConfirm({ kind: 'empty-trash' });
+    }
+  };
+
+  const isContextTarget = (kind: TreeContextTarget['kind'], id?: string) => {
+    if (!contextMenu || contextMenu.target.kind !== kind) return false;
+    if (kind === 'document' || kind === 'folder') return contextMenu.target.kind === kind && contextMenu.target.id === id;
+    return true;
+  };
+
+  const documentRow = (doc: LibraryDocument, depth: number, withinTrash = false): ReactNode => {
+    const trashed = withinTrash || documentInTrash(doc, snapshot.folders);
+    return (
+      <TreeRow key={doc.id} depth={depth} icon={<FileIcon />} label={doc.name} nodeId={doc.id} nodeKind="document"
+        active={selected?.kind === 'document' && selected.id === doc.id}
+        contextActive={isContextTarget('document', doc.id)}
+        muted={trashed}
+        draggable={!withinTrash} onDragStart={dragStart('document', doc.id)}
+        onClick={() => { setSelected({ kind: 'document', id: doc.id }); props.onSelectDocument(doc.id); }}
+        onContextMenu={event => openContextMenu(event, { kind: 'document', id: doc.id, name: doc.name, folderId: doc.folderId, trashed })}
+        renaming={renameProps('document', doc.id)} labels={copy} />
+    );
+  };
 
   const folderRow = (folder: LibraryFolder, depth: number, withinTrash = false): ReactNode => {
     const key = `${withinTrash ? 'trash:' : ''}folder:${folder.id}`;
@@ -255,8 +449,10 @@ export function DocumentTree(props: DocumentTreeProps) {
       <TreeRow depth={depth} icon={<FolderIcon />} label={folder.name} nodeId={folder.id} nodeKind="folder"
         expanded={open} hasChildren={children.length > 0 || documents.length > 0}
         active={selected?.kind === 'folder' && selected.id === folder.id}
+        contextActive={isContextTarget('folder', folder.id)}
         muted={withinTrash} dropActive={!withinTrash && dropTarget === folder.id}
         onClick={() => { setSelected({ kind: 'folder', id: folder.id }); toggle(key); }}
+        onContextMenu={event => openContextMenu(event, { kind: 'folder', id: folder.id, name: folder.name, trashed: withinTrash })}
         onToggle={() => toggle(key)}
         {...(withinTrash ? {} : dragHandlers(folder.id, folder.id))}
         renaming={withinTrash ? null : renameProps('folder', folder.id)} labels={copy} />
@@ -276,19 +472,10 @@ export function DocumentTree(props: DocumentTreeProps) {
   return <section className="document-tree" aria-label={copy.region}>
     <div className="tree-toolbar" role="toolbar" aria-label={copy.region}>
       <ToolButton label={copy.newFile} disabled={newItemDisabled} icon={<FilePlusIcon />} onClick={() => {
-        const parent = parentFolderForNewItem();
-        if (parent) openFolder(`folder:${parent}`);
-        const id = props.onCreateDocument(parent);
-        if (id) setSelected({ kind: 'document', id });
+        createNewDocument(parentFolderForNewItem());
       }} />
       <ToolButton label={copy.newFolder} disabled={newItemDisabled} icon={<FolderPlusIcon />} onClick={() => {
-        const parent = parentFolderForNewItem();
-        const folder = props.onCreateFolder(parent);
-        if (!folder) return;
-        if (parent) openFolder(`folder:${parent}`);
-        openFolder(`folder:${folder.id}`);
-        setSelected({ kind: 'folder', id: folder.id });
-        setRenaming({ kind: 'folder', id: folder.id, value: folder.name });
+        createNewFolder(parentFolderForNewItem());
       }} />
       {target?.trashed ? <>
         <ToolButton label={copy.restore} onClick={() => props.onRestore(target.kind, target.id)} icon={<RestoreIcon />} />
@@ -300,7 +487,12 @@ export function DocumentTree(props: DocumentTreeProps) {
         onClick={() => target && setRenaming({ kind: target.kind, id: target.id, value: target.name })} icon={<PencilIcon />} />
     </div>
 
-    <div className="tree-scroll" role="tree" aria-label={copy.region} ref={scrollRef}>
+    <div className="tree-scroll" role="tree" aria-label={copy.region} ref={scrollRef}
+      onScroll={() => { if (contextMenu) setContextMenu(null); }}
+      onContextMenu={event => {
+        if ((event.target as Element | null)?.closest('.tree-row')) return;
+        openContextMenu(event, { kind: 'root' });
+      }}>
       <div className="tree-branch" role="group">
         <TreeRow depth={0} icon={<FilesIcon />} label={copy.examples} expanded={expanded.has('examples')}
           hasChildren={exampleGroups.length > 0} onClick={() => toggle('examples')} onToggle={() => toggle('examples')} labels={copy} />
@@ -322,7 +514,9 @@ export function DocumentTree(props: DocumentTreeProps) {
 
       <div className={`tree-branch${dropTarget === 'root' ? ' is-drop-root' : ''}`} role="group" {...dragHandlers('root', null, false)}>
         <TreeRow depth={0} icon={<FilesIcon />} label={copy.documents} nodeId="documents" nodeKind="root"
-          active={selected?.kind === 'root'} onClick={() => setSelected({ kind: 'root' })} labels={copy} />
+          active={selected?.kind === 'root'} contextActive={isContextTarget('root')}
+          onClick={() => setSelected({ kind: 'root' })}
+          onContextMenu={event => openContextMenu(event, { kind: 'root' })} labels={copy} />
         {rootFolders.map(folder => folderRow(folder, 1))}
         {rootDocuments.map(doc => documentRow(doc, 1))}
         {rootFolders.length === 0 && rootDocuments.length === 0 && <p className="tree-empty">{copy.noDocuments}</p>}
@@ -333,7 +527,10 @@ export function DocumentTree(props: DocumentTreeProps) {
       <div className="tree-branch" role="group">
         <TreeRow depth={0} icon={<TrashIcon />} label={copy.trash} nodeId="trash" nodeKind="trash"
           expanded={expanded.has('trash')} hasChildren={trashCount > 0} active={selected?.kind === 'trash'}
-          onClick={() => { setSelected({ kind: 'trash' }); toggle('trash'); }} onToggle={() => toggle('trash')}
+          contextActive={isContextTarget('trash')}
+          onClick={() => { setSelected({ kind: 'trash' }); toggle('trash'); }}
+          onContextMenu={event => openContextMenu(event, { kind: 'trash', hasItems: trashCount > 0 })}
+          onToggle={() => toggle('trash')}
           trailing={trashCount > 0 && expanded.has('trash') ? (
             <button type="button" className="icon-button is-small is-danger" title={copy.emptyTrash} aria-label={copy.emptyTrash}
               onClick={event => { event.stopPropagation(); setConfirm({ kind: 'empty-trash' }); }}>
@@ -366,5 +563,8 @@ export function DocumentTree(props: DocumentTreeProps) {
       {snapshot.saveStatus === 'failed' && <button type="button" className="button button-quiet" onClick={props.onRetry}>{copy.retry}</button>}
     </div>
     {snapshot.problem && <p className="tree-problem" role="alert">{copy[snapshot.problem]}</p>}
+    {contextMenu && (
+      <TreeContextMenu menu={contextMenu} copy={copy} onAction={runContextAction} onClose={() => setContextMenu(null)} />
+    )}
   </section>;
 }

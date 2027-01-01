@@ -29,6 +29,7 @@ import {
 } from '../src/compilation/editor-analysis';
 import { PreviewStateSession } from '../src/compilation/preview-state';
 import { initialThemeMode, THEME_STORAGE_KEY } from '../src/documents/workspace-storage';
+import { treeContextActionIds } from '../src/documents/document-tree';
 import { ExportDialog } from '../src/export/export-dialog';
 import {
   DEFAULT_HTML_OPTIONS,
@@ -650,6 +651,35 @@ describe('HTML capability options and export dialog', () => {
         const notice = language === 'en' ? 'Native HTML mode is active' : '当前为原生 HTML 模式';
         expect(markup).not.toContain(notice);
       }
+    });
+  });
+
+  describe('document tree context menu actions', () => {
+    it('returns creation actions on the Documents root', () => {
+      expect(treeContextActionIds({ kind: 'root' })).toEqual(['new-file', 'new-folder']);
+    });
+
+    it('returns create, rename and trash actions for active documents and folders', () => {
+      expect(treeContextActionIds({
+        kind: 'document', id: 'doc-1', name: 'Notes', folderId: null, trashed: false,
+      })).toEqual(['new-file', 'new-folder', 'rename', 'trash']);
+      expect(treeContextActionIds({
+        kind: 'folder', id: 'dir-1', name: 'Work', trashed: false,
+      })).toEqual(['new-file', 'new-folder', 'rename', 'trash']);
+    });
+
+    it('returns restore and permanent delete actions for trashed items', () => {
+      expect(treeContextActionIds({
+        kind: 'document', id: 'doc-2', name: 'Old', folderId: null, trashed: true,
+      })).toEqual(['restore', 'delete']);
+      expect(treeContextActionIds({
+        kind: 'folder', id: 'dir-2', name: 'Archive', trashed: true,
+      })).toEqual(['restore', 'delete']);
+    });
+
+    it('offers empty-trash only when Trash is non-empty', () => {
+      expect(treeContextActionIds({ kind: 'trash', hasItems: false })).toEqual([]);
+      expect(treeContextActionIds({ kind: 'trash', hasItems: true })).toEqual(['empty-trash']);
     });
   });
 });
