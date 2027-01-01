@@ -7,6 +7,7 @@ import './home.css';
 import '../ui/night.css';
 
 const github = 'https://github.com/yao1145/Rhemlet';
+const contact = 'tamarraelsheikh377@gmail.com';
 const examples = [
   {
     id: 'classroom',
@@ -125,7 +126,8 @@ function Home() {
     <footer>
       <Brand />
       <a href={docs}>{zh ? '文档' : 'Docs'}</a>
-      <a href="https://marketplace.visualstudio.com/items?itemName=rhemlet.rhemlet-vscode">{zh ? 'VS Code 扩展' : 'VS Code extension'}</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=rhemlet.rhemlet-vscode">VS Code<span className="footer-ext-suffix">{zh ? '\u00a0扩展' : '\u00a0extension'}</span></a>
+      <a href={`mailto:${contact}`} title={contact}>{zh ? '联系' : 'Contact'}</a>
       <GitHub />
     </footer>
   </>;

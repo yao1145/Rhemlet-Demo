@@ -220,12 +220,18 @@ footer .brand svg { width: 29px; }
   :lang(zh-CN) .examples h2 { font-size: 33px; }
   h3 { margin: 15px 0 5px; font-size: 20px; }
   .examples-grid p { font-size: 16px; }
-  footer { flex-wrap: wrap; gap: 12px 21px; font-size: 14px; }
-  footer .brand { width: 100%; }
+  footer { flex-wrap: nowrap; gap: 14px; padding: 24px 0; font-size: 13px; white-space: nowrap; }
+  footer .brand { width: auto; font-size: 17px; gap: 4px; }
+  footer .brand svg { width: 22px; height: 22px; }
+  footer .github svg { width: 18px; height: 18px; }
+  .footer-ext-suffix { display: none; }
 }
 @media (max-width: 365px) {
   .actions a { font-size: 13px; padding: 0 10px; }
   .hero > p { font-size: 14px; }
+  footer { gap: 10px; font-size: 12.5px; }
+  footer .brand { font-size: 15.5px; }
+  footer .brand svg { width: 20px; height: 20px; }
 }
 @media screen {
   [data-theme="dark"] .wave-demo { border-color: var(--line); box-shadow: 0 24px 60px -18px #0008; }
