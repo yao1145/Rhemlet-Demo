@@ -57,8 +57,8 @@ h1 {
 }
 h1 em { word-spacing: .055em; color: var(--site-blue); letter-spacing: -.039em; }
 .hero > p { font-size: clamp(17px, 1.32vw, 21px); line-height: 1.55; letter-spacing: -.022em; color: var(--ink-soft); margin: 24px auto 0; }
-:lang(zh-CN) h1 { font-size: clamp(74px, 6.55vw, 110px); line-height: 1.1; }
-:lang(zh-CN) h1 em { display: inline-block; padding-left: .7em; font-style: normal; font-weight: 600; }
+:lang(zh-CN) h1 { font-size: clamp(74px, 6.55vw, 110px); line-height: 1.06; }
+:lang(zh-CN) h1 em { font-style: normal; font-weight: 600; }
 .actions { justify-content: center; gap: 14px; margin-top: 29px; }
 .actions a {
   gap: 10px;

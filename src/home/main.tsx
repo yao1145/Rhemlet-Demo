@@ -78,8 +78,9 @@ function Home() {
     <main>
       <section className="hero" aria-labelledby="headline">
         <div className="landscape" aria-hidden="true" />
-        <h1 id="headline">{zh ? '让 Markdown' : 'Markdown that'}<br />
-          <em>{zh ? '动起来。' : 'comes alive.'}</em>
+        <h1 id="headline">{zh
+          ? <><em>会呼吸的</em><br />Markdown</>
+          : <>Markdown that<br /><em>comes alive.</em></>}
         </h1>
         <p>{zh ? '在文档里加入滑块、公式和实时图表。' : 'Add live charts, equations, and controls to your documents.'}
           <br />{zh ? '导出一个 HTML 文件，离线也能交互。' : 'Share a single HTML file that works offline.'}</p>
