@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { localizeMessages, type Language, type Localized } from '../ui/i18n';
 import {
@@ -316,7 +316,7 @@ export interface DocumentTreeProps {
 
 const TREE_MIME = 'application/x-rhemlet-tree';
 
-export function DocumentTree(props: DocumentTreeProps) {
+export const DocumentTree = memo(function DocumentTree(props: DocumentTreeProps) {
   const { snapshot, examples, activeMode, activeExampleId } = props;
   const copy = TREE_COPY[props.language];
   const scrollRef = useScrollContainer<HTMLDivElement>();
@@ -691,4 +691,4 @@ export function DocumentTree(props: DocumentTreeProps) {
       <TreeContextMenu menu={contextMenu} copy={copy} onAction={runContextAction} onClose={() => setContextMenu(null)} />
     )}
   </section>;
-}
+});

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { LocalDocument, SourceRange } from '@rhemlet/engine';
 import type { EditorViewMode, ReactiveMarkdownEditorHandle } from '@rhemlet/editor';
+import { useSelectionOffset, type SelectionStore } from '../app/selection-store';
 import { documentOutline, flattenOutline, outlineHeadingAt, type OutlineHeading } from './document-outline-model';
 import { useCopy } from '../ui/i18n';
 import { CloseIcon, FilesIcon, OutlineIcon, SlidersIcon } from '../ui/icons';
@@ -53,6 +54,7 @@ export interface OutlineWorkspaceProps {
   documentKey: string;
   mode: EditorViewMode;
   selectionStart?: number;
+  selectionStore?: SelectionStore;
   onRevealSource(range: SourceRange, mode?: 'edit'): void;
   editor: RefObject<ReactiveMarkdownEditorHandle | null>;
   editorMounted: boolean;
@@ -67,35 +69,34 @@ export interface OutlineWorkspaceProps {
   children: ReactNode;
 }
 
-export function OutlineWorkspace({
-  document, source, documentKey, mode, selectionStart, onRevealSource, editor, editorMounted,
-  sidebarOpen, onSidebarOpenChange, mobileBar, sidebarHeader, sidebarTab, onSidebarTabChange,
-  documentsPanel, devtoolsPanel, children,
-}: OutlineWorkspaceProps) {
-  const { outline: outlineCopy, sidebar: sidebarCopy } = useCopy();
-  const root = useRef<HTMLElement>(null);
+function OutlinePanel({
+  document, source, documentKey, mode, selectionStart, selectionStore,
+  outlineVisible, outlineActive, onRevealSource, editor, editorMounted, root, onCloseOnMobile,
+}: {
+  document: LocalDocument | null;
+  source: string;
+  documentKey: string;
+  mode: EditorViewMode;
+  selectionStart?: number;
+  selectionStore?: SelectionStore;
+  outlineVisible: boolean;
+  outlineActive: boolean;
+  onRevealSource(range: SourceRange, mode?: 'edit'): void;
+  editor: RefObject<ReactiveMarkdownEditorHandle | null>;
+  editorMounted: boolean;
+  root: RefObject<HTMLElement | null>;
+  onCloseOnMobile(): void;
+}) {
+  const { outline: outlineCopy } = useCopy();
   const outlineScroll = useScrollContainer<HTMLElement>();
-  const outlineDocument = sidebarTab === 'outline' ? document : null;
+  const outlineDocument = outlineActive ? document : null;
   const headings = useMemo(() => documentOutline(outlineDocument), [outlineDocument]);
   const flat = useMemo(() => flattenOutline(headings), [headings]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [active, setActive] = useState<string | null>(null);
   const current = document?.source === source;
-  const outlineVisible = sidebarOpen && sidebarTab === 'outline';
-
-  const [leaving, setLeaving] = useState(false);
-  const [wasOpen, setWasOpen] = useState(sidebarOpen);
-  if (wasOpen !== sidebarOpen) {
-    setWasOpen(sidebarOpen);
-    setLeaving(!sidebarOpen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-  const open = sidebarOpen || leaving;
-
-  useEffect(() => {
-    if (!leaving) return;
-    const timer = window.setTimeout(() => setLeaving(false), DRAWER_LEAVE_MS);
-    return () => window.clearTimeout(timer);
-  }, [leaving]);
+  const storeSelectionStart = useSelectionOffset(selectionStore, outlineVisible);
+  const effectiveSelectionStart = selectionStore ? storeSelectionStart : selectionStart;
 
   useEffect(() => { setCollapsed(new Set()); setActive(null); }, [documentKey]);
 
@@ -112,8 +113,8 @@ export function OutlineWorkspace({
 
   useEffect(() => {
     if (!outlineVisible || !current || mode === 'preview' || (mode === 'split' && !editorHasFocus())) return;
-    setActive(outlineHeadingAt(flat, selectionStart ?? editor.current?.getSelection().start ?? 0)?.key ?? null);
-  }, [selectionStart, outlineVisible, current, mode, flat, editor]);
+    setActive(outlineHeadingAt(flat, effectiveSelectionStart ?? editor.current?.getSelection().start ?? 0)?.key ?? null);
+  }, [effectiveSelectionStart, outlineVisible, current, mode, flat, editor]);
 
   useEffect(() => {
     if (!outlineVisible || !current || mode === 'edit') return;
@@ -148,9 +149,7 @@ export function OutlineWorkspace({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [flat, mode, current, editor, editorMounted, outlineVisible]);
-
-  const close = () => { onSidebarOpenChange(false); window.document.getElementById('sidebar-toggle')?.focus(); };
+  }, [flat, mode, current, editor, editorMounted, outlineVisible, root]);
 
   function navigate(heading: OutlineHeading) {
     if (!current) return;
@@ -175,7 +174,7 @@ export function OutlineWorkspace({
         onRevealSource(heading.range, 'edit');
       }
     }
-    if (window.matchMedia('(max-width: 1099px)').matches) onSidebarOpenChange(false);
+    if (window.matchMedia('(max-width: 1099px)').matches) onCloseOnMobile();
   }
 
   const toggleCollapsed = (key: string) => setCollapsed(prev => {
@@ -183,6 +182,39 @@ export function OutlineWorkspace({
     if (!next.delete(key)) next.add(key);
     return next;
   });
+
+  return (
+    <nav id="document-outline" aria-label={outlineCopy.heading} className="outline-scroll" ref={outlineScroll}>
+      <OutlineTree items={headings} active={active} collapsed={collapsed} disabled={!current} onToggle={toggleCollapsed} onNavigate={navigate} />
+    </nav>
+  );
+}
+
+export function OutlineWorkspace({
+  document, source, documentKey, mode, selectionStart, selectionStore, onRevealSource, editor, editorMounted,
+  sidebarOpen, onSidebarOpenChange, mobileBar, sidebarHeader, sidebarTab, onSidebarTabChange,
+  documentsPanel, devtoolsPanel, children,
+}: OutlineWorkspaceProps) {
+  const { sidebar: sidebarCopy } = useCopy();
+  const root = useRef<HTMLElement>(null);
+  const outlineVisible = sidebarOpen && sidebarTab === 'outline';
+
+  const [leaving, setLeaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(sidebarOpen);
+  if (wasOpen !== sidebarOpen) {
+    setWasOpen(sidebarOpen);
+    setLeaving(!sidebarOpen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  const open = sidebarOpen || leaving;
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), DRAWER_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  const close = () => { onSidebarOpenChange(false); window.document.getElementById('sidebar-toggle')?.focus(); };
+  const closeOnMobile = () => onSidebarOpenChange(false);
 
   const tabs: { id: SidebarTab; title: string; label: string; icon: ReactNode; domId?: string }[] = [
     { id: 'documents', title: sidebarCopy.documents, label: sidebarCopy.documents, icon: <FilesIcon /> },
@@ -212,9 +244,11 @@ export function OutlineWorkspace({
       </div>
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'documents'}>{documentsPanel}</div>
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'outline'}>
-        <nav id="document-outline" aria-label={outlineCopy.heading} className="outline-scroll" ref={outlineScroll}>
-          <OutlineTree items={headings} active={active} collapsed={collapsed} disabled={!current} onToggle={toggleCollapsed} onNavigate={navigate} />
-        </nav>
+        <OutlinePanel document={document} source={source} documentKey={documentKey} mode={mode}
+          selectionStart={selectionStart} selectionStore={selectionStore}
+          outlineVisible={outlineVisible} outlineActive={sidebarTab === 'outline'}
+          onRevealSource={onRevealSource} editor={editor} editorMounted={editorMounted}
+          root={root} onCloseOnMobile={closeOnMobile} />
       </div>
       <div className="sidebar-body" role="tabpanel" hidden={sidebarTab !== 'devtools'}>{devtoolsPanel}</div>
     </aside>

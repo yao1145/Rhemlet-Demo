@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { memo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { version as reactVersion } from 'react';
 import type { LocalDocument } from '@rhemlet/engine';
 import type { EditorComponentMode, EditorViewMode, ReactiveMarkdownEditor } from '@rhemlet/editor';
@@ -202,7 +202,7 @@ function DevAction({ label, icon, onClick, disabled }: { label: string; icon: Re
   </button>;
 }
 
-export function DeveloperTools(props: DeveloperToolsProps) {
+export const DeveloperTools = memo(function DeveloperTools(props: DeveloperToolsProps) {
   const copy = COPY[props.language];
   const { cards } = copy;
   const observations = useSyncExternalStore(
@@ -426,4 +426,4 @@ export function DeveloperTools(props: DeveloperToolsProps) {
         }} />
     </div>
   </section>;
-}
+});

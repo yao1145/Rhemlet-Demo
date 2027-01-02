@@ -164,9 +164,12 @@ export async function verifyOnDemandContent(browser, baseURL) {
       await expect(preview).toContainText('Controls & layout');
       authorHold.release.resolve();
       await authorHold.done.promise;
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:controls-and-layout')))
-        .toContain('Controls & layout');
-      expect(await page.evaluate(() => localStorage.getItem('rhemlet:local:source:en:author'))).toBeNull();
+      await expect(preview).toContainText('Controls & layout');
+      await page.waitForTimeout(550);
+      expect(await page.evaluate(() => [
+        localStorage.getItem('rhemlet:local:source:en:controls-and-layout'),
+        localStorage.getItem('rhemlet:local:source:en:author'),
+      ])).toEqual([null, null]);
       await expect(preview).toContainText('Controls & layout');
       expect(compileWorkers).toHaveLength(1);
     } finally {

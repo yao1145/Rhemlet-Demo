@@ -41,6 +41,14 @@ const MESSAGES = {
     failed: ['Could not load this content.', '内容加载失败。'],
     reload: ['Reload page', '重新加载页面'],
   },
+  workbench: {
+    errorTitle: ['Something went wrong in the workbench.', '工作台发生意外错误。'],
+    errorBody: [
+      'Your saved documents and current drafts are intact. Try resetting the workbench or reload the page.',
+      '已保存的文档和当前草稿不会丢失。你可以先重置工作台，或重新加载页面。',
+    ],
+    reset: ['Reset workbench', '重置工作台'],
+  },
   viewLoading: {
     streaming: ['Loading the streaming sample…', '正在加载流式示例…'],
     guide: ['Loading docs…', '正在加载文档…'],
