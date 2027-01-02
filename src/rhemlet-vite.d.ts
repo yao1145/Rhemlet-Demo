@@ -5,6 +5,18 @@ declare module 'virtual:rhemlet-assets/*' {
   export default value;
 }
 
+declare module 'virtual:rhemlet-dev-meta' {
+  export interface DevApiGroup {
+    readonly id: string;
+    readonly label: string;
+    readonly names: readonly string[];
+  }
+  export const engineVersion: string;
+  export const editorVersion: string;
+  export const viteVersion: string;
+  export const apiGroups: readonly DevApiGroup[];
+}
+
 declare module 'virtual:rhemlet-export-profiles' {
   type Compilation = ReturnType<typeof import('@rhemlet/engine').compileLocal>;
   export const exportProfiles: null | {

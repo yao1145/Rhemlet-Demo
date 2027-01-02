@@ -42,19 +42,22 @@ export function savedDraft(id: string, language: Language): string | null {
   return savedItem(draftKey(language, id)) ?? (language === 'en' ? savedItem(legacyDraftKey(id)) ?? null : null);
 }
 
+export function removeDraft(storage: Storage, language: Language, id: string) {
+  const keys = [draftKey(language, id)];
+  if (language === 'en') keys.push(legacyDraftKey(id));
+  for (const key of keys) removeMigratingItem(storage, key);
+}
+
 export function clearSavedDraft(id: string, language: Language) {
   try {
     const storage = browserStorage();
     if (!storage) return;
-    const keys = [draftKey(language, id)];
-    if (language === 'en') keys.push(legacyDraftKey(id));
-    for (const key of keys) removeMigratingItem(storage, key);
+    removeDraft(storage, language, id);
   } catch { /* optional storage */ }
 }
 
 export function writeDraft(storage: Storage, language: Language, id: string, text: string) {
   storage.setItem(draftKey(language, id), text);
-  if (language === 'en') storage.setItem(legacyDraftKey(id), text);
   storage.setItem(SELECTION_KEY, id);
 }
 

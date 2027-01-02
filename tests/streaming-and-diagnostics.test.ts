@@ -23,6 +23,7 @@ import {
   STREAM_SOURCE,
   STREAM_SPEED_MAX_TPS,
   STREAM_SPEED_MIN_TPS,
+  createSubwordTokenizer,
   sliderPositionToTps,
   tpsToSliderPosition,
   type StreamTokenizer,
@@ -164,7 +165,7 @@ describe('character-paced fake stream', () => {
     expect(controller.getSnapshot().speedTps).toBe(1000);
   });
 
-  it('uses the r50k tokenizer by default', () => {
+  it('uses the subword tokenizer by default', () => {
     const submissions: Submission[] = [];
     const controller = new FakeStreamController({
       source: 'hello world',
@@ -180,6 +181,32 @@ describe('character-paced fake stream', () => {
       { source: 'hello world', phase: 'streaming' },
       { source: 'hello world', phase: 'final' },
     ]);
+  });
+
+  it('round-trips CJK, punctuation, whitespace, emoji and lone surrogates in the default tokenizer', () => {
+    const tokenizer = createSubwordTokenizer();
+    const samples = [
+      '你好世界！\nHello, world 123456789.',
+      'a😀b\uD800c',
+      '  leading  \t  spaces\n',
+    ];
+    for (const sample of samples) {
+      const tokens = tokenizer.encode(sample);
+      expect(tokenizer.decode(tokens)).toBe(sample);
+    }
+  });
+
+  it('updates strict mode dynamically via setStrict', () => {
+    const controller = new FakeStreamController({ strict: true, submit: () => {} });
+    const source = '{{ missing }}';
+    const issue = { ...warning('local.binding.unknown'), severity: 'error' as const };
+    controller.setStrict(false);
+    controller.editSource(source);
+    controller.finalizeSource();
+    expect(controller.applyOutcome({ source, sourcePhase: 'final', result: failed([issue]) })).toBe(true);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: 'done', snapshotStatus: 'recovered', finalFailed: false,
+    });
   });
 
   it('keeps the revealed prefix on cancel while restoring the full target', () => {

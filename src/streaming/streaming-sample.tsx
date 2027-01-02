@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
   LocalCompileScheduler, formatLocalDiagnostic,
-  type Diagnostic, type LocalCompileOptions, type LocalCompileWorker,
+  type Diagnostic, type LocalCompileOptions, type LocalCompileWorker, type LocalDocument, type LocalRuntime,
 } from '@rhemlet/engine';
-import { LocalReactiveDocument } from '@rhemlet/engine/react';
+import { LocalDocumentView, LocalReactiveDocument } from '@rhemlet/engine/react';
 import { useCopy, useLanguage } from '../ui/i18n';
 import { dedupeDiagnostics } from '../compilation/diagnostics';
+import { PreviewStateSession } from '../compilation/preview-state';
 import {
   FakeStreamController, STREAM_SOURCE, STREAM_SPEED_SLIDER_MAX,
   sliderPositionToTps, tpsToSliderPosition, type StreamStatus,
@@ -42,10 +43,21 @@ function DiagnosticItems({ diagnostics, testId }: { diagnostics: readonly Diagno
 export function StreamingSample({ strict, colorScheme }: { strict: boolean; colorScheme: 'light' | 'dark' }) {
   const copy = useCopy().streaming;
   const language = useLanguage();
-  const compileOptions: LocalCompileOptions = { markdownBreaks: true, strict };
+  const compileOptions = useMemo<LocalCompileOptions>(() => ({ markdownBreaks: true, strict }), [strict]);
+  const compileOptionsRef = useRef(compileOptions);
+  compileOptionsRef.current = compileOptions;
   const [renderDiagnostics, setRenderDiagnostics] = useState<{
     generation: number; source: string; final: boolean; items: Diagnostic[];
   }>();
+  const [workerPreview, setWorkerPreview] = useState<{
+    generation: number; source: string; ok: true; document: LocalDocument;
+  } | {
+    generation: number; source: string; ok: false;
+  } | null>(null);
+  const [runtimeState, setRuntimeState] = useState<{
+    generation: number; document: LocalDocument; runtime: LocalRuntime;
+  } | null>(null);
+  const sessionRef = useRef<{ generation: number; session: PreviewStateSession; lease: ReturnType<PreviewStateSession['open']> } | null>(null);
   const schedulerRef = useRef<LocalCompileScheduler | null>(null);
   const controllerRef = useRef<FakeStreamController | null>(null);
   const sourceRef = useRef<HTMLTextAreaElement | null>(null);
@@ -57,30 +69,60 @@ export function StreamingSample({ strict, colorScheme }: { strict: boolean; colo
     schedulerRef.current = new LocalCompileScheduler({
       createWorker: createStreamWorker,
       delay: 60,
-      onResult: o => current?.applyOutcome({ source: o.source, sourcePhase: o.sourcePhase, result: o.result, duration: o.duration }, generation),
+      onResult: o => {
+        if (!current?.applyOutcome({ source: o.source, sourcePhase: o.sourcePhase, result: o.result, duration: o.duration }, generation)) return;
+        setWorkerPreview(o.result.ok
+          ? { generation, source: o.source, ok: true, document: o.result.document }
+          : { generation, source: o.source, ok: false });
+      },
     });
   };
   const [controller] = useState(() => (controllerRef.current = new FakeStreamController({
     strict, source: STREAM_SOURCE,
-    submit: (source, phase) => schedulerRef.current?.schedule(source, compileOptions, undefined, phase),
+    submit: (source, phase) => schedulerRef.current?.schedule(source, compileOptionsRef.current, undefined, phase),
     resetTransport: createScheduler,
   })));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 
   useEffect(() => {
+    controller.setStrict(strict);
+  }, [controller, strict]);
+
+  useEffect(() => {
     createScheduler(controller.getSnapshot().generation);
-    return () => { schedulerRef.current?.dispose(); schedulerRef.current = null; controller.dispose(); };
+    return () => {
+      schedulerRef.current?.dispose();
+      schedulerRef.current = null;
+      sessionRef.current?.lease.release();
+      sessionRef.current = null;
+      controller.dispose();
+    };
   }, [controller]);
+
+  useEffect(() => {
+    if (!workerPreview?.ok || workerPreview.generation !== state.generation) return;
+    const doc = workerPreview.document;
+    const current = sessionRef.current;
+    if (current && current.generation === state.generation && current.lease.update(doc)) {
+      setRuntimeState({ generation: state.generation, document: doc, runtime: current.lease.runtime });
+      return;
+    }
+    const session = current?.generation === state.generation ? current.session : new PreviewStateSession(true);
+    const lease = session.open(doc);
+    sessionRef.current = { generation: state.generation, session, lease };
+    current?.lease.release();
+    setRuntimeState({ generation: state.generation, document: doc, runtime: lease.runtime });
+  }, [workerPreview, state.generation]);
 
   useEffect(() => {
     const src = sourceRef.current;
     const prev = previewRef.current;
     if (!src || !prev) return;
     const toEnd = state.running || state.status === 'finalizing';
-    if (!toEnd && state.status !== 'done' && state.status !== 'failed') return;
-    src.scrollTop = toEnd ? src.scrollHeight : 0;
-    prev.scrollTop = toEnd ? prev.scrollHeight : 0;
-  }, [state.source, state.status]);
+    if (!toEnd) return;
+    src.scrollTop = src.scrollHeight;
+    prev.scrollTop = prev.scrollHeight;
+  }, [state.source, state.status, state.running]);
 
   const statusLabels: Record<StreamStatus, string> = {
     idle: copy.statusIdle, draft: copy.statusDraft, streaming: copy.statusStreaming,
@@ -145,10 +187,25 @@ export function StreamingSample({ strict, colorScheme }: { strict: boolean; colo
           <header className="streaming-panel-head"><h3 id="streaming-preview-heading">{copy.previewHeading}</h3></header>
           <div ref={previewRef} className="streaming-preview" data-testid="streaming-preview" aria-busy={state.running}>
             {state.source && (
-              <LocalReactiveDocument key={`stream-generation-${state.generation}`} source={state.source}
-                sourcePhase={final ? 'final' : 'streaming'} colorScheme={colorScheme} compileOptions={compileOptions}
-                onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
-                locale={language} />
+              workerPreview?.ok && workerPreview.generation === state.generation
+                && runtimeState?.generation === state.generation && runtimeState.document === workerPreview.document ? (
+                <LocalDocumentView key={`stream-generation-${state.generation}`}
+                  document={runtimeState.document} runtime={runtimeState.runtime}
+                  colorScheme={colorScheme} recoverRenderErrors={!strict}
+                  onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
+                  locale={language} />
+              ) : workerPreview && !workerPreview.ok && workerPreview.generation === state.generation && workerPreview.source === state.source ? (
+                <LocalReactiveDocument key={`stream-fallback-${state.generation}`} source={state.source}
+                  sourcePhase={final ? 'final' : 'streaming'} colorScheme={colorScheme} compileOptions={compileOptions}
+                  onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
+                  locale={language} />
+              ) : runtimeState?.generation === state.generation && workerPreview?.generation === state.generation ? (
+                <LocalDocumentView key={`stream-generation-${state.generation}`}
+                  document={runtimeState.document} runtime={runtimeState.runtime}
+                  colorScheme={colorScheme} recoverRenderErrors={!strict}
+                  onDiagnostics={items => setRenderDiagnostics({ generation: state.generation, source: state.source, final, items })}
+                  locale={language} />
+              ) : null
             )}
           </div>
         </article>

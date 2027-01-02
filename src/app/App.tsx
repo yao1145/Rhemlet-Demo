@@ -132,15 +132,17 @@ export default function App() {
   }, [view, startupHandoff]);
   useLayoutEffect(() => { document.getElementById('rhm-first-document')?.remove(); }, []);
 
-  const [exampleDraft, setExampleDraft] = useState(() => ({
-    source: initial.mode === 'example'
-      ? savedDraft(initial.exampleId, language)
-        ?? (startup?.id === initial.exampleId && startup.language === language ? startup.source : null)
-        ?? earlyExampleSource(initial.exampleId, language)
-      : null,
-    failed: false,
-  }));
-  const setExampleSource = useCallback((source: string | null) => setExampleDraft({ source, failed: false }), []);
+  const officialSourcesRef = useRef<Map<string, string>>(new Map());
+  const [, setOfficialSourceVersion] = useState(0);
+  const [exampleDraft, setExampleDraft] = useState(() => {
+    if (initial.mode !== 'example') return { source: null as string | null, failed: false, dirty: false };
+    const saved = savedDraft(initial.exampleId, language);
+    const seedSource = (startup?.id === initial.exampleId && startup.language === language ? startup.source : null)
+      ?? earlyExampleSource(initial.exampleId, language);
+    if (seedSource !== null) officialSourcesRef.current.set(`${language}:${initial.exampleId}`, seedSource);
+    return { source: saved ?? seedSource, failed: false, dirty: false };
+  });
+  const setExampleSource = useCallback((source: string | null) => setExampleDraft({ source, failed: false, dirty: false }), []);
   const example = EXAMPLES.find(item => item.id === selectedExample) ?? DEFAULT_EXAMPLE;
 
   useEffect(() => {
@@ -148,10 +150,11 @@ export default function App() {
     let cancelled = false;
     void exampleSource(example, language).then(loaded => {
       if (cancelled) return;
+      officialSourcesRef.current.set(`${language}:${example.id}`, loaded);
       if (startup?.id === example.id && startup.language === language && startup.source === null) startup.source = loaded;
-      setExampleDraft(curr => curr === exampleDraft ? { source: loaded, failed: false } : curr);
+      setExampleDraft(curr => curr === exampleDraft ? { source: loaded, failed: false, dirty: false } : curr);
     }, () => {
-      if (!cancelled) setExampleDraft(curr => curr === exampleDraft ? { source: null, failed: true } : curr);
+      if (!cancelled) setExampleDraft(curr => curr === exampleDraft ? { source: null, failed: true, dirty: false } : curr);
     });
     return () => { cancelled = true; };
   }, [view, libraryMode, example, language, exampleDraft, startup]);
@@ -366,7 +369,13 @@ export default function App() {
 
   const [editorSelectionStart, setEditorSelectionStart] = useState(0);
   const handleEditorSelectionChange = useCallback((selection: EditorSelection) => setEditorSelectionStart(selection.start), []);
-  const flushSourceWrite = useDraftPersistence(libraryMode, selectedExample, activeSource, language, library);
+  const officialExampleSource = libraryMode === 'example'
+    ? officialSourcesRef.current.get(`${language}:${selectedExample}`) ?? null
+    : null;
+  const { flush: flushSourceWrite, cancel: cancelSourceWrite } = useDraftPersistence(
+    libraryMode, selectedExample, activeSource, language, library,
+    { dirty: exampleDraft.dirty, officialSource: officialExampleSource },
+  );
 
   const readerHost = componentMode === 'minimal' && minimalReader ? minimalReader.host : standardReaderHost;
   const network = libraryMode === 'example' && selectedExample === SURVEY_EXAMPLE_ID ? getQuestionnaireNetwork() : undefined;
@@ -472,8 +481,20 @@ export default function App() {
     if (libraryMode === 'documents') {
       const id = library.getSnapshot().selectedId;
       if (id) library.updateSource(id, next);
-    } else setExampleSource(next);
-  }, [library, libraryMode, setExampleSource]);
+    } else {
+      const key = `${language}:${selectedExample}`;
+      if (!officialSourcesRef.current.has(key)) {
+        const target = EXAMPLES.find(item => item.id === selectedExample);
+        if (target) {
+          void exampleSource(target, language).then(loaded => {
+            officialSourcesRef.current.set(key, loaded);
+            setOfficialSourceVersion(v => v + 1);
+          }, () => { /* optional pristine check */ });
+        }
+      }
+      setExampleDraft({ source: next, failed: false, dirty: true });
+    }
+  }, [library, libraryMode, language, selectedExample]);
 
   const beginPreviewSession = useCallback(() => {
     setPreviewSession(new PreviewStateSession(retainPreviewState));
@@ -614,11 +635,11 @@ export default function App() {
 
   const restoreExample = useCallback(() => {
     imageTask.current += 1;
-    flushSourceWrite();
+    cancelSourceWrite();
     clearSavedDraft(selectedExample, language);
-    setExampleSource(null);
+    setExampleSource(officialSourcesRef.current.get(`${language}:${selectedExample}`) ?? null);
     resetPreviewSession();
-  }, [flushSourceWrite, selectedExample, language, setExampleSource, resetPreviewSession]);
+  }, [cancelSourceWrite, selectedExample, language, setExampleSource, resetPreviewSession]);
 
   const resetInstance = useCallback(() => { setRuntimeDiagnostics([]); beginPreviewSession(); }, [beginPreviewSession]);
 
@@ -650,11 +671,11 @@ export default function App() {
     const nextLang: Language = language === 'en' ? 'zh' : 'en';
     rememberLanguage(nextLang);
     if (libraryMode === 'documents') { setLanguage(nextLang); return; }
-    flushSourceWrite(activeSource === null ? undefined : { exampleId: selectedExample, source: activeSource, language });
+    flushSourceWrite();
     setLanguage(nextLang);
     setExampleSource(savedDraft(selectedExample, nextLang));
     resetPreviewSession();
-  }, [language, libraryMode, selectedExample, activeSource, flushSourceWrite, setExampleSource, resetPreviewSession]);
+  }, [language, libraryMode, selectedExample, flushSourceWrite, setExampleSource, resetPreviewSession]);
 
   const currentDiagnostics = useMemo(
     () => compiled ? dedupeDiagnostics([...compiled.diagnostics, ...runtimeDiagnostics]) : [],

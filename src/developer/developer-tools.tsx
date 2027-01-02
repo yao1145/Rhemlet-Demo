@@ -1,13 +1,8 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import * as engineApi from '@rhemlet/engine';
-import * as reactApi from '@rhemlet/engine/react';
-import * as editorApi from '@rhemlet/editor';
-import * as authoringApi from '@rhemlet/engine/authoring';
-import engineManifest from '@rhemlet/engine/package.json';
-import editorManifest from '@rhemlet/editor/package.json';
-import viteManifest from 'vite/package.json';
 import { version as reactVersion } from 'react';
-import type { EditorComponentMode, EditorViewMode } from '@rhemlet/editor';
+import type { LocalDocument } from '@rhemlet/engine';
+import type { EditorComponentMode, EditorViewMode, ReactiveMarkdownEditor } from '@rhemlet/editor';
+import { apiGroups as API_GROUPS, editorVersion, engineVersion, viteVersion } from 'virtual:rhemlet-dev-meta';
 import { isDefaultHtmlOptions, type DemoHtmlOptions } from '../settings/html-options';
 import { localizeMessages, type Language, type Localized } from '../ui/i18n';
 import { createDiagnosticReport, formatLocalDiagnostic, type Diagnostic } from '@rhemlet/engine/observability';
@@ -117,7 +112,7 @@ export interface DeveloperToolsProps {
   onResetDefaults(): void;
   retainPreviewState: boolean;
   onRetainPreviewStateChange(checked: boolean): void;
-  onImport(source: string, editor: typeof editorApi.ReactiveMarkdownEditor): void;
+  onImport(source: string, editor: typeof ReactiveMarkdownEditor): void;
   onExport(): void;
   onDownloadMarkdown(): void;
   onRunAgain(): void;
@@ -133,7 +128,7 @@ export interface DeveloperToolsProps {
   compileDuration: number;
   roundTripMs?: number;
   cached: boolean;
-  previewDocument: engineApi.LocalDocument | null;
+  previewDocument: LocalDocument | null;
   compileMode: string;
   extensions: readonly { id: string; title: string }[];
   scope: DiagnosticScope;
@@ -143,15 +138,6 @@ export interface DeveloperToolsProps {
 }
 
 const subscribeWhileHidden = () => () => {};
-const apiNames = (ns: Record<string, unknown>) =>
-  Object.keys(ns).filter(name => name !== 'default' && !name.startsWith('__')).sort((a, b) => a.localeCompare(b));
-
-const API_GROUPS = [
-  { id: 'engine', label: '@rhemlet/engine', names: apiNames(engineApi as Record<string, unknown>) },
-  { id: 'react', label: '@rhemlet/engine/react', names: apiNames(reactApi as Record<string, unknown>) },
-  { id: 'editor', label: '@rhemlet/editor', names: apiNames(editorApi as Record<string, unknown>) },
-  { id: 'authoring', label: '@rhemlet/engine/authoring', names: apiNames(authoringApi as Record<string, unknown>) },
-];
 const TOTAL_APIS = API_GROUPS.reduce((sum, group) => sum + group.names.length, 0);
 
 type Tone = 'blue' | 'green' | 'orange' | 'purple' | 'cyan' | 'pink';
@@ -256,15 +242,15 @@ export function DeveloperTools(props: DeveloperToolsProps) {
       diagnostics: observations.diagnostics, events: observations.events,
     });
     const report = createDiagnosticReport(props.source, {
-      package: { editor: editorManifest.version, react: reactVersion, vite: viteManifest.version },
+      package: { editor: editorVersion, react: reactVersion, vite: viteVersion },
       diagnostics: selection.diagnostics, events: selection.events,
     });
     setReportFeedback(await copyText(JSON.stringify(report, null, 2)) ? copy.copied : cards.trace.failure);
   }
 
   const runtimeRows: [string, string | number][] = [
-    [cards.runtime.engine, engineManifest.version],
-    [cards.runtime.editor, editorManifest.version],
+    [cards.runtime.engine, engineVersion],
+    [cards.runtime.editor, editorVersion],
     [cards.runtime.document, props.activeName],
     [cards.runtime.mode, `${props.cached ? `${cards.runtime.cached} · ` : ''}${props.compileMode}`],
     [cards.runtime.duration, `${props.compileDuration} ms`],
@@ -338,7 +324,7 @@ export function DeveloperTools(props: DeveloperToolsProps) {
           </ul> : <p className="dev-empty">{copy.defaultBadge}</p>}
         </DevCard>
 
-        <DevCard title={cards.runtime.title} icon={<InfoIcon />} tone="blue" badge={engineManifest.version.split('-')[0]}>
+        <DevCard title={cards.runtime.title} icon={<InfoIcon />} tone="blue" badge={engineVersion.split('-')[0]}>
           <div className="dev-info-list">
             {runtimeRows.map(([label, value]) => <div key={label}><span>{label}</span><code>{value}</code></div>)}
           </div>
@@ -422,13 +408,18 @@ export function DeveloperTools(props: DeveloperToolsProps) {
             let source: string;
             if (suffix === 'csv' || suffix === 'json') {
               if (selected.size > 4_000_000) throw new Error(props.language === 'zh' ? '文件超过 4 MB。' : 'File exceeds 4 MB.');
-              source = authoringApi.importLocalDataset(new Uint8Array(await selected.arrayBuffer()), { format: suffix });
-              const result = engineApi.compileLocal(source);
+              const [{ importLocalDataset }, { compileLocal }] = await Promise.all([
+                import('@rhemlet/engine/authoring'),
+                import('@rhemlet/engine'),
+              ]);
+              source = importLocalDataset(new Uint8Array(await selected.arrayBuffer()), { format: suffix });
+              const result = compileLocal(source);
               if (!result.ok) throw new Error(formatLocalDiagnostic(result.diagnostics[0], props.language));
             } else {
               source = await selected.text();
             }
-            props.onImport(source, editorApi.ReactiveMarkdownEditor);
+            const { ReactiveMarkdownEditor } = await import('@rhemlet/editor');
+            props.onImport(source, ReactiveMarkdownEditor);
           } catch (error) {
             setImportError((props.language === 'zh' ? '导入失败：' : 'Import failed. ') + (error instanceof Error ? error.message : String(error)));
           }

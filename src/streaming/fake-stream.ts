@@ -1,4 +1,3 @@
-import { decode as decodeR50k, encode as encodeR50k } from 'gpt-tokenizer/encoding/r50k_base';
 import type { Diagnostic, LocalCompileResult, LocalCompileStatus, LocalSourcePhase } from '@rhemlet/engine';
 import { hasSourceVersionError } from '../compilation/diagnostics';
 
@@ -43,10 +42,31 @@ export interface StreamTokenizer {
   decode(tokens: readonly number[]): string;
 }
 
-const R50K_TOKENIZER: StreamTokenizer = {
-  encode: source => encodeR50k(source, { disallowedSpecial: new Set() }),
-  decode: tokens => decodeR50k(tokens),
-};
+// Matches CJK characters individually, optional leading space + short ASCII word/number chunks,
+// whitespace runs, or a single Unicode code point (preserving surrogate pairs and lone surrogates).
+const SUBWORD_PATTERN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]| ?[A-Za-z0-9]{1,6}|\s+|[\s\S]/gu;
+
+/** Lightweight deterministic subword tokenizer avoiding large BPE lookup tables. */
+export function createSubwordTokenizer(): StreamTokenizer {
+  const table: string[] = [];
+  const index = new Map<string, number>();
+  const intern = (chunk: string): number => {
+    const existing = index.get(chunk);
+    if (existing !== undefined) return existing;
+    const id = table.length;
+    table.push(chunk);
+    index.set(chunk, id);
+    return id;
+  };
+  return {
+    encode: source => {
+      const tokens: number[] = [];
+      for (const match of source.matchAll(SUBWORD_PATTERN)) tokens.push(intern(match[0]));
+      return tokens;
+    },
+    decode: tokens => tokens.map(id => table[id] ?? '').join(''),
+  };
+}
 
 export type StreamStatus = 'idle' | 'draft' | 'streaming' | 'finalizing' | 'done' | 'failed' | 'cancelled';
 export type StreamMode = 'example' | 'custom';
@@ -121,7 +141,7 @@ export class FakeStreamController {
   private readonly submit: FakeStreamOptions['submit'];
   private readonly resetTransport: FakeStreamOptions['resetTransport'];
   private readonly tokenizer: StreamTokenizer;
-  private readonly strict: boolean;
+  private strict: boolean;
   private readonly listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private tokenizedSource = '';
@@ -130,7 +150,7 @@ export class FakeStreamController {
 
   constructor(options: FakeStreamOptions) {
     this.exampleSource = options.source ?? STREAM_SOURCE;
-    this.tokenizer = options.tokenizer ?? R50K_TOKENIZER;
+    this.tokenizer = options.tokenizer ?? createSubwordTokenizer();
     this.strict = options.strict ?? true;
     this.submit = options.submit;
     this.resetTransport = options.resetTransport;
@@ -175,6 +195,10 @@ export class FakeStreamController {
     this.stopTimer();
     this.state = { ...this.state, mode: 'example', targetSource: this.exampleSource };
     this.start();
+  };
+
+  readonly setStrict = (strict: boolean): void => {
+    this.strict = strict;
   };
 
   readonly setSpeed = (tokensPerSecond: number): void => {

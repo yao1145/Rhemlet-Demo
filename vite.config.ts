@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { rhemlet } from '@rhemlet/engine/vite';
 import { precompiledExamples } from './vite.precompiled.ts';
 import { exportAssets } from './vite.export-assets.ts';
+import { devMeta } from './vite.dev-meta.ts';
 import { playgroundFonts } from './vite.fonts.ts';
 import { websiteFonts } from './vite.web-fonts.ts';
 import { recordStartupOwnership } from './vite.startup-budget.ts';
@@ -45,6 +46,19 @@ function firstStylesheet(): Plugin {
   };
 }
 
+/** Omit engine-emitted standalone bundle files that the Demo site never references. */
+function omitStandaloneAssets(): Plugin {
+  return {
+    name: 'demo-omit-standalone-assets',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      delete bundle['rhemlet-standalone.js'];
+      delete bundle['rhemlet-export.json'];
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   appType: 'mpa',
   // Keep optional highlight grammars out of the compiler's initial bundle.
@@ -54,14 +68,13 @@ export default defineConfig(({ mode }) => ({
     includeMinimal: true, fonts: playgroundFonts,
     // Keep acceptance-only SDK examples out of the production registry.
     ...(mode === 'v3-plugins' ? { pluginDir: 'scripts/fixtures/v3-plugins' } : {}),
-  }), exportAssets(), pdfExport(), surveyApi(), llms(), firstStylesheet(), recordStartupOwnership()],
+  }), devMeta(), exportAssets(), pdfExport(), surveyApi(), llms(), firstStylesheet(), omitStandaloneAssets(), recordStartupOwnership()],
   // Vitest and the host bundle builder use their own Vite instances.
   cacheDir: 'node_modules/.vite-demo',
-  // The export dialog imports the server renderer and the streaming view
-  // imports the tokenizer on demand. Pre-bundle them so the first use in a dev
-  // session cannot hit a stale optimized-dependency URL after Vite discovers
-  // them late.
-  optimizeDeps: { include: ['react-dom/server', 'gpt-tokenizer/encoding/r50k_base'] },
+  // The export dialog imports the server renderer on demand. Pre-bundle it so
+  // the first use in a dev session cannot hit a stale optimized-dependency URL
+  // after Vite discovers it late.
+  optimizeDeps: { include: ['react-dom/server'] },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   build: {
     rolldownOptions: {
